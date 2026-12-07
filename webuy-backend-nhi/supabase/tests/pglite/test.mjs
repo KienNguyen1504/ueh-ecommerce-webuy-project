@@ -1,0 +1,267 @@
+import { boot, rpc } from './run.mjs';
+import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { createHmac, randomUUID } from 'node:crypto';
+const db = await boot();
+let pass = 0, failN = 0;
+const ok = (cond, name, extra) => { if (cond) { pass++; } else { failN++; console.log('FAIL:', name, extra !== undefined ? JSON.stringify(extra).slice(0, 400) : ''); } };
+const q = async (s, p) => (await db.query(s, p)).rows;
+
+// seed rerun
+await db.exec(readFileSync(fileURLToPath(new URL('../../seed.sql', import.meta.url)), 'utf8'));
+ok((await q('select count(*)::int n from products'))[0].n === 24, 'seed 24 after rerun');
+ok((await q('select count(*)::int n from categories'))[0].n === 6, 'seed 6 categories');
+ok((await q('select count(*)::int n from vouchers'))[0].n === 3, 'seed vouchers');
+
+// users
+const mk = async (email, name, role = 'buyer') => {
+  const id = (await q(`insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id`, [email, JSON.stringify({ full_name: name })]))[0].id;
+  if (role !== 'buyer') await q(`update profiles set role = $1 where id = $2`, [role, id]);
+  return id;
+};
+const A = await mk('a@x.vn', 'Nguyễn An'), B = await mk('b@x.vn', 'Trần Bình'), C = await mk('c@x.vn', 'Lê Chi'), ADM = await mk('ad@x.vn', 'Admin', 'admin');
+
+// search filters
+let r = await rpc(db, null, 'search_products', { p_group_max: 200000, p_sort: 'group_asc', p_page_size: 48 });
+ok(r.status === 200 && r.body.items.every(p => p.group <= 200000), 'filter group max', r.body);
+const gs = r.body.items.map(p => p.group); ok(gs.every((v, i) => i === 0 || gs[i - 1] <= v), 'sort group asc', gs);
+r = await rpc(db, null, 'search_products', { p_min_savings: 20, p_page_size: 48 });
+ok(r.body.items.length > 0 && r.body.items.every(p => p.savingsPercent >= 20), 'filter savings', r.body.items.map(p => p.savingsPercent));
+r = await rpc(db, null, 'search_products', { p_max_min_members: 2, p_page_size: 48 });
+ok(r.body.items.length > 0 && r.body.items.every(p => p.minMembers <= 2), 'filter minMembers');
+r = await rpc(db, null, 'search_products', { p_category: 'Sắc đẹp', p_page_size: 48 });
+ok(r.body.total === 4 || r.body.total > 0, 'filter category name', r.body.total);
+r = await rpc(db, null, 'search_products', { p_group_status: 'open' });
+ok(r.body.total === 0, 'no open groups yet');
+r = await rpc(db, null, 'search_products', { p_group_status: 'bad' });
+ok(r.status === 400, 'bad group status 400');
+r = await rpc(db, null, 'search_products', { p_page: 2, p_page_size: 10 });
+ok(r.body.items.length === 10 && r.body.total === 24 && r.body.totalPages === 3, 'pagination', [r.body.items.length, r.body.total]);
+r = await rpc(db, null, 'get_product', { p_id: '999' });
+ok(r.status === 404, 'id 999 -> 404');
+
+// groups: A creates group for product 2 (min 2) in hcm
+r = await rpc(db, A, 'create_buying_group', { p_product_id: '2', p_region_code: 'hcm', p_duration_hours: 24, p_request_key: randomUUID() });
+ok(r.status === 200, 'create group', r.body);
+const G = r.body.group.id;
+r = await rpc(db, null, 'list_open_groups', { p_region: 'hcm' });
+ok(r.body.total === 1 && r.body.items[0].missing === 1 && r.body.items[0].product.id === '2', 'open group listed', r.body);
+r = await rpc(db, null, 'list_open_groups', { p_region: 'hn' });
+ok(r.body.total === 0, 'region filter excludes hcm');
+r = await rpc(db, null, 'search_products', { p_group_status: 'needs_one', p_region: 'hcm' });
+ok(r.body.total === 1 && r.body.items[0].id === '2' && r.body.items[0].openGroupMissing === 1, 'search needs_one', r.body.total);
+r = await rpc(db, B, 'join_buying_group', { p_group_id: G, p_request_key: randomUUID() });
+ok(r.status === 200, 'B joins');
+r = await rpc(db, null, 'list_open_groups', {});
+ok(r.body.total === 0, 'full group hidden from hub', r.body.total);
+r = await rpc(db, B, 'list_open_groups', { p_scope: 'mine' });
+ok(r.body.total === 1, 'mine scope shows history');
+r = await rpc(db, null, 'list_open_groups', { p_scope: 'mine' });
+ok(r.status === 401, 'mine needs auth');
+
+// wishlist
+r = await rpc(db, A, 'set_wishlist', { p_product_id: '3', p_saved: true });
+ok(r.status === 200 && r.body.ids.includes('3'), 'wishlist add');
+r = await rpc(db, A, 'set_wishlist', { p_product_id: '3', p_saved: true });
+ok(r.body.ids.length === 1, 'wishlist idempotent');
+r = await rpc(db, B, 'get_my_wishlist', {});
+ok(r.body.length === 0, 'B cannot see A wishlist');
+r = await rpc(db, B, 'set_wishlist', { p_product_id: '3', p_saved: false });
+r = await rpc(db, A, 'get_my_wishlist', {});
+ok(r.body.length === 1, 'B removing does not affect A');
+r = await rpc(db, A, 'merge_wishlist', { p_product_ids: ['1', '999', '3'] });
+ok(r.body.length === 2, 'merge wishlist skips invalid', r.body.length);
+r = await rpc(db, null, 'set_wishlist', { p_product_id: '3' });
+ok(r.status === 401, 'anon wishlist 401');
+
+// review without purchase
+r = await rpc(db, A, 'save_my_review', { p_product_id: '1', p_rating: 5, p_content: 'Tốt' });
+ok(r.status === 403, 'review requires purchase', r);
+
+// coins: give A 500 Xu
+await q(`select public.coin_apply($1, 'seed:gift', 500, 'Quà test')`, [A]);
+// cart & quote
+r = await rpc(db, A, 'add_to_cart', { p_product_id: '1', p_kind: 'retail', p_quantity: 1 }); // 299000
+ok(r.status === 200, 'add cart', r.body);
+const items = r.body.items.map(i => i.id);
+r = await rpc(db, A, 'quote_checkout', { p_cart_item_ids: items, p_region_code: 'hcm', p_voucher_code: 'webuy10', p_use_coins: 500 });
+ok(r.status === 200, 'quote', r.body);
+// subtotal 299000; voucher 10% = 29900 (max 30000); coin cap = 10% of 299000 /100 = 299 Xu; ship hcm free >=299000 -> 0
+ok(r.body.subtotal === 299000 && r.body.voucherDiscount === 29900 && r.body.coinUsed === 299 && r.body.shippingFee === 0 && r.body.total === 299000 - 29900 - 29900, 'quote math', r.body);
+r = await rpc(db, A, 'quote_checkout', { p_cart_item_ids: items, p_region_code: 'ag', p_voucher_code: 'NOPE' });
+ok(r.body.voucherError?.code === 'VOUCHER_NOT_FOUND' && r.body.shippingFee === 32000, 'quote voucher error + ship other region', r.body);
+r = await rpc(db, A, 'quote_checkout', { p_cart_item_ids: items, p_use_coins: 5 });
+ok(r.body.coinError?.code === 'COINS_BELOW_MIN', 'min 10 coins', r.body);
+
+const ship = { name: 'Nguyễn An', phone: '0912345678', address: '59C Nguyễn Đình Chiểu, Q3', regionCode: 'hcm', total: 1 };
+const key = randomUUID();
+r = await rpc(db, A, 'place_order', { p_cart_item_ids: items, p_shipping: ship, p_client_request_id: key, p_voucher_code: 'WEBUY10', p_use_coins: 500 });
+ok(r.status === 200 && r.body.total === 239200 && r.body.coinUsed === 299 && r.body.voucherDiscount === 29900 && r.body.shippingFee === 0, 'place order totals (client total ignored)', r.body);
+const O1 = r.body.id;
+let w = await rpc(db, A, 'get_my_wallet', {});
+ok(w.body.balance === 201 && w.body.ledgerTotal === 201, 'wallet debited', w.body);
+r = await rpc(db, A, 'place_order', { p_cart_item_ids: items, p_shipping: ship, p_client_request_id: key, p_voucher_code: 'WEBUY10', p_use_coins: 500 });
+ok(r.body.replayed === true && r.body.id === O1, 'idempotent replay');
+r = await rpc(db, A, 'place_order', { p_cart_item_ids: items, p_shipping: ship, p_client_request_id: key, p_voucher_code: null, p_use_coins: 500 });
+ok(r.status === 409, 'same key different voucher 409');
+w = await rpc(db, A, 'get_my_wallet', {});
+ok(w.body.balance === 201, 'replay did not debit twice');
+ok((await q(`select used_count from vouchers where code='WEBUY10'`))[0].used_count === 1, 'voucher used_count 1');
+// second order with WEBUY10 by A -> already used (per user 1)
+r = await rpc(db, A, 'add_to_cart', { p_product_id: '3', p_kind: 'retail', p_quantity: 1 });
+const items2 = r.body.items.map(i => i.id);
+r = await rpc(db, A, 'place_order', { p_cart_item_ids: items2, p_shipping: ship, p_client_request_id: randomUUID(), p_voucher_code: 'WEBUY10' });
+ok(r.status === 409 && r.body.message === 'VOUCHER_ALREADY_USED', 'voucher per-user limit', r.body);
+ok((await q(`select count(*)::int n from orders where user_id=$1`, [A]))[0].n === 1, 'failed order rolled back');
+// cancel O1 -> coins refunded, voucher released
+r = await rpc(db, A, 'cancel_order', { p_order_id: O1 });
+ok(r.body.status === 'CANCELLED', 'cancel');
+w = await rpc(db, A, 'get_my_wallet', {});
+ok(w.body.balance === 500 && w.body.ledgerTotal === 500, 'coins refunded once', w.body.balance);
+r = await rpc(db, A, 'cancel_order', { p_order_id: O1 });
+w = await rpc(db, A, 'get_my_wallet', {});
+ok(w.body.balance === 500, 'cancel twice no double refund');
+ok((await q(`select used_count from vouchers where code='WEBUY10'`))[0].used_count === 0, 'voucher released');
+// new customer voucher
+r = await rpc(db, A, 'place_order', { p_cart_item_ids: items2, p_shipping: ship, p_client_request_id: randomUUID(), p_voucher_code: 'BANMOI50K' });
+ok(r.status === 200 && r.body.voucherDiscount === 50000, 'new customer voucher (no active orders)', r.body);
+const O2 = r.body.id; // 429000 - 50000, ship hcm free -> 379000
+ok(r.body.total === 379000, 'O2 total', r.body.total);
+
+// voucher last slot race (sequential): limit 1
+await q(`insert into vouchers (code, kind, value, ends_at, usage_limit) values ('LAST1','fixed',10000, now()+interval '1 day', 1)`);
+await rpc(db, B, 'add_to_cart', { p_product_id: '6', p_kind: 'retail' });
+await rpc(db, C, 'add_to_cart', { p_product_id: '6', p_kind: 'retail' });
+const bi = (await rpc(db, B, 'get_cart', {})).body.items.filter(i => i.kind === 'retail').map(i => i.id);
+const ci = (await rpc(db, C, 'get_cart', {})).body.items.map(i => i.id);
+let rb = await rpc(db, B, 'place_order', { p_cart_item_ids: bi, p_shipping: { ...ship, name: 'Trần Bình' }, p_client_request_id: randomUUID(), p_voucher_code: 'LAST1' });
+let rc = await rpc(db, C, 'place_order', { p_cart_item_ids: ci, p_shipping: { ...ship, name: 'Lê Chi', regionCode: 'ag' }, p_client_request_id: randomUUID(), p_voucher_code: 'LAST1' });
+ok(rb.status === 200 && rc.status === 409 && rc.body.message === 'VOUCHER_SOLD_OUT', 'last voucher only once', [rb.status, rc.body]);
+rc = await rpc(db, C, 'place_order', { p_cart_item_ids: ci, p_shipping: { ...ship, name: 'Lê Chi', regionCode: 'ag' }, p_client_request_id: randomUUID() });
+ok(rc.status === 200 && rc.body.shippingFee === 32000 && rc.body.total === 259000 + 32000, 'shipping fee snapshot ag', rc.body);
+const OC = rc.body.id;
+await q(`update shipping_zones set base_fee = 99000 where region_code='all'`);
+r = await rpc(db, C, 'get_order', { p_order_id: OC });
+ok(r.body.shippingFee === 32000, 'old order keeps ship fee');
+
+// payment sandbox
+r = await rpc(db, A, 'create_payment', { p_order_id: O2 });
+ok(r.status === 200 && r.body.amount === 379000, 'create payment', r.body);
+const P = r.body.paymentId;
+r = await rpc(db, A, 'create_payment', { p_order_id: O2 });
+ok(r.body.paymentId === P, 'reuse pending payment');
+r = await rpc(db, B, 'create_payment', { p_order_id: O2 });
+ok(r.status === 404, 'other user cannot pay');
+const SECRET = 'test-secret-'.padEnd(40, 'x');
+await q(`insert into payment_provider_secrets values ('webuy_sandbox', $1)`, [SECRET]);
+const sign = (ev, pid, amt, st) => createHmac('sha256', SECRET).update(`${ev}|${pid}|${amt}|${st}`).digest('hex');
+const cb = async (ev, pid, amt, st, sig) => {
+  try { const x = await q(`select public.payment_callback('webuy_sandbox', $1, $2, $3, $4, $5) r`, [ev, pid, amt, st, sig ?? sign(ev, pid, amt, st)]); return { status: 200, body: x[0].r }; }
+  catch (e) { return { status: Number((e.code || 'PT500').slice(2)), body: { message: e.message } }; }
+};
+r = await rpc(db, A, 'payment_callback', { p_provider: 'webuy_sandbox', p_event_id: 'evt-000001', p_payment_id: P, p_amount: 379000, p_status: 'SUCCEEDED', p_signature: 'x' });
+ok(r.status !== 200, 'browser cannot call payment_callback', r.status);
+r = await cb('evt-000001', P, 379000, 'SUCCEEDED', 'deadbeef');
+ok(r.status === 401, 'bad signature rejected');
+r = await cb('evt-000002', P, 1000, 'SUCCEEDED');
+ok(r.body.error === 'AMOUNT_MISMATCH', 'amount mismatch', r.body);
+ok((await rpc(db, A, 'get_order', { p_order_id: O2 })).body.status === 'PENDING', 'order still pending after mismatch');
+r = await rpc(db, A, 'create_payment', { p_order_id: O2 });
+const P2 = r.body.paymentId; ok(P2 !== P, 'new payment after failed');
+const stockBefore = (await q(`select stock_sold from products where id='3'`))[0].stock_sold;
+r = await cb('evt-000003', P2, 379000, 'SUCCEEDED');
+ok(r.body.paymentStatus === 'SUCCEEDED' && r.body.orderStatus === 'PAID_DEMO', 'payment success', r.body);
+r = await cb('evt-000003', P2, 379000, 'SUCCEEDED');
+ok(r.body.replayed === true, 'webhook replay detected');
+r = await cb('evt-000004', P2, 379000, 'SUCCEEDED');
+ok(r.body.ignored === true, 'second event ignored');
+ok((await q(`select stock_sold from products where id='3'`))[0].stock_sold === stockBefore + 1, 'stock consumed once', stockBefore);
+r = await rpc(db, A, 'get_order', { p_order_id: O2 });
+ok(r.body.fulfillmentStatus === 'WAITING_PICKUP' && r.body.payment.status === 'SUCCEEDED', 'fulfillment waiting', r.body);
+
+// review after purchase
+r = await rpc(db, A, 'save_my_review', { p_product_id: '3', p_rating: 4, p_content: '<script>alert(1)</script> Đèn đẹp' });
+ok(r.status === 200 && r.body.count === 1 && r.body.average == 4 && !r.body.items[0].content.includes('<'), 'review ok sanitized', r.body);
+r = await rpc(db, B, 'save_my_review', { p_product_id: '3', p_rating: 1 });
+ok(r.status === 403, 'B no purchase');
+r = await rpc(db, null, 'search_products', { p_q: 'Minimal' });
+ok(r.body.items[0].rating.count === 1, 'rating in product_json');
+r = await rpc(db, A, 'save_my_review', { p_product_id: '3', p_rating: 9 });
+ok(r.status === 400, 'rating range');
+
+// fulfillment & admin
+r = await rpc(db, A, 'update_order_fulfillment', { p_order_id: O2, p_status: 'SHIPPING' });
+ok(r.status === 403, 'buyer cannot ship');
+r = await rpc(db, A, 'admin_dashboard', {});
+ok(r.status === 403, 'buyer no admin');
+r = await rpc(db, ADM, 'update_order_fulfillment', { p_order_id: O2, p_status: 'DELIVERED' });
+ok(r.status === 409, 'skip state blocked');
+r = await rpc(db, ADM, 'update_order_fulfillment', { p_order_id: O2, p_status: 'SHIPPING' });
+ok(r.body.fulfillmentStatus === 'SHIPPING', 'ship');
+r = await rpc(db, ADM, 'update_order_fulfillment', { p_order_id: O2, p_status: 'DELIVERED' });
+ok(r.body.fulfillmentStatus === 'DELIVERED', 'delivered');
+r = await rpc(db, ADM, 'admin_dashboard', {});
+ok(r.status === 200 && r.body.revenue === 379000 && r.body.orders.paid === 1 && r.body.bestSellers[0].productId === '3', 'admin kpi', r.body);
+r = await rpc(db, ADM, 'admin_save_voucher', { p_voucher: { code: 'tet2027', kind: 'percent', value: 15, maxDiscount: 50000, endsAt: '2027-02-28T00:00:00Z' } });
+ok(r.status === 200 && r.body.code === 'TET2027', 'admin save voucher', r.body);
+r = await rpc(db, ADM, 'admin_save_voucher', { p_voucher: { code: 'BAD1', kind: 'percent', value: 150, endsAt: '2027-02-28T00:00:00Z' } });
+ok(r.status === 400, 'invalid voucher 400', r);
+r = await rpc(db, ADM, 'admin_set_user_role', { p_user_id: ADM, p_role: 'buyer' });
+ok(r.status === 409, 'cannot demote self');
+r = await rpc(db, ADM, 'admin_update_product', { p_id: '1', p_retail_price: 310000 });
+ok(r.body.retail === 310000, 'admin update price');
+r = await rpc(db, ADM, 'admin_save_category', { p_id: 'the-thao', p_name: 'Thể thao' });
+ok(r.body.length === 7, 'admin category');
+r = await rpc(db, ADM, 'admin_delete_category', { p_id: 'sac-dep' });
+ok(r.status === 409, 'category in use');
+for (const fn of ['admin_list_orders', 'admin_list_users', 'admin_list_products', 'admin_list_vouchers', 'admin_list_groups', 'admin_list_reviews']) {
+  r = await rpc(db, ADM, fn, {}); ok(r.status === 200, fn, r.body);
+}
+r = await rpc(db, ADM, 'admin_set_review_status', { p_review_id: 1, p_status: 'hidden' });
+r = await rpc(db, null, 'list_product_reviews', { p_product_id: '3' });
+ok(r.body.count === 0, 'hidden review not public');
+// refund paid order -> coins none, ok; admin cancel paid -> refund
+r = await rpc(db, ADM, 'admin_cancel_order', { p_order_id: O2 });
+ok(r.body.status === 'REFUNDED_DEMO' && r.body.fulfillmentStatus === 'RETURNED', 'admin refund', r.body);
+ok((await q(`select used_count from vouchers where code='BANMOI50K'`))[0].used_count === 0, 'voucher released on refund');
+
+// checkin
+r = await rpc(db, B, 'claim_daily_checkin', {});
+ok(r.status === 200 && r.body.claimed === 10 && r.body.balance === 10, 'checkin', r.body);
+r = await rpc(db, B, 'claim_daily_checkin', {});
+ok(r.status === 409, 'checkin twice blocked');
+// streak: fake yesterday day 6 for C
+await q(`insert into coin_checkins values ($1, public.vn_today() - 1, 6, 25)`, [C]);
+r = await rpc(db, C, 'claim_daily_checkin', {});
+ok(r.body.streakDay === 7 && r.body.claimed === 40, 'streak day 7 = 40', r.body);
+// game
+r = await rpc(db, B, 'start_game_session', { p_game: 'memory' });
+const S = r.body.sessionId;
+r = await rpc(db, B, 'finish_game_session', { p_session_id: S, p_score: 8 });
+ok(r.status === 400 && r.body.message === 'TOO_FAST', 'game too fast');
+await q(`update game_sessions set started_at = now() - interval '30 seconds' where id = $1`, [S]);
+r = await rpc(db, B, 'finish_game_session', { p_session_id: S, p_score: 99 });
+ok(r.status === 400, 'score over max');
+r = await rpc(db, B, 'finish_game_session', { p_session_id: S, p_score: 8 });
+ok(r.body.reward === 30, 'max reward 30', r.body);
+r = await rpc(db, B, 'finish_game_session', { p_session_id: S, p_score: 8 });
+ok(r.body.replayed === true, 'finish replay no double');
+await rpc(db, B, 'start_game_session', { p_game: 'memory' }); await rpc(db, B, 'start_game_session', { p_game: 'memory' });
+r = await rpc(db, B, 'start_game_session', { p_game: 'memory' });
+ok(r.status === 409, '3 plays per day');
+w = await rpc(db, B, 'get_my_wallet', {});
+ok(w.body.balance === 40 && w.body.ledgerTotal === 40, 'B wallet = ledger', w.body.balance);
+// RLS direct table read
+const rls = await db.transaction(async tx => {
+  await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: B })]);
+  await tx.exec('set local role authenticated');
+  return { w: (await tx.query('select count(*)::int n from wishlist_items')).rows[0].n, l: (await tx.query('select count(*)::int n from coin_ledger')).rows[0].n,
+    v: (await tx.query('select count(*)::int n from vouchers')).rows[0].n };
+});
+ok(rls.w === 0 && rls.l === 2 && rls.v === 0, 'RLS own rows only', rls);
+let secretRead = 'blocked';
+try { await db.transaction(async tx => { await tx.exec('set local role authenticated'); await tx.query('select * from payment_provider_secrets'); secretRead = 'READ'; }); } catch {}
+ok(secretRead === 'blocked', 'secrets not readable');
+
+console.log(`\n${pass} passed, ${failN} failed`);
+process.exit(failN ? 1 : 0);

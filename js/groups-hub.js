@@ -1,44 +1,205 @@
-/* Group Hub – reads the same browser-demo groups and shared WEBUY_PRODUCTS catalog. */
+/* Group Hub (P0-05) + Smart Group Match (P1-01).
+ * - Chế độ Supabase: đọc nhóm mở thật qua RPC list_open_groups (cùng nguồn với trang chi tiết).
+ * - Chế độ demo: đọc nhóm trong trình duyệt / máy chủ Wi-Fi như trước.
+ * Tab "Đang mở" chỉ hiện nhóm còn hạn và còn chỗ; nhóm đã đủ người / hết hạn nằm ở tab "Lịch sử".
+ */
 (() => {
   'use strict';
-  const GROUP_KEY='webuy_demo_v2_groups', LOCATION_KEY='webuy_demo_v2_location';
-  const products=window.WEBUY_PRODUCTS||[];
-  const money=n=>new Intl.NumberFormat('vi-VN').format(Number(n)||0)+'đ';
-  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const regions = window.WeBuyRegions.map(r => [r.code,r.name]);
-  function readGroups() {
-    try { return JSON.parse(localStorage.getItem(GROUP_KEY)) || []; } catch { return []; }
+  const GROUP_KEY = 'webuy_demo_v2_groups', LOCATION_KEY = 'webuy_demo_v2_location';
+  const products = window.WEBUY_PRODUCTS || [];
+  const api = window.WeBuyAPI && window.WeBuyAPI.mode === 'supabase' && !window.WeBuyLan ? window.WeBuyAPI : null;
+  const money = n => new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + 'đ';
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const regions = (window.WeBuyRegions || [{ code: 'all', name: 'Toàn quốc' }]).map(r => [r.code, r.name]);
+  const regionName = code => regions.find(r => r[0] === (code || 'all'))?.[1] || 'Toàn quốc';
+  const grid = document.getElementById('groups-grid');
+  if (!grid) return;
+
+  /* ---------- Chuẩn hóa dữ liệu nhóm về một dạng chung ---------- */
+  const myUid = (() => { try { return JSON.parse(localStorage.getItem('webuy_demo_v2_uid')); } catch { return null; } })();
+  function readLocalGroups() {
+    let raw = [];
+    try { raw = JSON.parse(localStorage.getItem(GROUP_KEY)) || []; } catch { raw = []; }
+    return raw.map(g => {
+      const p = products.find(x => String(x.id) === String(g.productId));
+      if (!p) return null;
+      const count = (Number(g.demoCount) || 0) + (Array.isArray(g.members) ? g.members.length : 0);
+      const need = Number(g.need) || p.minMembers;
+      const ended = Date.now() > Number(g.endsAt);
+      return {
+        id: g.id, product: p, need, count, missing: Math.max(0, need - count),
+        endsAt: Number(g.endsAt), regionCode: g.regionCode || 'all',
+        state: ended ? 'expired' : count >= need ? 'full' : 'open',
+        mine: Array.isArray(g.members) && g.members.includes(myUid), isDemo: !!g.isDemo
+      };
+    }).filter(Boolean);
   }
-  const state=g=>{const count=(Number(g.demoCount)||0)+(Array.isArray(g.members)?g.members.length:0);return count>=Number(g.need)?'full':Date.now()>Number(g.endsAt)?'expired':'open';};
-  const left=g=>{const ms=Math.max(0,Number(g.endsAt)-Date.now());if(!ms)return 'Đã hết hạn';const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000);return h?`Còn ${h} giờ ${m} phút`:`Còn ${Math.max(1,m)} phút`;};
-  const count=g=>(Number(g.demoCount)||0)+(Array.isArray(g.members)?g.members.length:0);
-  const filters={category:'all',region:'all',one:false};
-  const grid=document.getElementById('groups-grid');
-  function render(){
-    const filtered=readGroups().map(g=>({g,p:products.find(p=>String(p.id)===String(g.productId))})).filter(x=>x.p)
-      .filter(({g,p})=>filters.category==='all'||p.category===filters.category)
-      .filter(({g})=>filters.region==='all'||(g.regionCode||'all')===filters.region)
-      .filter(({g})=>!filters.one||(state(g)==='open'&&Number(g.need)-count(g)===1));
-    document.getElementById('groups-count').textContent=`${filtered.length} nhóm phù hợp`;
-    grid.innerHTML=filtered.length?filtered.map(({g,p})=>{const n=count(g),s=state(g),remain=Math.max(0,Number(g.need)-n);return `<article class="hub-group-card"><a class="hub-group-image" href="product-detail.html?id=${encodeURIComponent(p.id)}&group=${encodeURIComponent(g.id)}"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy"><span class="hub-state state-${s}">${s==='open'?'Đang mở':s==='full'?'Đã đủ người':'Đã hết hạn'}</span></a><div class="hub-card-body"><span class="hub-category">${esc(p.category)}</span><h2><a href="product-detail.html?id=${encodeURIComponent(p.id)}&group=${encodeURIComponent(g.id)}">${esc(p.name)}</a></h2><div class="hub-price"><strong>${money(p.group)}</strong><del>${money(p.retail)}</del></div><div class="hub-progress"><span style="width:${Math.min(100,n/Math.max(1,g.need)*100)}%"></span></div><div class="hub-facts"><span>${n}/${g.need} thành viên</span><span>${remain?`Thiếu ${remain} người`:'Đã đủ thành viên'}</span></div><div class="hub-facts"><span>📍 ${esc(regions.find(r=>r[0]===(g.regionCode||'all'))?.[1]||'Toàn quốc')}</span><span>⏱ ${left(g)}</span></div><div class="hub-cta"><a class="hub-card-action hub-card-action-primary" href="product-detail.html?id=${encodeURIComponent(p.id)}&group=${encodeURIComponent(g.id)}">${s==='open'?'Xem & tham gia':s==='full'?'Xem nhóm':'Xem nhóm'}</a><button type="button" class="hub-card-action hub-card-action-share" data-share-group="${esc(g.id)}" aria-label="Chia sẻ nhóm ${esc(p.name)}">Chia sẻ cho bạn bè</button>${(g.members || []).includes(JSON.parse(localStorage.getItem("webuy_demo_v2_uid"))) ? `<button class="hub-card-action" type="button" data-chat-group="${esc(g.id)}">Chat nhóm</button>` : ""}</div><small class="hub-demo-note">${g.isDemo?'Nhóm mẫu DEMO':window.WeBuyLan?'Nhóm qua Wi-Fi':'Nhóm tạo trong trình duyệt này'} · Giá nhóm là dữ liệu minh họa</small></div></article>`;}).join(''):`<div class="feature-empty hub-empty"><span aria-hidden="true">◎</span><h2>Chưa có nhóm phù hợp</h2><p>Thử đổi danh mục hoặc khu vực để tìm thêm nhóm mua.</p><button type="button" class="btn btn-primary" id="groups-reset">Xóa bộ lọc</button><a class="btn btn-outline" href="products.html">Tìm sản phẩm</a></div>`;
-    grid.querySelectorAll('img').forEach(img=>{
-      const host=img.closest('.hub-group-image');
-      if(host&&!img.complete)host.classList.add('is-loading');
-      img.addEventListener('load',()=>host?.classList.remove('is-loading'),{once:true});
-      img.addEventListener('error',()=>{host?.classList.remove('is-loading');img.removeAttribute('src');host?.classList.add('image-fallback');},{once:true});
-      if(img.complete&&img.naturalWidth>0)host?.classList.remove('is-loading');
+  function fromApi(item) {
+    const g = item.group, p = item.product || {};
+    const local = products.find(x => String(x.id) === String(p.id)) || {};
+    const state = g.status === 'OPEN' ? 'open' : g.status === 'FULL' || g.status === 'COMPLETED' ? 'full' : 'expired';
+    return {
+      id: g.id, need: g.capacity, count: g.occupied, missing: Math.max(0, g.capacity - g.occupied),
+      endsAt: Date.parse(g.endsAt), regionCode: g.regionCode, state, mine: !!item.myReservation, isDemo: false,
+      product: { ...local, id: String(p.id), name: p.name || local.name, image: window.WeBuyAPI.imageUrl(p.image || local.image),
+        retail: p.retail ?? local.retail, group: p.group ?? local.group, category: local.category || p.categoryId || '' }
+    };
+  }
+
+  /* ---------- Smart Group Match: điểm minh bạch, không tự tham gia ---------- */
+  const WEIGHTS = { missing: 0.40, time: 0.25, price: 0.20, region: 0.15 };
+  function scoreGroups(list, { budget = null, region = 'all', category = 'all' } = {}, now = Date.now()) {
+    const candidates = list.filter(g => g.state === 'open' && g.endsAt > now && g.missing > 0
+      && (budget == null || g.product.group <= budget)
+      && (category === 'all' || g.product.category === category));
+    const savings = g => g.product.retail > 0 ? (g.product.retail - g.product.group) / g.product.retail : 0;
+    const maxSave = Math.max(0.0001, ...candidates.map(savings));
+    return candidates.map(g => {
+      const hoursLeft = (g.endsAt - now) / 3600000;
+      const parts = {
+        missing: g.need > 1 ? 1 - (g.missing - 1) / (g.need - 1) : 1,           // thiếu 1 người = 1 điểm
+        time: Math.min(Math.max(hoursLeft, 0), 24) / 24,                       // còn ≥24 giờ = đủ thời gian rủ bạn
+        price: savings(g) / maxSave,                                           // tiết kiệm so với nhóm tốt nhất
+        region: region === 'all' ? 1 : g.regionCode === region ? 1 : g.regionCode === 'all' ? 0.5 : 0
+      };
+      const score = Object.keys(WEIGHTS).reduce((s, k) => s + WEIGHTS[k] * parts[k], 0);
+      return { g, parts, score: Math.round(score * 1000) / 10, hoursLeft };
+    }).sort((a, b) => b.score - a.score || a.g.endsAt - b.g.endsAt || String(a.g.id).localeCompare(String(b.g.id)));
+  }
+  window.WeBuySmartMatch = { score: scoreGroups, weights: WEIGHTS };
+
+  /* ---------- Hiển thị ---------- */
+  const filters = { category: 'all', region: 'all', one: false, scope: 'open' };
+  let latest = [];
+  const timeLeft = endsAt => {
+    const ms = Math.max(0, endsAt - Date.now());
+    if (!ms) return 'Đã hết hạn';
+    const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000);
+    return h ? `Còn ${h} giờ ${m} phút` : `Còn ${Math.max(1, m)} phút`;
+  };
+  const stateLabel = s => s === 'open' ? 'Đang mở' : s === 'full' ? 'Đã đủ người' : 'Đã hết hạn';
+  function card(g, extra = '') {
+    const p = g.product, href = `product-detail.html?id=${encodeURIComponent(p.id)}&group=${encodeURIComponent(g.id)}`;
+    return `<article class="hub-group-card"><a class="hub-group-image" href="${href}"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy"><span class="hub-state state-${g.state}">${stateLabel(g.state)}</span></a>
+      <div class="hub-card-body"><span class="hub-category">${esc(p.category)}</span><h2><a href="${href}">${esc(p.name)}</a></h2>
+      <div class="hub-price"><strong>${money(p.group)}</strong><del>${money(p.retail)}</del></div>
+      <div class="hub-progress"><span style="width:${Math.min(100, g.count / Math.max(1, g.need) * 100)}%"></span></div>
+      <div class="hub-facts"><span>${g.count}/${g.need} thành viên</span><span>${g.missing ? `Thiếu ${g.missing} người` : 'Đã đủ thành viên'}</span></div>
+      <div class="hub-facts"><span>📍 ${esc(regionName(g.regionCode))}</span><span>⏱ ${timeLeft(g.endsAt)}</span></div>${extra}
+      <div class="hub-cta"><a class="hub-card-action hub-card-action-primary" href="${href}">${g.state === 'open' ? 'Xem & tham gia' : 'Xem nhóm'}</a>
+      ${g.state === 'open' ? `<button type="button" class="hub-card-action hub-card-action-share" data-share-group="${esc(g.id)}" aria-label="Chia sẻ nhóm ${esc(p.name)}">Chia sẻ cho bạn bè</button>` : ''}
+      ${g.mine && !api ? `<button class="hub-card-action" type="button" data-chat-group="${esc(g.id)}">Chat nhóm</button>` : ''}</div>
+      <small class="hub-demo-note">${api ? 'Dữ liệu nhóm từ máy chủ WeBuy' : g.isDemo ? 'Nhóm mẫu DEMO' : window.WeBuyLan ? 'Nhóm qua Wi-Fi' : 'Nhóm tạo trong trình duyệt này'}</small></div></article>`;
+  }
+  function bindImages(root) {
+    root.querySelectorAll('img').forEach(img => {
+      const host = img.closest('.hub-group-image');
+      if (host && !img.complete) host.classList.add('is-loading');
+      img.addEventListener('load', () => host?.classList.remove('is-loading'), { once: true });
+      img.addEventListener('error', () => { host?.classList.remove('is-loading'); img.removeAttribute('src'); host?.classList.add('image-fallback'); }, { once: true });
+      if (img.complete && img.naturalWidth > 0) host?.classList.remove('is-loading');
     });
   }
-  const cat=document.getElementById('groups-category');
-  (window.WEBUY_CATEGORIES||[]).forEach(c=>{const o=document.createElement('option');o.value=c.name;o.textContent=c.name;cat.append(o);});
-  regions.filter(([v])=>v!=='all').forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;document.getElementById('groups-region').append(o);});
-  cat.addEventListener('change',()=>{filters.category=cat.value;render();});
-  document.getElementById('groups-region').addEventListener('change',e=>{filters.region=e.target.value;render();});
-  document.getElementById('groups-one').addEventListener('change',e=>{filters.one=e.target.checked;render();});
-  grid.addEventListener('click',e=>{if(e.target.closest('#groups-reset')){filters.category='all';filters.region='all';filters.one=false;cat.value='all';document.getElementById('groups-region').value='all';document.getElementById('groups-one').checked=false;render();}});
+  const applyFilters = list => list
+    .filter(g => filters.scope === 'open' ? g.state === 'open' : g.state !== 'open' || g.mine)
+    .filter(g => filters.category === 'all' || g.product.category === filters.category)
+    .filter(g => api || filters.region === 'all' || g.regionCode === filters.region || g.regionCode === 'all')
+    .filter(g => !filters.one || (g.state === 'open' && g.missing === 1))
+    .sort((a, b) => filters.scope === 'open' ? a.missing - b.missing || a.endsAt - b.endsAt : b.endsAt - a.endsAt);
+
+  function paint(list) {
+    latest = list;
+    const shown = api ? list : applyFilters(list);
+    document.getElementById('groups-count').textContent = `${shown.length} nhóm ${filters.scope === 'open' ? 'đang mở phù hợp' : 'trong lịch sử'}`;
+    grid.removeAttribute('aria-busy');
+    grid.innerHTML = shown.length ? shown.map(g => card(g)).join('')
+      : `<div class="feature-empty hub-empty"><span aria-hidden="true">◎</span><h2>${filters.scope === 'open' ? 'Chưa có nhóm đang mở phù hợp' : 'Chưa có nhóm trong lịch sử'}</h2><p>Thử đổi danh mục hoặc khu vực, hoặc tạo nhóm mới từ trang sản phẩm.</p><button type="button" class="btn btn-primary" id="groups-reset">Xóa bộ lọc</button><a class="btn btn-outline" href="products.html">Tìm sản phẩm</a></div>`;
+    bindImages(grid);
+  }
+
+  let requestSeq = 0;
+  async function render() {
+    if (!api) return paint(readLocalGroups());
+    const seq = ++requestSeq;
+    grid.setAttribute('aria-busy', 'true');
+    if (!latest.length) grid.innerHTML = '<div class="hub-skeleton fx-skeleton" aria-hidden="true"></div>'.repeat(3);
+    try {
+      const cat = (window.WEBUY_CATEGORIES || []).find(c => c.name === filters.category);
+      const res = await api.groups.listOpen({ region: filters.region, category: cat ? cat.name : null, needsOne: filters.one,
+        scope: filters.scope === 'open' ? 'open' : 'mine', pageSize: 48 });
+      if (seq !== requestSeq) return;
+      paint(res.items.map(fromApi));
+    } catch (err) {
+      if (seq !== requestSeq) return;
+      grid.removeAttribute('aria-busy');
+      grid.innerHTML = `<div class="feature-empty hub-empty" role="alert"><h2>Chưa tải được nhóm mua</h2><p>${esc(window.WeBuyAPI.ui.errorMessage(err))}</p><button type="button" class="btn btn-primary" id="groups-retry">Thử lại</button></div>`;
+    }
+  }
+
+  /* ---------- Smart Match UI ---------- */
+  const matchForm = document.getElementById('smart-match-form');
+  const matchOut = document.getElementById('smart-match-result');
+  async function runMatch(e) {
+    e?.preventDefault();
+    const budgetRaw = matchForm.querySelector('[name=budget]').value.replace(/\D/g, '');
+    const opts = {
+      budget: budgetRaw ? Number(budgetRaw) : null,
+      region: matchForm.querySelector('[name=region]').value,
+      category: matchForm.querySelector('[name=category]').value
+    };
+    let pool = readLocalGroups();
+    if (api) {
+      try {
+        const res = await api.groups.listOpen({ region: opts.region, pageSize: 48 });
+        pool = res.items.map(fromApi);
+      } catch (err) { matchOut.innerHTML = `<p role="alert">${esc(window.WeBuyAPI.ui.errorMessage(err))}</p>`; return; }
+    }
+    const ranked = scoreGroups(pool, opts).slice(0, 3);
+    const pct = v => Math.round(v * 100);
+    matchOut.innerHTML = ranked.length
+      ? `<p class="smart-match-summary">Tìm thấy <strong>${ranked.length}</strong> nhóm phù hợp nhất${ranked.length < 3 ? ' (chỉ có bấy nhiêu nhóm đạt điều kiện)' : ''}. Hệ thống chỉ gợi ý, bạn tự chọn có tham gia hay không.</p>
+         <div class="hub-grid smart-match-grid">${ranked.map((r, i) => card(r.g, `<div class="smart-match-why"><strong>#${i + 1} · ${r.score} điểm</strong>
+           <span title="40%">Thiếu ít người: ${pct(r.parts.missing)}%</span><span title="25%">Thời gian còn lại: ${pct(r.parts.time)}%</span>
+           <span title="20%">Mức tiết kiệm: ${pct(r.parts.price)}%</span><span title="15%">Khu vực: ${pct(r.parts.region)}%</span>
+           ${r.g.missing === 1 ? '<em class="smart-match-tag">Chỉ thiếu 1 người</em>' : ''}${r.hoursLeft < 2 ? '<em class="smart-match-tag is-warn">Sắp hết hạn</em>' : ''}</div>`)).join('')}</div>`
+      : '<p class="smart-match-summary">Không có nhóm đang mở nào đạt điều kiện (còn hạn, còn chỗ, giá trong ngân sách). Hãy tăng ngân sách hoặc đổi danh mục.</p>';
+    bindImages(matchOut);
+  }
+
+  /* ---------- Bộ lọc ---------- */
+  const cat = document.getElementById('groups-category');
+  const regionSelect = document.getElementById('groups-region');
+  (window.WEBUY_CATEGORIES || []).forEach(c => {
+    cat.append(new Option(c.name, c.name));
+    matchForm?.querySelector('[name=category]').append(new Option(c.name, c.name));
+  });
+  regions.filter(([v]) => v !== 'all').forEach(([v, l]) => {
+    regionSelect.append(new Option(l, v));
+    matchForm?.querySelector('[name=region]').append(new Option(l, v));
+  });
+  cat.addEventListener('change', () => { filters.category = cat.value; render(); });
+  regionSelect.addEventListener('change', e => { filters.region = e.target.value; render(); });
+  document.getElementById('groups-one').addEventListener('change', e => { filters.one = e.target.checked; render(); });
+  document.querySelectorAll('[data-groups-scope]').forEach(btn => btn.addEventListener('click', () => {
+    filters.scope = btn.dataset.groupsScope;
+    document.querySelectorAll('[data-groups-scope]').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+    latest = [];
+    render();
+  }));
+  grid.addEventListener('click', e => {
+    if (e.target.closest('#groups-retry')) render();
+    if (e.target.closest('#groups-reset')) {
+      Object.assign(filters, { category: 'all', region: 'all', one: false });
+      cat.value = 'all'; regionSelect.value = 'all'; document.getElementById('groups-one').checked = false;
+      render();
+    }
+  });
+  matchForm?.addEventListener('submit', runMatch);
+
   function syncRegion() {
     try { filters.region = JSON.parse(localStorage.getItem(LOCATION_KEY))?.code || 'all'; } catch { filters.region = 'all'; }
-    document.getElementById('groups-region').value = filters.region;
+    regionSelect.value = filters.region;
+    if (matchForm) matchForm.querySelector('[name=region]').value = filters.region;
     render();
   }
   document.addEventListener('webuy:location', syncRegion);
@@ -47,5 +208,10 @@
     if (e.key === GROUP_KEY) render();
     if (e.key === LOCATION_KEY) syncRegion();
   });
+  // Cloud: làm mới mỗi 15 giây khi tab đang hiển thị để thấy occupancy mới của người khác
+  if (api) {
+    setInterval(() => { if (document.visibilityState === 'visible') render(); }, 15000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') render(); });
+  }
   syncRegion();
 })();

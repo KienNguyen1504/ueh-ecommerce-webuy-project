@@ -12,6 +12,13 @@
  *   WeBuyAPI.cart          get, add, setQuantity, remove, merge
  *   WeBuyAPI.orders        place, get, list, payDemo, cancel, refundDemo
  *   WeBuyAPI.notifications list, markRead
+ *   WeBuyAPI.wishlist      list, set, merge                       (QC V2, cần Supabase)
+ *   WeBuyAPI.reviews       list, save, remove                     (QC V2, cần Supabase)
+ *   WeBuyAPI.wallet        get, checkin, startGame, finishGame    (QC V2, cần Supabase)
+ *   WeBuyAPI.checkout      quote, shippingZones                   (QC V2, cần Supabase)
+ *   WeBuyAPI.payments      create, get, sandboxPay                (QC V2, cần Supabase + Edge Function)
+ *   WeBuyAPI.fulfillment   update, sellerOrders                   (QC V2, cần Supabase)
+ *   WeBuyAPI.admin         dashboard, orders, users, products, vouchers, groups, reviews... (QC V2, role admin)
  *   WeBuyAPI.ui            withLoading, errorMessage
  *
  * Mọi hàm trả về Promise. Lỗi luôn là WeBuyAPI.ApiError { status, code, message }:
@@ -618,6 +625,12 @@
     return impl.rpc(name, args, { includeStatus });
   }, { retry });
 
+  // Các chức năng QC V2 chỉ có trên backend thật; ở chế độ mock trang tự dùng bản demo cục bộ (js/commerce-extras.js).
+  const v2 = (name, rpcName, args, retry = false) => run(name, () => {
+    if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Chức năng này cần chế độ Supabase.');
+    return impl.rpc(rpcName, args);
+  }, { retry });
+
   const WeBuyAPI = {
     mode: isMock ? 'mock' : 'supabase',
     ApiError,
@@ -643,9 +656,14 @@
     },
 
     products: {
+      // Lọc V2 (≥5 thuộc tính): category, groupMin/groupMax (giá nhóm), minSavings (%), maxMinMembers, groupStatus
+      // ('open' | 'needs_one' | 'none'), region. priceMin/priceMax (giá lẻ) giữ cho client cũ.
       search: (p = {}) => call('products.search', () => impl.products.search(p), 'search_products', {
         p_q: p.q || null, p_category: p.category || null, p_price_min: p.priceMin ?? null, p_price_max: p.priceMax ?? null,
-        p_sort: p.sort || 'newest', p_page: p.page || 1, p_page_size: p.pageSize || 12 }, { retry: true }),
+        p_sort: p.sort || 'newest', p_page: p.page || 1, p_page_size: p.pageSize || 12,
+        p_group_min: p.groupMin ?? null, p_group_max: p.groupMax ?? null, p_min_savings: p.minSavings ?? null,
+        p_max_min_members: p.maxMinMembers ?? null, p_group_status: p.groupStatus || null,
+        p_region: p.region && p.region !== 'all' ? p.region : null }, { retry: true }),
       get: id => call('products.get', () => impl.products.get(id), 'get_product', { p_id: String(id) }, { retry: true }),
       categories: () => call('products.categories', () => impl.products.categories(), 'list_categories', {}, { retry: true })
     },
@@ -676,6 +694,10 @@
     },
 
     groups: {
+      // Group Hub: chỉ nhóm còn hạn và còn chỗ (scope 'open'), hoặc lịch sử nhóm của tôi (scope 'mine')
+      listOpen: ({ region = null, category = null, needsOne = false, page = 1, pageSize = 12, scope = 'open' } = {}) =>
+        groupRpc('list_open_groups', { p_region: region && region !== 'all' ? region : null, p_category: category,
+          p_needs_one: !!needsOne, p_page: page, p_page_size: pageSize, p_scope: scope }, { retry: true }),
       list: (productId, regionCode = null) => groupRpc('list_buying_groups', {
         p_product_id: String(productId), p_region_code: regionCode
       }, { retry: true }),
@@ -702,7 +724,8 @@
 
     orders: {
       // Tạo requestId cho một nội dung đặt đơn. Retry dùng lại cả requestId lẫn nội dung đã gửi.
-      place: (itemIds, shipping, requestId) => call('orders.place', () => impl.orders.place(itemIds, shipping, requestId), 'place_order', { p_cart_item_ids: itemIds, p_shipping: shipping, p_client_request_id: requestId }, { retry: true }),
+      // shipping = { name, phone, address, regionCode }. Server tự tính phí ship, voucher, Xu và tổng tiền.
+      place: (itemIds, shipping, requestId, { voucherCode = null, useCoins = 0 } = {}) => call('orders.place', () => impl.orders.place(itemIds, shipping, requestId), 'place_order', { p_cart_item_ids: itemIds, p_shipping: shipping, p_client_request_id: requestId, p_voucher_code: voucherCode || null, p_use_coins: Number(useCoins) || 0 }, { retry: true }),
       get: id => call('orders.get', () => impl.orders.get(id), 'get_order', { p_order_id: id }, { retry: true }),
       list: (limit = 20) => call('orders.list', () => impl.orders.list(limit), 'list_my_orders', { p_limit: limit }, { retry: true }),
       payDemo: id => call('orders.payDemo', () => impl.orders.payDemo(id), 'pay_order_demo', { p_order_id: id }, { retry: true }),
@@ -713,6 +736,67 @@
     notifications: {
       list: (limit = 20) => call('notifications.list', () => impl.notifications.list(limit), 'get_notifications', { p_limit: limit }, { retry: true }),
       markRead: (ids = null) => call('notifications.markRead', () => impl.notifications.markRead(ids), 'mark_notifications_read', { p_ids: ids })
+    },
+
+    wishlist: {
+      list: () => v2('wishlist.list', 'get_my_wishlist', {}, true),
+      set: (productId, saved = true) => v2('wishlist.set', 'set_wishlist', { p_product_id: String(productId), p_saved: !!saved }),
+      merge: ids => v2('wishlist.merge', 'merge_wishlist', { p_product_ids: (ids || []).map(String) }, true)
+    },
+
+    reviews: {
+      list: (productId, limit = 20, offset = 0) => v2('reviews.list', 'list_product_reviews', { p_product_id: String(productId), p_limit: limit, p_offset: offset }, true),
+      save: (productId, rating, content = '') => v2('reviews.save', 'save_my_review', { p_product_id: String(productId), p_rating: Number(rating), p_content: content }),
+      remove: productId => v2('reviews.remove', 'delete_my_review', { p_product_id: String(productId) })
+    },
+
+    wallet: {
+      get: (limit = 30) => v2('wallet.get', 'get_my_wallet', { p_limit: limit }, true),
+      checkin: () => v2('wallet.checkin', 'claim_daily_checkin', {}),
+      startGame: game => v2('wallet.startGame', 'start_game_session', { p_game: game }),
+      finishGame: (sessionId, score) => v2('wallet.finishGame', 'finish_game_session', { p_session_id: sessionId, p_score: Number(score) }, true)
+    },
+
+    checkout: {
+      quote: (itemIds, regionCode = 'all', voucherCode = null, useCoins = 0) => v2('checkout.quote', 'quote_checkout', {
+        p_cart_item_ids: itemIds, p_region_code: regionCode || 'all', p_voucher_code: voucherCode || null, p_use_coins: Number(useCoins) || 0 }, true),
+      shippingZones: () => v2('checkout.shippingZones', 'list_shipping_zones', {}, true)
+    },
+
+    payments: {
+      create: orderId => v2('payments.create', 'create_payment', { p_order_id: orderId }, true),
+      get: paymentId => v2('payments.get', 'get_payment', { p_payment_id: paymentId }, true),
+      // Trang sandbox gửi lựa chọn tới Edge Function; chỉ Edge Function (giữ secret) mới ký callback.
+      sandboxPay: (paymentId, outcome) => run('payments.sandboxPay', async () => {
+        if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Thanh toán sandbox cần chế độ Supabase.');
+        const client = await impl.client();
+        const { data, error } = await client.functions.invoke('payment-sandbox', { body: { paymentId, outcome } });
+        if (error) throw new ApiError(error.context?.status || 0, 'PAYMENT_GATEWAY_ERROR', 'Cổng thanh toán sandbox chưa phản hồi. Giao dịch chưa được ghi nhận.');
+        return data;
+      })
+    },
+
+    fulfillment: {
+      update: (orderId, status) => v2('fulfillment.update', 'update_order_fulfillment', { p_order_id: orderId, p_status: status }),
+      sellerOrders: (limit = 30) => v2('fulfillment.sellerOrders', 'seller_list_orders', { p_limit: limit }, true)
+    },
+
+    admin: {
+      dashboard: (from = null, to = null) => v2('admin.dashboard', 'admin_dashboard', { p_from: from, p_to: to }, true),
+      orders: ({ status = null, fulfillment = null, limit = 50, offset = 0 } = {}) => v2('admin.orders', 'admin_list_orders', { p_status: status, p_fulfillment: fulfillment, p_limit: limit, p_offset: offset }, true),
+      cancelOrder: (id, reason) => v2('admin.cancelOrder', 'admin_cancel_order', { p_order_id: id, p_reason: reason || null }),
+      users: ({ q = null, role = null, limit = 50 } = {}) => v2('admin.users', 'admin_list_users', { p_q: q, p_role: role, p_limit: limit }, true),
+      setRole: (userId, role) => v2('admin.setRole', 'admin_set_user_role', { p_user_id: userId, p_role: role }),
+      products: ({ q = null, status = null, limit = 100 } = {}) => v2('admin.products', 'admin_list_products', { p_q: q, p_status: status, p_limit: limit }, true),
+      updateProduct: (id, d = {}) => v2('admin.updateProduct', 'admin_update_product', { p_id: String(id), p_status: d.status ?? null,
+        p_retail_price: d.retail ?? null, p_group_price: d.group ?? null, p_stock: d.stock ?? null, p_category: d.category ?? null }),
+      saveCategory: (id, name, sortOrder = 0) => v2('admin.saveCategory', 'admin_save_category', { p_id: id, p_name: name, p_sort_order: sortOrder }),
+      deleteCategory: id => v2('admin.deleteCategory', 'admin_delete_category', { p_id: id }),
+      vouchers: () => v2('admin.vouchers', 'admin_list_vouchers', {}, true),
+      saveVoucher: voucher => v2('admin.saveVoucher', 'admin_save_voucher', { p_voucher: voucher }),
+      groups: (status = null) => v2('admin.groups', 'admin_list_groups', { p_status: status, p_limit: 100 }, true),
+      reviews: (status = null) => v2('admin.reviews', 'admin_list_reviews', { p_status: status, p_limit: 100 }, true),
+      setReviewStatus: (id, status) => v2('admin.setReviewStatus', 'admin_set_review_status', { p_review_id: id, p_status: status })
     },
 
     ui: {

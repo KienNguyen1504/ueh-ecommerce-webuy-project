@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="css/tokens.css" rel="stylesheet"><link href="css/styles.css" rel="stylesheet"><link href="css/app.css" rel="stylesheet"><link href="css/webuy-theme.css" rel="stylesheet"><link href="css/fx.css" rel="stylesheet"><link href="css/features.css" rel="stylesheet"><link href="css/rewards.css" rel="stylesheet"><link href="css/advanced-features.css" rel="stylesheet">
+  <link href="css/qc-v2.css" rel="stylesheet">
 </head>
 <body>
   <div class="announcement"><div class="container announcement-inner"><span>✳ WeBuy — Mua chung, giá tốt hơn mỗi ngày</span><a href="about.html#quy-trinh">Khám phá cách mua chung →</a></div></div>
@@ -17,6 +18,21 @@
   </div></header>
   <main class="feature-page"><div class="container">
     <section class="feature-hero"><span class="eyebrow">GROUP HUB · WE BUY TOGETHER</span><h1>Nhóm mua đang mở</h1><p>Khám phá các nhóm theo sản phẩm, khu vực và số thành viên còn thiếu. Mở một nhóm để xem tiến độ và tham gia.</p><a class="btn btn-primary" href="products.html">Khám phá sản phẩm</a></section>
+    <section class="smart-match" aria-labelledby="smart-match-title">
+      <div class="smart-match-head"><span class="eyebrow">SMART GROUP MATCH</span><h2 id="smart-match-title">Tìm 3 nhóm hợp với bạn nhất</h2>
+        <p>Điểm = thiếu ít người (40%) + thời gian còn lại (25%) + mức tiết kiệm (20%) + đúng khu vực (15%). Chỉ xét nhóm còn hạn, còn chỗ và giá nhóm trong ngân sách. WeBuy không tự tham gia nhóm thay bạn.</p></div>
+      <form id="smart-match-form" class="smart-match-form">
+        <label class="hub-field">Ngân sách tối đa (đ)<input name="budget" inputmode="numeric" placeholder="VD: 300000" autocomplete="off"></label>
+        <label class="hub-field">Khu vực<select name="region"><option value="all">Toàn quốc</option></select></label>
+        <label class="hub-field">Danh mục<select name="category"><option value="all">Tất cả danh mục</option></select></label>
+        <button class="btn btn-primary" type="submit">Gợi ý cho tôi</button>
+      </form>
+      <div id="smart-match-result" aria-live="polite"></div>
+    </section>
+    <div class="hub-tabs" role="tablist" aria-label="Phạm vi nhóm">
+      <button type="button" role="tab" aria-selected="true" data-groups-scope="open">Đang mở</button>
+      <button type="button" role="tab" aria-selected="false" data-groups-scope="history">Lịch sử (đủ người / hết hạn)</button>
+    </div>
     <section class="hub-toolbar" aria-label="Bộ lọc nhóm mua">
       <label class="hub-field">Danh mục<select id="groups-category"><option value="all">Tất cả danh mục</option></select></label>
       <label class="hub-field">Khu vực<select id="groups-region"><option value="all">Toàn quốc</option></select></label>
@@ -26,9 +42,9 @@
     <div class="hub-grid" id="groups-grid" aria-live="polite"></div>
     <p class="hub-demo-note">Trên bản Wi-Fi, các thành viên dùng chung tiến độ và lịch sử chat của nhóm.</p>
   </div></main>
-  <footer class="site-footer"><div class="container footer-bottom"><nav class="help-links" aria-label="Hỗ trợ"><a href="policy.html">Chính sách</a><a href="faq.html">Câu hỏi thường gặp</a></nav><span>© 2026 WeBuy · Giao diện phục vụ đồ án học tập.</span><span>HTML · CSS · JavaScript · Demo tương tác</span></div></footer>
+  <footer class="site-footer"><div class="container footer-bottom"><nav class="help-links" aria-label="Hỗ trợ"><a href="policy.html">Chính sách</a><a href="faq.html">Câu hỏi thường gặp</a><a href="groups.html">Nhóm đang mở</a><a href="admin.html">Quản trị</a></nav><span>© 2026 WeBuy · Giao diện phục vụ đồ án học tập.</span><span>HTML · CSS · JavaScript · Demo tương tác</span></div></footer>
   <div class="app-toast" id="app-toast" role="status" aria-live="polite"></div><div id="app-dialog-root"></div>
-  <script defer src="js/catalog-data.js"></script><script defer src="js/app.js"></script><script defer src="js/rewards-art.js"></script><script defer src="js/rewards.js"></script><script defer src="js/groups-hub.js"></script><script defer src="js/group-sharing.js"></script><script defer src="js/image-search.js"></script><script defer src="js/weby-assistant.js"></script><script defer src="js/notifications.js"></script>
+  <script defer src="js/catalog-data.js"></script><script defer src="webuy-backend-nhi/js/api-config.js"></script><script defer src="webuy-backend-nhi/js/api-client.js"></script><script defer src="js/app.js"></script><script defer src="js/rewards-art.js"></script><script defer src="js/rewards.js"></script><script defer src="js/groups-hub.js"></script><script defer src="js/group-sharing.js"></script><script defer src="js/image-search.js"></script><script defer src="js/weby-assistant.js"></script><script defer src="js/notifications.js"></script>
   <script defer src="js/feature-shell.js"></script>
   <script defer src="js/image-fallback.js"></script>
 </body></html>

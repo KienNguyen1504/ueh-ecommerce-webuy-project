@@ -20,8 +20,9 @@
   const ICON_COMPARE = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h12l-3-3M20 17H8l3 3"></path></svg>';
   const SORT_LABEL = {
     'price-asc': 'Giá lẻ tăng dần', 'price-desc': 'Giá lẻ giảm dần',
-    'group-asc': 'Giá nhóm tăng dần', 'group-desc': 'Giá nhóm giảm dần'
+    'group-asc': 'Giá nhóm tăng dần', 'group-desc': 'Giá nhóm giảm dần', 'savings-desc': 'Tiết kiệm nhiều nhất'
   };
+  const STATUS_LABEL = { open: 'Có nhóm đang mở', needs_one: 'Nhóm chỉ thiếu 1 người', none: 'Chưa có nhóm' };
 
   /* ---------- Khu "Toàn bộ danh mục" ---------- */
   function renderCategoryGrid() {
@@ -49,6 +50,10 @@
     if (q) chips.push(['q', `Tên: “${q}”`]);
     const min = params.get('groupMin'), max = params.get('groupMax');
     if (min || max) chips.push(['groupMin,groupMax', 'Giá nhóm: ' + (min ? money(min) : '0đ') + ' – ' + (max ? money(max) : 'không giới hạn')]);
+    if (params.get('savings')) chips.push(['savings', `Tiết kiệm từ ${params.get('savings')}%`]);
+    if (params.get('maxMembers')) chips.push(['maxMembers', `Nhóm tối đa ${params.get('maxMembers')} người`]);
+    if (STATUS_LABEL[params.get('groupStatus')]) chips.push(['groupStatus', STATUS_LABEL[params.get('groupStatus')]]);
+    if (params.get('region') === 'mine') chips.push(['region', 'Nhóm tại khu vực của tôi']);
     const sort = params.get('sort');
     if (SORT_LABEL[sort]) chips.push(['sort', 'Sắp xếp: ' + SORT_LABEL[sort]]);
 

@@ -20,7 +20,8 @@
   <link href="css/features.css" rel="stylesheet"/>
   <link href="css/rewards.css" rel="stylesheet"/>
   <link href="css/advanced-features.css" rel="stylesheet"/>
- </head>
+   <link href="css/qc-v2.css" rel="stylesheet">
+</head>
  <body>
   <a class="skip-link" href="#main">
    Bỏ qua &dstrok;iều hướng
@@ -172,6 +173,12 @@
        <button type="submit" class="btn btn-primary fx-press">Áp dụng</button>
        <button type="button" id="catalog-range-clear">Xóa khoảng giá</button>
       </form>
+      <div class="catalog-advanced" role="group" aria-label="Lọc theo điều kiện mua chung">
+       <label>Mức tiết kiệm<select id="catalog-savings"><option value="">Bất kỳ</option><option value="10">Từ 10%</option><option value="15">Từ 15%</option><option value="20">Từ 20%</option><option value="25">Từ 25%</option></select></label>
+       <label>Quy mô nhóm<select id="catalog-members"><option value="">Bất kỳ</option><option value="2">Tối đa 2 người</option><option value="3">Tối đa 3 người</option><option value="4">Tối đa 4 người</option><option value="5">Tối đa 5 người</option></select></label>
+       <label>Trạng thái nhóm<select id="catalog-group-status"><option value="">Tất cả</option><option value="open">Có nhóm đang mở</option><option value="needs_one">Nhóm chỉ thiếu 1 người</option><option value="none">Chưa có nhóm (tạo mới)</option></select></label>
+       <label class="hub-check"><input type="checkbox" id="catalog-region-mine"> Chỉ nhóm tại khu vực của tôi</label>
+      </div>
       <div class="catalog-sortbox">
        <label for="catalog-sort">Sắp xếp</label>
        <select id="catalog-sort" class="catalog-sort">
@@ -180,6 +187,7 @@
         <option value="price-desc">Giá mua lẻ: cao đến thấp</option>
         <option value="group-asc">Giá mua chung: thấp đến cao</option>
         <option value="group-desc">Giá mua chung: cao đến thấp</option>
+        <option value="savings-desc">Tiết kiệm nhiều nhất</option>
        </select>
       </div>
      </div>
@@ -270,7 +278,7 @@
      </a>
     </div>
    </div>
-   <div class="container footer-bottom"><nav class="help-links" aria-label="Hỗ trợ"><a href="policy.html">Chính sách</a><a href="faq.html">Câu hỏi thường gặp</a></nav>
+   <div class="container footer-bottom"><nav class="help-links" aria-label="Hỗ trợ"><a href="policy.html">Chính sách</a><a href="faq.html">Câu hỏi thường gặp</a><a href="groups.html">Nhóm đang mở</a><a href="admin.html">Quản trị</a></nav>
     <span>
      &copy; 2026 WeBuy. Giao diện phục vụ &dstrok;ồ &aacute;n học tập.
     </span>
@@ -289,6 +297,8 @@
   <script defer src="js/compare.js"></script>
   <script defer src="js/fx.js"></script>
    <script defer src="js/catalog-render.js"></script>
+  <script defer src="webuy-backend-nhi/js/api-config.js"></script>
+  <script defer src="webuy-backend-nhi/js/api-client.js"></script>
   <script defer="" src="js/app.js">
   </script>
   <!-- Tính năng 11: Xu WeBuy (điểm danh, trò chơi) -->

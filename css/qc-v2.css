@@ -1,0 +1,100 @@
+/* WeBuy | Giao diện cho các phần bổ sung theo QC backlog V2 (08/12/2026).
+ * Bộ lọc nâng cao, Smart Group Match, đánh giá, voucher/phí ship, gợi ý, Admin Center, trang sandbox.
+ * Dùng token trong css/tokens.css; không đổi style của component cũ. */
+
+/* ---------- Bộ lọc nâng cao trang sản phẩm ---------- */
+.catalog-advanced { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; width: 100%; }
+.catalog-advanced label { display: grid; gap: 4px; font-size: var(--fs-sm, 14px); font-weight: 600; color: var(--color-text, #17201b); }
+.catalog-advanced label.hub-check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.catalog-advanced select { min-height: 44px; min-width: 160px; padding: 0 12px; border: 1px solid var(--color-border, #dfe5df); border-radius: 12px; background: #fff; font: inherit; }
+.catalog-skeleton { height: 320px; border-radius: 18px; }
+
+/* ---------- Group Hub: tab + Smart Match ---------- */
+.hub-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 12px; }
+.hub-tabs [role="tab"] { min-height: 44px; padding: 0 18px; border: 1px solid var(--color-border, #dfe5df); border-radius: 999px; background: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.hub-tabs [role="tab"][aria-selected="true"] { background: var(--color-primary, #0d6b47); border-color: var(--color-primary, #0d6b47); color: #fff; }
+.hub-tabs [role="tab"]:focus-visible { outline: 3px solid var(--color-accent, #b8e05a); outline-offset: 2px; }
+.smart-match { margin: 28px 0; padding: 24px; border-radius: 24px; background: var(--color-bg-soft, #f4f8f2); border: 1px solid var(--color-border, #dfe5df); }
+.smart-match-head h2 { margin: 4px 0 8px; }
+.smart-match-head p { margin: 0 0 16px; color: var(--color-text-muted, #5b665f); max-width: 70ch; }
+.smart-match-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.smart-match-form input { min-height: 44px; padding: 0 12px; border: 1px solid var(--color-border, #dfe5df); border-radius: 12px; font: inherit; }
+.smart-match-summary { margin: 16px 0 8px; }
+.smart-match-grid { margin-top: 8px; }
+.smart-match-why { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 8px 0; padding: 10px; border-radius: 12px; background: var(--color-accent-soft, #eef7d9); font-size: 13px; }
+.smart-match-why strong { width: 100%; }
+.smart-match-tag { font-style: normal; font-weight: 700; color: var(--color-primary, #0d6b47); }
+.smart-match-tag.is-warn { color: var(--wb-orange-600, #c2410c); }
+.hub-skeleton { height: 360px; border-radius: 20px; }
+
+/* ---------- Voucher & phí vận chuyển ở checkout ---------- */
+.voucher-box { margin: 14px 0; padding: 14px; border: 1px dashed var(--color-border, #dfe5df); border-radius: 14px; }
+.voucher-box > label { display: block; font-weight: 700; margin-bottom: 6px; }
+.voucher-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.voucher-row input { flex: 1 1 160px; min-height: 44px; padding: 0 12px; border: 1px solid var(--color-border, #dfe5df); border-radius: 12px; font: inherit; text-transform: uppercase; }
+.voucher-coins { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; }
+.voucher-ok { margin: 8px 0 0; color: var(--color-primary, #0d6b47); font-weight: 600; }
+.form-error { color: var(--color-danger, #b42318); font-weight: 600; margin: 8px 0 0; }
+
+/* ---------- Đánh giá, đã xem, gợi ý ---------- */
+.extras-section { margin: 32px auto; }
+.extras-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; margin: 12px 0 20px; }
+.extras-card { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--color-border, #dfe5df); border-radius: 16px; background: #fff; color: inherit; text-decoration: none; transition: transform .2s ease, box-shadow .2s ease; }
+.extras-card:hover, .extras-card:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(13, 107, 71, .12); }
+.extras-card img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: var(--color-bg-soft, #f4f8f2); }
+.extras-card-name { font-weight: 700; font-size: 14px; line-height: 1.3; }
+.extras-card-price strong { color: var(--color-primary, #0d6b47); }
+.extras-card-price del, .extras-card small { color: var(--color-text-muted, #5b665f); font-size: 12px; }
+.reviews-section { padding: 24px; border-radius: 20px; border: 1px solid var(--color-border, #dfe5df); background: #fff; }
+.reviews-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+.reviews-avg { font-size: 2rem; }
+.reviews-stars { color: #e3a008; letter-spacing: 1px; }
+.reviews-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 12px; }
+.reviews-list li { padding: 12px 0; border-top: 1px solid var(--color-border, #dfe5df); }
+.reviews-list p { margin: 6px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.reviews-list small { color: var(--color-text-muted, #5b665f); }
+.review-form fieldset { border: 1px solid var(--color-border, #dfe5df); border-radius: 14px; padding: 12px 14px; display: grid; gap: 10px; }
+.review-stars { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.review-stars label { display: flex; gap: 4px; align-items: center; min-height: 36px; }
+.review-form textarea { width: 100%; padding: 10px; border: 1px solid var(--color-border, #dfe5df); border-radius: 12px; font: inherit; box-sizing: border-box; }
+.reviews-skeleton { height: 120px; border-radius: 14px; }
+.demo-tag { font-style: normal; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--wb-orange-100, #ffedd5); color: var(--wb-orange-600, #c2410c); }
+
+/* ---------- Admin Center ---------- */
+.admin-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; margin-bottom: 24px; }
+.admin-kpi { display: grid; gap: 4px; padding: 16px; border-radius: 18px; background: #fff; border: 1px solid var(--color-border, #dfe5df); }
+.admin-kpi span { color: var(--color-text-muted, #5b665f); font-size: 13px; }
+.admin-kpi strong { font-size: 1.5rem; color: var(--color-primary, #0d6b47); }
+.admin-kpi small { color: var(--color-text-muted, #5b665f); }
+.admin-table-wrap { overflow-x: auto; border: 1px solid var(--color-border, #dfe5df); border-radius: 16px; background: #fff; }
+.admin-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 640px; }
+.admin-table th, .admin-table td { padding: 10px 12px; border-bottom: 1px solid var(--color-border, #dfe5df); text-align: left; vertical-align: top; }
+.admin-table th { background: var(--color-bg-soft, #f4f8f2); font-weight: 700; }
+.admin-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-num { width: 110px; min-height: 36px; padding: 0 8px; border: 1px solid var(--color-border, #dfe5df); border-radius: 10px; }
+.admin-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; align-items: end; margin-bottom: 18px; padding: 16px; border-radius: 16px; background: var(--color-bg-soft, #f4f8f2); }
+.admin-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.admin-form input, .admin-form select { min-height: 40px; padding: 0 10px; border: 1px solid var(--color-border, #dfe5df); border-radius: 10px; font: inherit; }
+.admin-form .admin-wide { grid-column: 1 / -1; }
+.btn-sm { min-height: 36px; padding: 0 12px; font-size: 13px; }
+.admin-page h2 { margin: 18px 0 10px; }
+
+/* ---------- Trang thanh toán sandbox ---------- */
+.sandbox-page .panel { padding: 24px; border-radius: 20px; }
+.sandbox-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0 0 18px; }
+.sandbox-facts dt { color: var(--color-text-muted, #5b665f); font-size: 13px; }
+.sandbox-facts dd { margin: 2px 0 0; font-weight: 700; }
+.sandbox-status.is-succeeded { color: var(--color-primary, #0d6b47); }
+.sandbox-status.is-failed, .sandbox-status.is-cancelled { color: var(--color-danger, #b42318); }
+.sandbox-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+@media (max-width: 600px) {
+  .catalog-advanced select, .catalog-advanced label { width: 100%; }
+  .smart-match { padding: 16px; }
+  .smart-match-form > * { flex: 1 1 100%; }
+  .extras-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .extras-card { transition: none; }
+  .extras-card:hover { transform: none; }
+}

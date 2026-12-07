@@ -253,7 +253,37 @@
     }
     summary.innerHTML = ready.map(item => `<div class="checkout-line"><span>${esc(item.name)} <small>× ${item.quantity}</small></span>
       <strong>${money(item.lineTotal)}</strong></div>`).join('') +
-      `<div class="checkout-total"><span>Tạm tính</span><strong>${money(ready.reduce((sum, item) => sum + item.lineTotal, 0))}</strong></div>`;
+      `<div class="checkout-total"><span>Tạm tính</span><strong>${money(ready.reduce((sum, item) => sum + item.lineTotal, 0))}</strong></div>
+      <div class="voucher-box"><label for="voucher-code">Mã giảm giá</label><div class="voucher-row"><input id="voucher-code" autocomplete="off" maxlength="30" placeholder="VD: WEBUY10" value="${esc(promo.voucher)}"><button type="button" class="btn btn-outline" id="voucher-apply">Áp dụng</button></div>
+        <label class="voucher-coins"><input type="checkbox" id="use-coins" ${promo.coins ? 'checked' : ''}> Dùng Xu (1 Xu = 100đ, tối đa 10% tiền hàng, tối thiểu 10 Xu)</label></div>
+      <div id="checkout-quote" aria-live="polite"><p class="muted">Đang tính phí ship và giảm giá trên máy chủ…</p></div>`;
+    void refreshQuote();
+  }
+
+  /* QC V2: server tính phí ship theo khu vực, voucher và Xu. Trình duyệt chỉ hiển thị kết quả. */
+  const promo = { voucher: '', coins: false, quote: null };
+  let quoteSeq = 0;
+  async function refreshQuote() {
+    const box = byId('checkout-quote');
+    const ready = selectedItems();
+    if (!box || !ready.length || !session) return;
+    const seq = ++quoteSeq;
+    try {
+      const q = await API.checkout.quote(ready.map(item => item.id), region(), promo.voucher || null, promo.coins ? 1000000 : 0);
+      if (seq !== quoteSeq) return;
+      promo.quote = q;
+      const err = q.voucherError || q.coinError;
+      box.innerHTML = `${err ? `<p class="form-error" role="alert">${esc(err.message || err.code)}</p>` : ''}
+        ${q.voucher ? `<p class="voucher-ok">✓ ${esc(q.voucher.code)}: ${esc(q.voucher.description)}</p>` : ''}
+        <div class="checkout-line"><span>Phí vận chuyển <small>${esc(q.shipping.zone || '')}${q.shipping.freeThreshold ? ` · miễn phí từ ${money(q.shipping.freeThreshold)}` : ''}</small></span><strong>${q.shippingFee ? money(q.shippingFee) : 'Miễn phí'}</strong></div>
+        ${q.voucherDiscount ? `<div class="checkout-line"><span>Giảm giá voucher</span><strong>−${money(q.voucherDiscount)}</strong></div>` : ''}
+        ${q.coinUsed ? `<div class="checkout-line"><span>Dùng ${q.coinUsed} Xu</span><strong>−${money(q.coinDiscount)}</strong></div>` : `<p class="muted">Số dư: ${Number(q.coinBalance)} Xu · Đơn này dùng được tối đa ${Number(q.coinCap)} Xu.</p>`}
+        <div class="checkout-total"><span>Tổng thanh toán</span><strong>${money(q.total)}</strong></div>
+        <p class="muted">Số tiền cuối cùng do máy chủ tính lại khi đặt đơn.</p>`;
+    } catch (error) {
+      if (seq !== quoteSeq) return;
+      box.innerHTML = `<p class="form-error" role="alert">${esc(errorText(error))}</p>`;
+    }
   }
 
   function displayCart() {
@@ -341,7 +371,9 @@
       if (!itemIds.length) return;
       const input = new FormData(form);
       const shipping = Object.fromEntries(['name', 'phone', 'address'].map(name => [name, input.get(name)]));
-      checkoutRequest = { itemIds, shipping, id: API.newRequestId() };
+      shipping.regionCode = region();
+      const coins = promo.coins ? Number(promo.quote?.coinUsed || 0) : 0;
+      checkoutRequest = { itemIds, shipping, id: API.newRequestId(), extras: { voucherCode: promo.quote?.voucher ? promo.voucher : null, useCoins: coins } };
     }
     const request = checkoutRequest;
     busy = true;
@@ -349,8 +381,8 @@
     const status = byId('live-order-status');
     status.textContent = '';
     try {
-      const { id, itemIds: items, shipping: details } = request;
-      const order = await API.ui.withLoading(form.querySelector('[type="submit"]'), () => API.orders.place(items, details, id));
+      const { id, itemIds: items, shipping: details, extras } = request;
+      const order = await API.ui.withLoading(form.querySelector('[type="submit"]'), () => API.orders.place(items, details, id, extras));
       if (checkoutRequest !== request) return;
       if (!order?.id) throw new API.ApiError(500, 'ORDER_ID_MISSING', 'Máy chủ chưa trả mã đơn. Hãy thử lại.');
       checkoutRequest = null;
@@ -358,8 +390,11 @@
       cart.items = cart.items.filter(item => !items.includes(item.id));
       cart.count = cart.items.reduce((total, item) => total + item.quantity, 0);
       updateHeader();
-      byId('checkout-summary').innerHTML = `<p>Đã tạo đơn <strong>${esc(order.id)}</strong>.</p>
-        <a class="btn btn-primary" href="${esc(paymentUrl(order.id))}">Xem đơn và thanh toán mô phỏng</a>`;
+      promo.voucher = ''; promo.coins = false; promo.quote = null;
+      byId('checkout-summary').innerHTML = `<p>Đã tạo đơn <strong>${esc(order.id)}</strong>. Tổng thanh toán <strong>${money(order.total)}</strong>
+        (phí ship ${order.shippingFee ? money(order.shippingFee) : 'miễn phí'}${order.voucherDiscount ? `, voucher −${money(order.voucherDiscount)}` : ''}${order.coinUsed ? `, ${order.coinUsed} Xu` : ''}).</p>
+        <a class="btn btn-primary" href="payment-sandbox.html?order=${encodeURIComponent(order.id)}">Thanh toán qua cổng sandbox</a>
+        <a class="btn btn-outline" href="${esc(paymentUrl(order.id))}">Xem đơn</a>`;
     } catch (error) {
       if (checkoutRequest !== request) return;
       if (error.status > 0 && error.status < 500) checkoutRequest = null;
@@ -381,6 +416,11 @@
       form.querySelector('[name="address"]').maxLength = 200;
       form.insertAdjacentHTML('beforeend', '<p id="live-order-status" role="alert"></p>');
       form.addEventListener('submit', submitOrder);
+      document.addEventListener('click', e => {
+        if (e.target.closest('#voucher-apply')) { promo.voucher = (byId('voucher-code')?.value || '').trim().toUpperCase(); void refreshQuote(); }
+      });
+      document.addEventListener('change', e => { if (e.target.id === 'use-coins') { promo.coins = e.target.checked; void refreshQuote(); } });
+      document.addEventListener('webuy:location', () => { if (!checkoutRequest) void refreshQuote(); });
     }
     const banner = document.querySelector('.demo-banner span');
     if (banner) banner.textContent = 'Dữ liệu được lưu trong tài khoản WeBuy. Thanh toán là mô phỏng.';

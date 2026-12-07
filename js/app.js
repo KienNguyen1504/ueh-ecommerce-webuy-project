@@ -419,6 +419,24 @@ const normalizeSearchText = (text) =>
 
   const groupMin = readGroupPrice(params.get('groupMin'));
   const groupMax = readGroupPrice(params.get('groupMax'));
+  /* Bộ lọc V2 (QC P0-03): % tiết kiệm, số người tối thiểu, trạng thái nhóm, khu vực */
+  const minSavings = readGroupPrice(params.get('savings'));
+  const maxMembers = readGroupPrice(params.get('maxMembers'));
+  const groupStatus = ['open', 'needs_one', 'none'].includes(params.get('groupStatus')) ? params.get('groupStatus') : '';
+  const myRegionOnly = params.get('region') === 'mine';
+  for (const [id, value] of [['catalog-savings', minSavings ?? ''], ['catalog-members', maxMembers ?? ''], ['catalog-group-status', groupStatus]]) {
+    const el = document.getElementById(id); if (el) el.value = String(value);
+  }
+  const regionBox = document.getElementById('catalog-region-mine');
+  if (regionBox) { regionBox.checked = myRegionOnly; regionBox.disabled = currentLocation.code === 'all'; }
+  const savingsOf = p => Math.round((p.retail - p.group) / p.retail * 100);
+  // Số chỗ còn thiếu nhỏ nhất của nhóm đang mở (còn hạn, chưa đủ) cho từng sản phẩm, theo khu vực nếu chọn
+  const openMissing = id => {
+    const list = groups.filter(g => g.productId === id && groupState(g) === 'open'
+      && (!myRegionOnly || currentLocation.code === 'all' || [currentLocation.code, 'all'].includes(g.regionCode || 'all')));
+    return list.length ? Math.min(...list.map(g => Math.max(0, g.need - groupCount(g)))) : null;
+  };
+  const api = window.WeBuyAPI && window.WeBuyAPI.mode === 'supabase' && !lan ? window.WeBuyAPI : null;
 
   const minInput = document.getElementById('catalog-group-min');
   const maxInput = document.getElementById('catalog-group-max');
@@ -435,7 +453,8 @@ const normalizeSearchText = (text) =>
       'price-asc',
       'price-desc',
       'group-asc',
-      'group-desc'
+      'group-desc',
+      'savings-desc'
     ].includes(sort) ? sort : 'default';
   }
 
@@ -451,8 +470,13 @@ const normalizeSearchText = (text) =>
     const matchGroupPrice =
       (groupMin === null || p.group >= groupMin) &&
       (groupMax === null || p.group <= groupMax);
+    const matchSavings = minSavings === null || savingsOf(p) >= minSavings;
+    const matchMembers = maxMembers === null || Number(p.minMembers) <= maxMembers;
+    const missing = groupStatus || myRegionOnly ? openMissing(p.id) : null;
+    const matchStatus = !groupStatus || (groupStatus === 'open' ? missing !== null
+      : groupStatus === 'needs_one' ? missing === 1 : missing === null);
 
-    return matchCategory && matchName && matchGroupPrice;
+    return matchCategory && matchName && matchGroupPrice && matchSavings && matchMembers && matchStatus;
   });
 
   if (sort === 'price-asc') {
@@ -463,6 +487,8 @@ const normalizeSearchText = (text) =>
     result.sort((a, b) => a.group - b.group);
   } else if (sort === 'group-desc') {
     result.sort((a, b) => b.group - a.group);
+  } else if (sort === 'savings-desc') {
+    result.sort((a, b) => savingsOf(b) - savingsOf(a));
   } else if (currentLocation.code !== 'all') {
     result.sort((a, b) => {
       const aMatch = DEMO_GROUP_REGION[a.id] === currentLocation.code ? 0 : 1;
@@ -490,6 +516,29 @@ const normalizeSearchText = (text) =>
     }
   }
 
+  if (api) {
+    // Chế độ Supabase: lấy đúng dữ liệu DB qua search_products (cùng bộ lọc), không hiện dữ liệu mẫu khi API chậm.
+    const seq = (renderCatalog.seq = (renderCatalog.seq || 0) + 1);
+    const grid = document.querySelector('.product-grid');
+    if (grid) { grid.setAttribute('aria-busy', 'true'); grid.innerHTML = '<div class="fx-skeleton catalog-skeleton" aria-hidden="true"></div>'.repeat(6); }
+    const SORT = { 'price-asc': 'price_asc', 'price-desc': 'price_desc', 'group-asc': 'group_asc', 'group-desc': 'group_desc', 'savings-desc': 'savings_desc' };
+    api.products.search({ q: keyword || null, category: category === 'all' ? null : CATEGORIES[category], groupMin, groupMax,
+      minSavings, maxMinMembers: maxMembers, groupStatus: groupStatus || null, region: myRegionOnly ? currentLocation.code : null,
+      sort: SORT[sort] || 'newest', pageSize: 48 })
+      .then(res => {
+        if (seq !== renderCatalog.seq) return;
+        grid?.removeAttribute('aria-busy');
+        window.renderProducts(res.items.map(p => ({ ...p, image: api.imageUrl(p.image), initialMembers: 0 })));
+        const count = document.getElementById('catalog-count');
+        if (count) count.innerHTML = `Hiển thị <b>${res.items.length}</b>/${res.total} sản phẩm từ máy chủ`;
+      })
+      .catch(err => {
+        if (seq !== renderCatalog.seq) return;
+        grid?.removeAttribute('aria-busy');
+        if (grid) grid.innerHTML = `<div class="empty-panel" role="alert"><h2>Chưa tải được sản phẩm</h2><p>${safe(api.ui.errorMessage(err))}</p><button type="button" class="btn btn-primary" data-catalog-retry>Thử lại</button></div>`;
+      });
+    return;
+  }
   window.renderProducts(result);
   refreshProductProgress();
 };
@@ -614,13 +663,29 @@ const normalizeSearchText = (text) =>
     const a=document.getElementById('cart-checkout');if(a){a.classList.toggle('is-disabled',ready===0);a.setAttribute('aria-disabled',String(ready===0));a.textContent=ready?'Tiếp tục xác nhận đơn hàng →':'Chưa có sản phẩm sẵn sàng';}
     refreshHeader();
   };
+  /* Phí ship theo khu vực + voucher (QC V2 P0-08/P0-09). Quy tắc giống server, xem js/commerce-extras.js. */
+  let voucherCode = '';
+  const checkoutPricing = subtotal => {
+    const X = window.WeBuyExtras;
+    const ship = X ? X.shippingQuote(currentLocation.code, subtotal) : { fee: 0, zone: currentLocation.name };
+    let voucher = null, voucherError = '';
+    if (voucherCode && X) { try { voucher = X.voucherQuote(voucherCode, subtotal); } catch (err) { voucherError = err.message; } }
+    return { ship, voucher, voucherError };
+  };
   const renderCheckout=(summaryOnly=false)=>{
     if(page!=='checkout.html' || liveCommerce)return;
     const list=document.getElementById('checkout-summary');if(!list)return;
     const ready=cart.filter(item=>{let g=groups.find(x=>x.id===item.groupId);return item.kind==='retail'||(g&&groupState(g)==='success');});
     document.getElementById('checkout-form').hidden = !ready.length;
     if(!ready.length){document.getElementById('checkout-xu')?.replaceChildren();list.innerHTML='<div class="empty-panel"><h2>Chưa có sản phẩm có thể xác nhận</h2><p>Giỏ hàng mua lẻ hoặc nhóm đã đủ thành viên mới có thể chuyển sang bước này.</p><a class="btn btn-outline" href="cart.html">Quay về giỏ hàng</a></div>';return;}
-    let total=0;list.innerHTML=ready.map(it=>{const p=product(it.productId);const price=it.kind==='retail'?p.retail:p.group;total+=price*it.quantity;return `<div class="checkout-line"><span>${safe(p.name)} <small>× ${it.quantity} · ${it.kind==='retail'?'Mua lẻ':'Mua chung'}</small></span><strong>${money(price*it.quantity)}</strong></div>`;}).join('')+`<div class="checkout-total"><span>Tạm tính hàng hóa</span><strong>${money(total)}</strong></div><p class="muted">Phí vận chuyển và thanh toán thực tế chưa tích hợp trong bản demo.</p>`;
+    let total=0;list.innerHTML=ready.map(it=>{const p=product(it.productId);const price=it.kind==='retail'?p.retail:p.group;total+=price*it.quantity;return `<div class="checkout-line"><span>${safe(p.name)} <small>× ${it.quantity} · ${it.kind==='retail'?'Mua lẻ':'Mua chung'}</small></span><strong>${money(price*it.quantity)}</strong></div>`;}).join('')+(()=>{const pr=checkoutPricing(total);const vd=pr.voucher?pr.voucher.discount:0;
+      return `<div class="checkout-total"><span>Tạm tính hàng hóa</span><strong>${money(total)}</strong></div>
+      <div class="checkout-line"><span>Phí vận chuyển <small>${safe(pr.ship.zone||'')}${pr.ship.freeThreshold?` · miễn phí từ ${money(pr.ship.freeThreshold)}`:''}</small></span><strong>${pr.ship.fee?money(pr.ship.fee):'Miễn phí'}</strong></div>
+      <div class="voucher-box"><label for="voucher-code">Mã giảm giá</label><div class="voucher-row"><input id="voucher-code" autocomplete="off" maxlength="30" placeholder="VD: WEBUY10" value="${safe(voucherCode)}"><button type="button" class="btn btn-outline" data-apply-voucher>Áp dụng</button>${voucherCode?'<button type="button" class="plain-danger" data-remove-voucher>Bỏ mã</button>':''}</div>
+      ${pr.voucherError?`<p class="form-error" role="alert">${safe(pr.voucherError)}</p>`:''}${pr.voucher?`<p class="voucher-ok">✓ ${safe(pr.voucher.code)}: ${safe(pr.voucher.description)}</p>`:''}</div>
+      ${vd?`<div class="checkout-line"><span>Giảm giá voucher</span><strong>−${money(vd)}</strong></div>`:''}
+      <div class="checkout-total"><span>Tổng trước Xu</span><strong>${money(total-vd+pr.ship.fee)}</strong></div>
+      <p class="muted">Thứ tự tính: tiền hàng → voucher → Xu (tối đa 10% tiền hàng) → cộng phí ship. Thanh toán thật chưa phát sinh trong bản demo.</p>`;})();
     if (summaryOnly) { window.WeBuyRewards?.updateCheckout(); return; }
     const p=currentProfile();for(const key of ['name','phone','address','email']){const inp=document.querySelector(`[name="${key}"]`);if(inp&&p[key])inp.value=p[key];}
 
@@ -662,6 +727,8 @@ const normalizeSearchText = (text) =>
       return `<article class="order-item"><div class="group-row"><b>Đơn #${safe(o.id)}</b><span class="group-state">${cancelled ? 'Đã hủy' : 'Đơn demo · Chưa xử lý'}</span></div>
         <small>${safe(o.date)} · ${o.items.length} dòng sản phẩm</small><strong>${money(o.total)}</strong>
         ${o.xuUsed ? `<small>${cancelled ? 'Đã hoàn' : 'Đã dùng'} ${Number(o.xuUsed)} xu · ${money(o.discount)}</small>` : ''}
+        ${o.voucherCode ? `<small>Voucher ${safe(o.voucherCode)} · −${money(o.voucherDiscount)}${cancelled ? ' (đã trả lượt)' : ''}</small>` : ''}
+        ${o.shippingFee !== undefined ? `<small>Phí ship ${o.shippingFee ? money(o.shippingFee) : 'miễn phí'}${cancelled ? '' : ` · ${({WAITING_PICKUP:'Chờ lấy hàng',SHIPPING:'Đang giao',DELIVERED:'Đã giao'})[o.fulfillmentStatus] || 'Chờ xử lý'}`}</small>` : ''}
         ${orderGroups.filter(id => groups.some(g => g.id === id && g.members.includes(uid))).map(id => groupActions(id)).join('')}
         ${cancelled ? '' : `<button class="plain-danger" type="button" data-cancel-order="${safe(o.id)}">Hủy đơn demo</button>`}</article>`;
     }).join('') : '<p class="muted">Chưa có đơn hàng demo nào được xác nhận.</p>';
@@ -670,6 +737,14 @@ const normalizeSearchText = (text) =>
   document.addEventListener('click',async e=>{
     const target = e.target.closest('button,a');
     if (!target) return;
+
+    if (target.matches('[data-apply-voucher]')) {
+      voucherCode = (document.getElementById('voucher-code')?.value || '').trim().toUpperCase();
+      renderCheckout(true);
+      document.getElementById('voucher-code')?.focus();
+      return;
+    }
+    if (target.matches('[data-remove-voucher]')) { voucherCode = ''; renderCheckout(true); return; }
 
     if (target.matches('[data-open-location]')) {
       if ([...document.querySelectorAll('[aria-modal="true"],dialog[open]')].some(el=>el.getClientRects().length)) return;
@@ -680,6 +755,8 @@ const normalizeSearchText = (text) =>
     if (target.matches('[data-filter]')) {
       setCategory(target.dataset.filter);
     }
+
+    if (target.matches('[data-catalog-retry]')) { renderCatalog(); return; }
 
     if (target.matches('#catalog-range-clear')) {
       const params = new URLSearchParams(location.search);
@@ -728,6 +805,7 @@ const normalizeSearchText = (text) =>
         const order = get('orders', []).find(o => o.id === target.dataset.confirmCancel);
         if (order && order.status !== 'cancelled') {
           writeOrder({...order, status:'cancelled'}, null, window.WeBuyRewards.refund(order));
+          window.WeBuyExtras?.releaseVoucher(order.id);
         }
         closeDialog();
         renderProfile();
@@ -779,6 +857,16 @@ const normalizeSearchText = (text) =>
   });
  
   document.addEventListener('change', e => {
+    const ADV = { 'catalog-savings': 'savings', 'catalog-members': 'maxMembers', 'catalog-group-status': 'groupStatus', 'catalog-region-mine': 'region' };
+    if (ADV[e.target.id]) {
+      const params = new URLSearchParams(location.search);
+      const value = e.target.type === 'checkbox' ? (e.target.checked ? 'mine' : '') : e.target.value;
+      value ? params.set(ADV[e.target.id], value) : params.delete(ADV[e.target.id]);
+      const query = params.toString();
+      history.replaceState(null, '', location.pathname + (query ? '?' + query : ''));
+      renderCatalog();
+      return;
+    }
     if (e.target.id !== 'catalog-sort') return;
     const params = new URLSearchParams(location.search);
     if (e.target.value === 'default') {
@@ -867,12 +955,19 @@ const normalizeSearchText = (text) =>
           const p = product(it.productId);
           return sum + (it.kind === 'retail' ? p.retail : p.group) * it.quantity;
         }, 0);
+        const pricing = checkoutPricing(subtotal);
+        if (pricing.voucherError) { flash(pricing.voucherError, 'error'); renderCheckout(true); return; }
+        const voucherDiscount = pricing.voucher ? pricing.voucher.discount : 0;
         const id = 'WB-' + (crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2));
         const rewards = window.WeBuyRewards.orderDiscount(id, subtotal);
         const { xuUsed, discount, wallet } = rewards;
-        const total = subtotal - discount;
+        const total = Math.max(0, subtotal - voucherDiscount - discount) + pricing.ship.fee;
         const order = { id, date:new Date().toLocaleString('vi-VN'), items:ready, subtotal, xuUsed, discount, total,
+          shippingFee: pricing.ship.fee, regionCode: pricing.ship.regionCode, voucherCode: pricing.voucher?.code || null, voucherDiscount,
+          fulfillmentStatus: 'WAITING_PICKUP', createdAt: Date.now(),
           shipping:{ name:values.name, phone:values.phone, address:values.address }, status:'demo' };
+        if (pricing.voucher) window.WeBuyExtras?.redeemVoucher(pricing.voucher.code, id, voucherDiscount);
+        voucherCode = '';
         const remaining = cart.filter(it => !ready.includes(it));
         writeOrder(order, remaining, wallet);
         cart = remaining;
