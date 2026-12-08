@@ -1,0 +1,65 @@
+/* WeBuy | Đồng bộ thẻ sản phẩm trên mọi trang.
+ * File này nạp CUỐI CÙNG để ghi đè các kiểu cũ (home.css, webuy-theme.css, advanced-features.css, qc-v2.css).
+ * Quy chuẩn: nền trắng, viền mảnh, bo 18px, khung ảnh trắng, giá nhóm màu cam. */
+:root{
+  --card-bg:#fff;
+  --card-border:var(--line,#e3ebdb);
+  --card-border-hover:#b9d8c8;
+  --card-radius:18px;
+  --card-shadow:0 6px 18px rgba(13,107,71,.08);
+  --card-shadow-hover:0 16px 30px rgba(13,107,71,.14);
+  --card-media-bg:#fff;
+  --card-divider:#eef2ea;
+  --card-price:var(--orange,#ff6b00);
+}
+
+/* Khung thẻ */
+.product-card,
+.fp-card.product-card,
+.near-card,
+.related-card,
+.hub-group-card,
+.extras-card{
+  background:var(--card-bg);
+  border:1px solid var(--card-border);
+  border-radius:var(--card-radius);
+  box-shadow:var(--card-shadow);
+  overflow:hidden;
+  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+}
+.product-card:hover,
+.fp-card.product-card:hover,
+.fp-card.product-card:focus-within,
+.near-card:hover,
+.related-card:hover,
+.hub-group-card:hover,
+.extras-card:hover,
+.extras-card:focus-visible{
+  border-color:var(--card-border-hover);
+  box-shadow:var(--card-shadow-hover);
+}
+
+/* Khung ảnh: trắng, ngăn với phần chữ bằng một đường mảnh */
+.product-photo,
+.fp-media,
+.fp-card:nth-of-type(n) .fp-media,
+.near-photo,
+.related-image,
+.hub-group-image{
+  background:var(--card-media-bg);
+  border-bottom:1px solid var(--card-divider);
+  border-radius:0;
+}
+.extras-card img{background:var(--card-media-bg);border:1px solid var(--card-divider)}
+
+/* Giá nhóm cùng một màu */
+.group-price,
+.fp-group,
+.related-card-body>strong,
+.hub-price strong,
+.extras-card-price strong{color:var(--card-price)}
+
+/* Ảnh luôn nằm gọn trong khung, không tràn đè lên chữ */
+.product-photo,.fp-media,.near-photo,.related-image,.hub-group-image{overflow:hidden;position:relative}
+.related-image img,.hub-group-image img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
+.hub-group-image .hub-state{z-index:1}

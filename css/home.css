@@ -221,8 +221,8 @@
 .fp-viewport:focus-visible{outline:3px solid var(--green);outline-offset:2px;border-radius:12px}
 .fp-track{display:flex;gap:var(--gap);align-items:stretch}
 .fp-card.product-card{position:relative;flex:0 0 var(--fp-w);min-width:0;scroll-snap-align:start;display:flex;flex-direction:column;
-  background:var(--green);border:0;border-radius:18px;overflow:hidden;box-shadow:0 6px 16px rgba(13,107,71,.16)}
-.fp-card.product-card:hover,.fp-card.product-card:focus-within{box-shadow:0 0 0 3px rgba(217,255,79,.7),0 18px 30px rgba(13,107,71,.24)}
+  background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 6px 16px rgba(13,107,71,.10)}
+.fp-card.product-card:hover,.fp-card.product-card:focus-within{border-color:#b9d8c8;box-shadow:0 18px 30px rgba(13,107,71,.16)}
 .fp-media{position:relative;aspect-ratio:1/.9;background:var(--cream);overflow:hidden}
 .fp-card:nth-of-type(4n+2) .fp-media{background:#FFF0DC}
 .fp-card:nth-of-type(4n+3) .fp-media{background:#EAF5CC}
@@ -230,25 +230,25 @@
 .fp-media img{width:100%;height:100%;object-fit:contain;padding:9% 10% 7%;mix-blend-mode:multiply;transition:transform .5s var(--ease);-webkit-user-drag:none}
 .fp-card:hover .fp-media img{transform:scale(1.06)}
 .fp-off{position:absolute;left:10px;bottom:10px;z-index:2;background:var(--lime);color:var(--green-dark);font-size:12px;font-weight:800;padding:4px 10px;border-radius:var(--r-pill)}
-.fp-body{display:flex;flex-direction:column;flex:1;padding:12px 12px 14px;color:#fff}
-.fp-cat{margin:0 0 3px;font-size:11px;font-weight:600;color:#c9e8b0}
-.fp-name{margin:0 0 6px;font-size:15px;font-weight:700;line-height:1.3;min-height:2.6em;color:#fff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fp-body{display:flex;flex-direction:column;flex:1;padding:12px 12px 14px;color:var(--ink)}
+.fp-cat{margin:0 0 3px;font-size:11px;font-weight:600;color:var(--green)}
+.fp-name{margin:0 0 6px;font-size:15px;font-weight:700;line-height:1.3;min-height:2.6em;color:var(--green-dark);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .fp-link{color:inherit}
 .fp-link:after{content:'';position:absolute;inset:0;z-index:1}
 .fp-link:focus-visible{outline:0}
-.fp-card:focus-within{outline:3px solid var(--lime);outline-offset:2px}
+.fp-card:focus-within{outline:3px solid var(--green);outline-offset:2px}
 .fp-prices{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px}
-.fp-retail{font-size:12px;color:rgba(255,255,255,.75)}
-.fp-group{font-size:18px;font-weight:800;color:var(--lime);letter-spacing:-.02em}
-.fp-cond{margin:2px 0 0;font-size:11px;color:rgba(255,255,255,.8)}
+.fp-retail{font-size:12px;color:#7d8d8a;text-decoration:line-through}
+.fp-group{font-size:18px;font-weight:800;color:var(--orange);letter-spacing:-.02em}
+.fp-cond{margin:2px 0 0;font-size:11px;color:#6b7d76}
 .fp-actions{position:relative;z-index:2;display:flex;gap:6px;margin-top:auto;padding-top:10px}
 .fp-btn{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 10px;border-radius:var(--r-pill);
   font-size:12px;font-weight:800;white-space:nowrap;border:1.5px solid transparent;cursor:pointer;transition:background-color .2s,color .2s,border-color .2s}
-.fp-btn-main{background:var(--lime);color:var(--green-dark)}
-.fp-btn-main:hover{background:#fff}
-.fp-btn-ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.7)}
-.fp-btn-ghost:hover{background:#fff;color:var(--green-dark);border-color:#fff}
-.fp-btn:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.fp-btn-main{background:var(--orange);color:#fff}
+.fp-btn-main:hover{background:var(--green-dark)}
+.fp-btn-ghost{background:var(--soft-lime,#eef8d6);color:var(--green-dark);border-color:#cfe6a8}
+.fp-btn-ghost:hover{background:var(--green);color:#fff;border-color:var(--green)}
+.fp-btn:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 
 /* Nút điều hướng + dots */
 .car-btn{position:absolute;top:50%;z-index:3;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;color:var(--green);
