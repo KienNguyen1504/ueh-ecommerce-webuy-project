@@ -115,7 +115,7 @@
           <div class="wish-price"><strong>${money(p.group)}</strong><s>${money(p.retail)}</s></div>
         </div>
         <div class="wish-actions">
-          <button class="wish-cart fx-press" type="button" data-add-cart="${esc(id)}">+ Giỏ</button>
+          <button class="wish-cart fx-press" type="button" data-add-cart="${esc(id)}" aria-label="Thêm ${esc(p.name)} vào giỏ hàng" title="Thêm vào giỏ"><svg class="cart-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.1 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg></button>
           <button class="wish-remove fx-press" type="button" data-wish-remove="${esc(id)}" aria-label="Xóa ${esc(p.name)} khỏi yêu thích">Xóa</button>
         </div>
       </article>`;

@@ -98,3 +98,55 @@
   .extras-card { transition: none; }
   .extras-card:hover { transform: none; }
 }
+
+/* ---------- Thanh lọc ngang trang Sản phẩm (dòng 1: tìm kiếm + sắp xếp, dòng 2: các bộ lọc) ---------- */
+div.catalog-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"search sort" "filters filters";gap:12px 14px;align-items:center;
+  background:#fff;border:1px solid var(--line,#e3ebdb);border-radius:18px;padding:14px 16px;box-shadow:0 6px 18px rgba(13,107,71,.06);margin:0 0 18px}
+div.catalog-toolbar .catalog-search{grid-area:search;display:flex;gap:8px;margin:0;max-width:none;flex-direction:row}
+div.catalog-toolbar .catalog-search input{height:44px;min-height:44px;border-radius:999px;padding:0 18px}
+div.catalog-toolbar .catalog-search button{height:44px;min-height:44px;width:auto;padding:0 22px;border-radius:999px;flex:none}
+div.catalog-toolbar .catalog-sortbox{grid-area:sort;display:block;padding:0;border:0}
+div.catalog-toolbar .catalog-sortbox .catalog-sort{height:44px;min-width:230px;border-radius:999px;padding:0 16px}
+/* Dòng bộ lọc: khoảng giá + 3 select + "Gần tôi" nằm cùng một hàng */
+div.catalog-toolbar .catalog-filterrow{grid-area:filters;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--card-divider,#eef2ea)}
+div.catalog-toolbar .catalog-price-range{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;margin:0;padding:0;border:0;background:none;box-shadow:none}
+div.catalog-toolbar .catalog-price-range strong{flex:none;font-size:13px;font-weight:700;color:var(--ink,#16382a);margin-right:2px}
+div.catalog-toolbar .catalog-price-range input{flex:none;width:112px;height:40px;border-radius:999px;padding:0 14px;font-size:14px}
+div.catalog-toolbar .catalog-price-range span{color:var(--muted,#7c8e88)}
+div.catalog-toolbar .catalog-price-range button[type="submit"]{height:40px;min-height:40px;padding:0 16px;font-size:13px;border-radius:999px}
+div.catalog-toolbar #catalog-range-clear{height:40px;padding:0 10px;border:0;background:none;color:var(--green,#0d6b47);font-weight:700;font-size:13px;cursor:pointer}
+div.catalog-toolbar .catalog-advanced{display:flex;flex-wrap:wrap;align-items:center;gap:10px;width:auto;flex:1 1 auto;padding-left:10px;border-left:1px solid var(--card-divider,#eef2ea)}
+div.catalog-toolbar .catalog-advanced label{display:block;width:auto}
+div.catalog-toolbar .catalog-advanced select{height:40px;min-height:40px;min-width:0;padding:0 34px 0 14px;border-radius:999px;font-size:14px;border:1.5px solid var(--line,#e3ebdb)}
+div.catalog-toolbar .catalog-advanced label.hub-check{display:flex;align-items:center;gap:7px;height:40px;min-height:40px;padding:0 14px;border:1.5px solid var(--line,#e3ebdb);border-radius:999px;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+div.catalog-toolbar .catalog-advanced label.hub-check:has(input:checked){border-color:var(--green,#0d6b47);background:#eef8ee;color:var(--green-dark,#08472f)}
+@media (max-width:860px){
+  div.catalog-toolbar{grid-template-columns:1fr;grid-template-areas:"search" "sort" "filters"}
+  div.catalog-toolbar .catalog-sortbox .catalog-sort{width:100%;min-width:0}
+  div.catalog-toolbar .catalog-price-range{flex-wrap:wrap;width:100%}
+  div.catalog-toolbar .catalog-price-range input{flex:1 1 90px;width:auto}
+  div.catalog-toolbar .catalog-advanced{padding-left:0;border-left:0;width:100%}
+  div.catalog-toolbar .catalog-advanced label{flex:1 1 140px}
+  div.catalog-toolbar .catalog-advanced select{width:100%}
+}
+/* Thu gọn để toàn bộ bộ lọc vừa một hàng ở màn hình laptop */
+@media (min-width:861px){
+  div.catalog-toolbar .catalog-filterrow{flex-wrap:nowrap}
+  div.catalog-toolbar .catalog-price-range input{width:96px;padding:0 12px}
+  div.catalog-toolbar .catalog-advanced{flex-wrap:nowrap;gap:8px}
+  div.catalog-toolbar .catalog-advanced select{font-size:13px;padding:0 28px 0 12px}
+  div.catalog-toolbar #catalog-savings,div.catalog-toolbar #catalog-members{width:150px}
+  div.catalog-toolbar #catalog-group-status{width:168px}
+  div.catalog-toolbar .catalog-advanced label.hub-check{font-size:13px;padding:0 12px}
+}
+@media (max-width:860px){
+  div.catalog-toolbar .catalog-price-range input{flex:1 1 70px}
+  div.catalog-toolbar .catalog-price-range strong{flex:1 0 100%}
+}
+@media (max-width:860px){div.catalog-toolbar .catalog-advanced select,div.catalog-toolbar .catalog-advanced label.hub-check{font-size:14px;padding-left:14px}}
+
+/* Hồ sơ: khối "Đã xem gần đây / Đã mua" nằm trong cột nội dung, rộng hết cột, có khoảng đệm như các khối khác */
+.profile-content .extras-section{margin:0;width:100%;padding:26px}
+.profile-content .extras-section h2{font-size:25px;margin:0 0 4px}
+.profile-content .extras-section h2+p,.profile-content .extras-section .extras-grid+h2{margin-top:18px}
+@media(max-width:599px){.profile-content .extras-section{padding:20px}}

@@ -109,17 +109,22 @@
     const grid = document.getElementById('home-cat-grid');
     if (!grid || !categories.length) return;
     const count = name => products.filter(p => p.category === name).length;
-    grid.innerHTML = categories.map(c => `
-      <li><a class="cat-tile fx-tilt" href="products.html?category=${encodeURIComponent(c.id)}#tat-ca-danh-muc">
-        <span class="cat-tile-img fx-skeleton"><img src="${esc(c.image)}" alt="" width="84" height="84" loading="lazy" decoding="async"></span>
-        <span class="cat-tile-name">${esc(c.name)}</span>
-        <span class="cat-tile-count">${count(c.name)} sản phẩm</span>
-      </a></li>`).join('') + `
-      <li><a class="cat-tile cat-tile-all fx-tilt" href="products.html#tat-ca-danh-muc">
-        <span class="cat-tile-img"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"></rect><rect x="13.5" y="3.5" width="7" height="7" rx="2"></rect><rect x="3.5" y="13.5" width="7" height="7" rx="2"></rect><rect x="13.5" y="13.5" width="7" height="7" rx="2"></rect></svg></span>
-        <span class="cat-tile-name">Tất cả danh mục</span>
-        <span class="cat-tile-count">${products.length} sản phẩm</span>
-      </a></li>`;
+    // Ảnh minh hoạ riêng cho dải danh mục (thư mục images/categories), thiếu thì dùng ảnh sản phẩm
+    const art = id => `images/categories/${id}.webp`;
+    const items = categories.map(c => `
+      <li><a class="cat-arc-card" href="products.html?category=${encodeURIComponent(c.id)}#tat-ca-danh-muc">
+        <img src="${esc(art(c.id))}" alt="" width="640" height="640" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${esc(c.image)}'">
+        <span class="cat-arc-text"><b>${esc(c.name)}</b><small>${count(c.name)} sản phẩm</small></span>
+      </a></li>`);
+    items.push(`
+      <li><a class="cat-arc-card cat-arc-all" href="products.html#tat-ca-danh-muc">
+        <span class="cat-arc-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"></rect><rect x="13.5" y="3.5" width="7" height="7" rx="2"></rect><rect x="3.5" y="13.5" width="7" height="7" rx="2"></rect><rect x="13.5" y="13.5" width="7" height="7" rx="2"></rect></svg></span>
+        <span class="cat-arc-text"><b>Tất cả danh mục</b><small>${products.length} sản phẩm</small></span>
+      </a></li>`);
+    grid.innerHTML = items.join('');
+    // vị trí trên vòng cung: 0 ở giữa, âm bên trái, dương bên phải
+    const lis = [...grid.children], mid = (lis.length - 1) / 2;
+    lis.forEach((li, i) => li.style.setProperty('--o', (i - mid).toFixed(1)));
   }
 
   /* ---------- 3. Nhóm sắp đủ người ---------- */
@@ -213,7 +218,7 @@
           <p class="fp-cond">Giá nhóm từ ${need} thành viên</p>
           <div class="fp-actions">
             <a class="fp-btn fp-btn-main fx-press" href="${detailURL(p)}" tabindex="-1" aria-hidden="true">Xem chi tiết</a>
-            <button class="fp-btn fp-btn-ghost fx-press" type="button" data-add-cart="${id}" aria-label="Thêm ${name} vào giỏ hàng">+ Giỏ</button>
+            <button class="fp-btn fp-btn-ghost fx-press" type="button" data-add-cart="${id}" aria-label="Thêm ${name} vào giỏ hàng" title="Thêm vào giỏ"><svg class="cart-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.1 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg></button>
           </div>
         </div>
       </article>`;

@@ -1,0 +1,53 @@
+/* WeBuy — Trang chủ: banner khuyến mãi kiểu "ảnh sản phẩm dàn dựng" (12.12, Black Friday).
+ * Bên trái: chữ trên nền màu; bên phải: ảnh bục + ruy băng + sản phẩm (images/promo/),
+ * mép trái ảnh hoà dần vào nền bằng mask gradient cong. Hiệu ứng: ảnh trôi nhẹ, zoom khi rê chuột,
+ * vệt sáng quét qua, tem vé răng cưa.
+ */
+.ps-v2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ps-v2 .ps-copy{z-index:3}
+.ps-v2 .ps-scene{position:absolute;inset:0 0 0 auto;height:100%;width:auto;aspect-ratio:842/793;max-width:62%;overflow:hidden;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.6) 12%,#000 26%);
+          mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.6) 12%,#000 26%)}
+.ps-v2 .ps-scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%;
+  transform:scale(1.04);transition:transform 1.2s cubic-bezier(.22,1,.36,1)}
+.ps-v2:hover .ps-scene img{transform:scale(1.09) translateX(-1.5%)}
+/* vệt sáng quét qua ảnh mỗi vài giây */
+.ps-v2 .ps-scene:after{content:'';position:absolute;inset:-20% auto -20% -40%;width:30%;transform:skewX(-18deg);pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);animation:psShine 5.5s ease-in-out infinite}
+@keyframes psShine{0%,55%{left:-40%}85%,100%{left:130%}}
+
+/* tem vé răng cưa */
+.ps-v2 .ps-tag{position:relative;border-radius:6px;padding:7px 16px;font-size:clamp(14px,1.4vw,19px);font-weight:900;letter-spacing:0;
+  -webkit-mask:radial-gradient(5px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(5px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;
+          mask:radial-gradient(5px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(5px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+.ps-v2 .ps-title{font-size:clamp(28px,3.5vw,50px);line-height:1;font-weight:900;letter-spacing:-.035em;max-width:9.5em}
+.ps-v2 .ps-copy p{max-width:340px;font-weight:500}
+
+/* 12.12: nền kem → cam nhạt, chữ xanh đậm */
+.ps-cream{background:radial-gradient(70% 120% at 0% 0%,#fffaf0 0%,#fcecd2 55%,#f8d9b0 100%)}
+.ps-cream .ps-copy{color:#0a3b27}
+.ps-cream .ps-title{color:#08472f}
+.ps-cream .ps-copy p{color:#1d4a36;opacity:1}
+.ps-cream .ps-tag{background:linear-gradient(135deg,#ff7a1a,#ff5a00);color:#fff}
+.ps-cream .ps-cta{background:linear-gradient(135deg,#0d6b47,#08472f);color:#fff}
+
+/* Black Friday: nền xanh rừng gradient, chữ trắng, nút lime */
+.ps-forest{background:radial-gradient(80% 120% at 0% 0%,#0f6a45 0%,#09482f 50%,#05301f 100%)}
+.ps-forest .ps-tag{background:#cdf7dd;color:#08472f}
+.ps-forest .ps-title{color:#fffbf2}
+.ps-forest .ps-cta{background:linear-gradient(135deg,#efff9e,#d9ff4f);color:#08472f}
+
+/* nội dung chữ trượt vào khi slide hiện */
+.ps-v2 .ps-copy>*{transition:opacity .6s,transform .6s cubic-bezier(.22,1,.36,1)}
+.ps-v2 .ps-copy>:nth-child(2){transition-delay:.08s}
+.ps-v2 .ps-copy>:nth-child(3){transition-delay:.16s}
+.ps-v2 .ps-copy>:nth-child(4){transition-delay:.24s}
+
+@media (max-width:760px){
+  .ps-v2 .ps-scene{max-width:50%;-webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.5) 25%,#000 45%);mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.5) 25%,#000 45%)}
+  .ps-v2 .ps-title{font-size:24px}
+}
+@media (prefers-reduced-motion:reduce){
+  .ps-v2 .ps-scene:after{animation:none;display:none}
+  .ps-v2 .ps-scene img{transition:none}
+}

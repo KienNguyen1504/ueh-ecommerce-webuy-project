@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="vi">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width,initial-scale=1" name="viewport"/>
+  <meta content="#0D6B47" name="theme-color"/>
+  <meta content="WeBuy — Kết nối người mua, tìm nhóm cùng nhu cầu và khám phá giá ưu đãi theo số thành viên." name="description"/>
+  <title>WeBuy | Trang chủ thử nghiệm</title>
+  <link href="images/logo-mark.png" rel="icon" type="image/png"/>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+  <link href="css/tokens.css" rel="stylesheet"/>
+  <link href="css/styles.css" rel="stylesheet"/>
+  <link href="css/app.css" rel="stylesheet"/>
+  <link href="css/webuy-theme.css" rel="stylesheet"/>
+  <link href="css/fx.css" rel="stylesheet"/>
+  <link href="css/features.css" rel="stylesheet"/>
+  <link href="css/home.css" rel="stylesheet"/>
+  <link href="css/rewards.css" rel="stylesheet"/>
+  <link href="css/advanced-features.css" rel="stylesheet"/>
+  <link href="css/seller-entry.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="css/cards.css">
+  
+  <link rel="stylesheet" href="css/home-spotlight.css">
+  
+  <link rel="stylesheet" href="css/home-stats.css">
+  <script>document.documentElement.classList.add('js');</script>
+ <style>
+
+/* Bố cục trang chủ thử nghiệm */
+html, body { scroll-behavior: auto !important; }
+*, *::before, *::after { animation: none !important; transition: none !important; }
+#main { background: #faf9f4; }
+#main .container { width: min(1200px, calc(100% - 48px)); margin-inline: auto; }
+#main section { scroll-margin-top: 100px; }
+#main > section { padding-block: clamp(32px, 5vw, 68px); }
+#main .section-header { margin-bottom: 24px; }
+#main .section-header h2 { font-size: clamp(26px, 3.2vw, 44px); line-height: 1.12; letter-spacing: -.04em; }
+#main .reveal, #main .near-slot { opacity: 1; transform: none; }
+#main .near-deco, #main .fx-skeleton::after { display: none; }
+#main .hero3d { background: #f5f4e8; border-radius: 0; }
+#main .hero3d::after { display: none; }
+#main .hero3d-inner { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px,5vw,72px); text-align: left; }
+#main .hero3d-copy { display: block; text-align: left; }
+#main .hero3d-eyebrow { color: #0d623f; background: transparent; border: 0; padding: 0; }
+#main .hero3d h1 { color: #123c30; font-size: clamp(38px,5.5vw,76px); line-height: 1.03; text-shadow: none; margin-inline: 0; }
+#main .hero3d h1 .hl { background: none; color: #138353; padding: 0; }
+#main .hero3d-lead { color: #41584c; text-shadow: none; margin-inline: 0; }
+#main .hero3d-ctas { justify-content: flex-start; }
+#main .btn-hero-primary { background: #0d6747; color: white; border: 1px solid #0d6747; }
+#main .btn-hero-ghost { background: transparent; color: #154634; border: 1px solid #91aa95; }
+.cover { position:relative; isolation:isolate; padding: 0; margin: 0; min-width:0; }
+.cover > img { display:block; width:100%; height:clamp(285px,29vw,388px); border-radius:24px; object-fit:cover; }
+.cover .mini-group { position:absolute; bottom:14px; left:14px; width:min(248px,83%); background:#fff; color:#123c30; transform:none; }
+#main .home-cats { padding-bottom:16px; background:white; }
+#main .section-products { padding-top:32px; background:white; }
+#main .near-section { background:#0b4936; }
+#main .near-stack { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin:0; }
+#main .near-empty { grid-column:1/-1; }
+#main .near-card, #main .fx-tilt:hover { transform:none; }
+#main .promo-board { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:16px; }
+#main .promo-slide { grid-column:span 2; display:block; min-height:230px; border-radius:16px; height:auto; }
+#main .promo-slide .ps-copy { position:relative; z-index:2; padding:24px; max-width:100%; }
+#main .promo-slide .ps-art { position:absolute; width:28%; height:32%; right:0; bottom:0; opacity:.55; pointer-events:none; }
+#main .ps-title { font-size:clamp(24px,2.6vw,38px); }
+#main .promo-side { grid-column:span 3; grid-row:auto; min-height:134px; }
+#main .spot-progress { display:none; }
+.guide-grid { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
+.guide-grid li { overflow:hidden; border:1px solid #dce4d7; border-radius:16px; background:white; }
+.guide-grid img { width:100%; display:block; aspect-ratio:16/9; object-fit:cover; }
+.guide-copy { padding:20px; }
+.guide-copy small { color:#0d6747; font-weight:800; }
+.guide-copy h3 { font-size:clamp(20px,2vw,28px); line-height:1.18; margin:8px 0; color:#133b2c; }
+.guide-copy p { color:#42594c; line-height:1.55; margin:0 0 14px; }
+.guide-copy strong { color:#155e40; font-size:.9rem; }
+@media(max-width:900px) {
+  #main .near-stack { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #main .promo-slide { grid-column:1/-1; min-height:160px; }
+  #main .promo-slide .ps-copy { max-width:75%; }
+}
+@media(max-width:700px) {
+  #main .container { width:calc(100% - 32px); }
+  #main .hero3d-inner,.guide-grid { grid-template-columns:1fr; }
+  #main .hero3d-ctas { width:100%; }
+  .cover > img { height:240px; }
+  #main .near-stack { grid-template-columns:1fr; overflow:visible; padding:0; }
+  #main .promo-side { grid-column:1/-1; }
+  #main .promo-slide .ps-copy { max-width:100%; }
+  .guide-grid img { aspect-ratio:2/1; }
+}
+
+
+/* Bìa ảnh và vé giá nhóm */
+#main .hero3d {
+  background: radial-gradient(ellipse at 88% 23%, #ffdc8e, transparent 54%), #fff2d8;
+  border-bottom: 1px solid #ddc79d;
+}
+#main .hero3d-inner { grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr); gap: clamp(32px, 5vw, 80px); }
+#main .hero3d-copy { max-width: 590px; }
+#main .hero3d-eyebrow { letter-spacing: .035em; font-weight: 750; }
+#main .hero3d h1 { font-size: clamp(42px, 5.2vw, 76px); line-height: 1.08; text-wrap: balance; }
+#main .hero3d h1 .hl {
+  white-space: nowrap; color: #084c34;
+  background: linear-gradient(transparent 65%, #d9ff4f 65%, #d9ff4f 94%, transparent 94%);
+  box-decoration-break: clone;
+}
+#main .hero-search { box-shadow: none; border: 1px solid #c6c5ab; }
+#main .hero-search:focus-within { outline: 2px solid #0d6b47; }
+#main .hero-search-btn { background: #16533f; }
+.cover {
+  border: 1px solid #194c37; background: #fffdf4; border-radius: 22px;
+  box-shadow: 6px 6px 0 #174c38; margin: 0 6px 6px 0;
+}
+.cover > img { height: auto; aspect-ratio: 1.88; object-fit: cover; object-position: 50% 22%; border-radius: 21px 21px 0 0; }
+.cover .saving-tag {
+  position: absolute; left: clamp(12px, 3%, 24px); top: 22px;
+  display: grid; gap: 2px; padding: 9px 16px 10px 24px; transform: rotate(-7deg);
+  background: #d9ff4f; color: #103e2d; border-radius: 5px 10px 10px 5px;
+  box-shadow: 2px 3px 0 #185438; line-height: 1.05;
+}
+.saving-tag::before { content:''; position:absolute; width:6px; height:6px; border-radius:100%; background:#326449; left:9px; top:calc(50% - 3px); }
+.saving-tag small { font-size: 11px; font-weight: 750; }
+.saving-tag b { font-size: clamp(19px, 2.2vw, 29px); letter-spacing: -.04em; }
+.cover .ticket {
+  display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  align-items: center; border-top: 1px dashed #688c72; color: #143c2c;
+}
+.ticket-item, .ticket-price { padding: clamp(12px, 2vw, 22px); min-width: 0; }
+.ticket-item .mini-top img { height: 46px; width: 46px; }
+.ticket-item .mini-top b { font-size: clamp(14px, 1.4vw, 20px); }
+.ticket-members { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size:12px; font-weight:650; margin:12px 0 6px; }
+.ticket-members em { font-style:normal; color:#38684d; }
+.ticket-item .mini-track { margin:0; }
+.ticket-price { border-left: 1px dashed #a4ae99; display:grid; align-content:center; gap:3px; font-variant-numeric: tabular-nums; }
+.ticket-price small { color:#375841; font-weight:700; }
+.ticket-price strong { font-size:clamp(19px,2.3vw,34px); letter-spacing:-.045em; line-height:1.15; }
+.ticket-price s { font-size:13px; color:#637366; }
+@media(max-width:860px) {
+  #main .hero3d-inner { grid-template-columns:minmax(0,1fr); gap:24px; }
+  #main .hero3d-copy { max-width:620px; }
+  .cover { max-width:600px; }
+}
+@media(max-width:480px) {
+  #main .hero3d h1 { font-size:clamp(36px,10.2vw,46px); }
+  .cover > img { aspect-ratio:1.66; }
+  .ticket-item,.ticket-price { padding:12px 9px; }
+  .ticket-item .mini-top { gap:6px; }
+  .ticket-item .mini-top img { height:34px; width:34px; }
+  .cover .saving-tag { top:15px; }
+}
+</style>
+</head>
+ <body class="home">
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+
+  <div class="announcement">
+   <div class="container announcement-inner">
+    <span><span class="ann-star">✳</span> WeBuy — Mua chung, giá tốt hơn mỗi ngày</span>
+    <a href="about.html#quy-trinh">Khám phá cách mua chung
+     <svg aria-hidden="true" class="arrow-icon" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg>
+    </a>
+   </div>
+  </div>
+  <header class="site-header">
+   <div class="container header-inner">
+    <a aria-label="WeBuy - Trang chủ" class="brand" href="index.html">
+     <img alt="" class="brand-mark" src="images/logo-mark.png"/>
+     <span class="brand-text">
+      <span class="brand-name">We<span>Buy</span></span>
+      <span class="brand-line">Mua chung · Giá tốt hơn</span>
+     </span>
+    </a>
+   
+<nav aria-label="Điều hướng chính" class="primary-nav">
+  <a aria-current="page" class="nav-item is-active" href="index.html">Trang chủ</a>
+  <a class="nav-item" href="products.html">Sản phẩm</a>
+  <a class="nav-item" href="about.html">Giới thiệu</a>
+  <a class="nav-item seller-entry-link" href="seller-center.html">Kênh người bán</a>
+</nav>
+
+    <div class="header-actions">
+     <form action="products.html" class="header-search" method="get" role="search">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7"></circle><path d="m16 16 5 5"></path></svg>
+      <label class="sr-only" for="header-search-index.html">Tìm kiếm sản phẩm</label>
+      <input id="header-search-index.html" name="q" placeholder="Tìm món bạn thích..." type="search"/>
+      <button aria-label="Tìm kiếm" type="submit">→</button>
+     </form>
+     <a aria-label="Giỏ hàng" class="header-cart" href="cart.html">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h2l2.3 11.5a2 2 0 0 0 2 1.6H19a2 2 0 0 0 2-1.6L22 8H6"></path><circle cx="10" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle></svg>
+      <span class="cart-counter" data-cart-count="">0</span>
+     </a>
+     <a aria-label="Hồ sơ người dùng" class="header-avatar" href="profile.html">
+      <span class="avatar-circle" data-avatar="">WB</span>
+      <span class="avatar-caption">Tài khoản</span>
+     </a>
+    </div>
+   </div>
+  </header>
+
+  <main id="main">
+<section class="hero3d" aria-labelledby="hero-title">
+    <div class="container hero3d-inner">
+     <div class="hero3d-copy">
+      <p class="hero3d-eyebrow"><span class="hero3d-pulse" aria-hidden="true"></span>Mua chung cho sinh viên &amp; người trẻ</p>
+      <h1 id="hero-title">Giá tốt hơn khi <span class="hl">mua chung</span> cùng nhau</h1>
+      <p class="hero3d-lead">Chọn món bạn cần, vào nhóm đang mở hoặc rủ bạn bè. Nhóm đủ người là áp dụng giá mua chung – giá lẻ và giá nhóm luôn hiển thị rõ ràng.</p>
+      <div class="hero3d-ctas">
+       <a class="btn-hero btn-hero-primary fx-press fx-icon" href="#nhom-sap-du">Xem nhóm
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg>
+       </a>
+       <a class="btn-hero btn-hero-ghost fx-press" href="products.html#tat-ca-danh-muc">Khám phá sản phẩm</a>
+      </div>
+      <form action="products.html" class="hero-search" method="get" role="search">
+       <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7"></circle><path d="m16 16 5 5"></path></svg>
+       <label class="sr-only" for="hero-q">Tìm kiếm sản phẩm</label>
+       <input autocomplete="off" id="hero-q" name="q" placeholder="Tìm balo, áo thun, sổ tay..." type="search"/>
+       <button class="hero-search-btn fx-press" type="submit">Tìm</button>
+      </form>
+     </div>
+
+     <figure class="cover"><img src="images/hero/doi-ban-mua-chung-v1.png" alt="Hai bạn trẻ mặc áo xanh và cầm túi mua sắm" width="1536" height="1024" fetchpriority="high"><span class="saving-tag"><small>Tiết kiệm</small><b>50.000đ</b></span>
+      <figcaption class="ticket">
+       <div class="ticket-item">
+        <div class="mini-top"><img alt="" width="46" height="46" src="images/product-01.webp"><div><b>Balo canvas Everyday</b><small>Nhóm đang mở · TP.HCM</small></div></div>
+        <p class="ticket-members"><b>2/3 thành viên</b><em>· Còn 1 người</em></p>
+        <div class="mini-track" aria-hidden="true"><span></span></div>
+       </div>
+       <div class="ticket-price"><small>Giá nhóm</small><strong>249.000đ</strong><s aria-label="Giá lẻ 299.000 đồng">299.000đ</s></div>
+      </figcaption></figure></div></section>
+
+<section class="section near-section" id="nhom-sap-du" aria-labelledby="near-title">
+    <span class="near-deco deco-1" aria-hidden="true" style="--speed:-60"></span>
+    <span class="near-deco deco-2" aria-hidden="true" style="--speed:80"></span>
+    <div class="container">
+     <div class="section-header">
+      <div>
+       <p class="eyebrow eyebrow-light"><span></span>Đang diễn ra</p>
+       <h2 id="near-title">Nhóm sắp đủ người</h2>
+       <p class="section-desc">Chỉ còn thiếu vài thành viên – vào nhóm để cả nhóm cùng nhận giá mua chung.</p>
+      </div>
+      <a class="section-link section-link-light fx-icon" href="groups.html">Xem tất cả nhóm
+       <svg aria-hidden="true" class="arrow-icon" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg>
+      </a>
+     </div>
+     <ol class="near-stack" id="near-groups" aria-live="polite">
+      <li class="near-empty">Đang tải các nhóm mua…</li>
+     </ol>
+    </div>
+   </section>
+
+<section class="home-cats" aria-labelledby="cats-title">
+    <div class="container">
+     <div class="section-header">
+      <div>
+       <p class="eyebrow"><span></span>Danh mục</p>
+       <h2 id="cats-title">Mua chung theo danh mục</h2>
+      </div>
+      <a class="section-link fx-icon" href="products.html#tat-ca-danh-muc">Xem toàn bộ danh mục
+       <svg aria-hidden="true" class="arrow-icon" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg>
+      </a>
+     </div>
+     <ul class="cat-grid" id="home-cat-grid">
+      <li><a class="cat-tile cat-tile-all" href="products.html#tat-ca-danh-muc"><span class="cat-tile-name">Xem tất cả danh mục</span></a></li>
+     </ul>
+    </div>
+   </section>
+
+<section class="section section-products reveal" aria-labelledby="fp-title">
+    <div class="container">
+     <div class="section-header">
+      <div class="fp-heading">
+       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 19c0-8.3 5.4-13.7 16-14-0.3 10.6-5.7 16-14 16"></path><path d="M5 19c3-4.5 6.7-7.5 11-10"></path></svg>
+       <h2 id="fp-title">Sản phẩm nổi bật</h2>
+      </div>
+      <a class="section-link fx-icon" href="products.html">Xem tất cả sản phẩm
+       <svg aria-hidden="true" class="arrow-icon" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg>
+      </a>
+     </div>
+     <div class="carousel fp-carousel" data-carousel="products" role="region" aria-roledescription="carousel" aria-label="Sản phẩm nổi bật">
+      <button aria-label="Sản phẩm trước" class="car-btn car-prev fx-press" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"></path></svg></button>
+      <div class="fp-viewport" tabindex="0" aria-label="Danh sách sản phẩm nổi bật, cuộn ngang để xem thêm">
+       <div class="fp-track" id="fp-track">
+        <noscript><p class="muted">Bật JavaScript để xem sản phẩm nổi bật hoặc <a href="products.html"><b>xem toàn bộ sản phẩm</b></a>.</p></noscript>
+       </div>
+      </div>
+      <button aria-label="Sản phẩm tiếp theo" class="car-btn car-next fx-press" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"></path></svg></button>
+      <div class="car-dots" data-dots="products"></div>
+     </div>
+    </div>
+   </section>
+
+<section class="spot-section" aria-labelledby="spot-title">
+    <div class="container">
+     <div class="spot" id="spot" aria-roledescription="carousel" aria-label="Deal mua chung nổi bật">
+      <h2 class="sr-only" id="spot-title">Deal mua chung nổi bật</h2>
+      <div class="spot-left">
+       <div class="spot-ctrl">
+        <button type="button" class="spot-round" data-spot="-1" aria-label="Sản phẩm trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+        <button type="button" class="spot-round" data-spot="1" aria-label="Sản phẩm tiếp theo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+        <span class="spot-count"><b id="spot-idx">01</b> / <span id="spot-total">05</span></span>
+       </div>
+       <div class="spot-text">
+        <p class="spot-eyebrow" id="spot-eyebrow">Deal mua chung</p>
+        <h3 class="spot-title"><span id="spot-l1">Mua chung,</span> <em id="spot-l2">giá tốt hơn.</em></h3>
+        <p class="spot-desc" id="spot-desc"></p>
+        <div class="spot-ctas">
+         <a class="spot-btn spot-btn-light" id="spot-buy" href="products.html">Mua chung ngay <span aria-hidden="true">›</span></a>
+         <a class="spot-btn spot-btn-ghost" href="groups.html">Xem nhóm đang mở</a>
+        </div>
+       </div>
+      </div>
+      <div class="spot-media">
+       <a class="spot-card" id="spot-card" href="products.html"><img id="spot-img" src="images/product-01.webp" alt=""><span class="spot-save" id="spot-save">-17%</span></a>
+      </div>
+      <div class="spot-right">
+       <button type="button" class="spot-next" id="spot-next" aria-label="Sản phẩm tiếp theo"><span>Tiếp theo</span><img id="spot-next-img" src="images/product-02.webp" alt=""></button>
+       <div class="spot-buy">
+        <div class="spot-price" id="spot-price">0đ</div>
+        <div class="spot-retail">Giá lẻ <s id="spot-retail">0đ</s></div>
+        <div class="spot-chip" id="spot-group">Nhóm từ 3 người</div>
+        <p class="spot-label">Số lượng</p>
+        <div class="spot-qty" role="group" aria-label="Số lượng">
+         <button type="button" class="spot-round" data-qty="-1" aria-label="Giảm">−</button>
+         <output id="spot-qty" aria-live="polite">1</output>
+         <button type="button" class="spot-round" data-qty="1" aria-label="Tăng">+</button>
+        </div>
+        <button type="button" class="spot-btn spot-btn-lime" id="spot-add" data-add-cart="" data-qty="1">Thêm vào giỏ</button>
+       </div>
+      </div>
+      <div class="spot-progress" aria-hidden="true"><span id="spot-bar"></span></div>
+     </div>
+    </div>
+   </section>
+
+<section class="promo-section" aria-label="Chương trình khuyến mãi">
+    <div class="container promo-board">
+     <article class="promo-slide ps-orange">
+         <div class="ps-copy">
+          <span class="ps-tag">12.12</span>
+          <h2 class="ps-title">Đại tiệc mua chung</h2>
+          <p>Rủ bạn bè cùng chọn món, xem giá mua chung minh bạch trước khi tham gia nhóm.</p>
+          <a class="ps-cta fx-press" href="products.html">Khám phá sản phẩm <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a>
+         </div>
+         <div class="ps-art" aria-hidden="true">
+          <span class="ps-blob"></span>
+          <img class="ps-prod" alt="" src="images/hero/backpack.webp" width="257" height="360" loading="lazy"/>
+          <span class="ps-sticker">12.12</span>
+         </div>
+        </article>
+<article class="promo-slide ps-green">
+         <div class="ps-copy">
+          <span class="ps-tag">Black Friday</span>
+          <h2 class="ps-title">Săn deal cùng cả nhóm</h2>
+          <p>Lập nhóm và so sánh giá lẻ với giá mua chung ngay trên WeBuy.</p>
+          <a class="ps-cta fx-press" href="products.html">Xem giá nhóm <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a>
+         </div>
+         <div class="ps-art" aria-hidden="true">
+          <span class="ps-disc"></span>
+          <img class="ps-prod ps-speaker" alt="" src="images/hero/speaker.webp" width="300" height="216" loading="lazy"/>
+          <span class="ps-ribbon">-20%</span>
+         </div>
+        </article>
+<article class="promo-slide ps-photo">
+         <img class="ps-bg" alt="" src="images/webuy-group.webp" width="1536" height="864" loading="lazy"/>
+         <div class="ps-copy">
+          <span class="ps-tag">Mua chung</span>
+          <h2 class="ps-title">Càng đông, giá càng tốt</h2>
+          <p>Giá mua chung áp dụng khi nhóm đủ thành viên. Rủ thêm bạn để chốt nhóm nhanh hơn.</p>
+          <a class="ps-cta fx-press" href="#quy-trinh">Xem cách mua chung <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a>
+         </div>
+        </article>
+<a class="promo-side pside-lime fx-press" href="#nhom-sap-du">
+      <span class="pside-copy"><small>Sắp đủ người</small><b>Vào nhóm ngay, <br/>kẻo lỡ giá tốt</b><em>Xem nhóm →</em></span>
+      <img alt="" src="images/product-17.webp" width="600" height="600" loading="lazy"/>
+     </a>
+     <a class="promo-side pside-cream fx-press" href="seller-center.html">
+      <span class="pside-copy"><small>Kênh người bán</small><b>Đăng sản phẩm, <br/>mở nhóm bán</b><em>Bắt đầu →</em></span>
+      <img alt="" src="images/product-05.webp" width="600" height="600" loading="lazy"/>
+     </a>
+    </div>
+   </section>
+
+<section class="section steps-section" id="quy-trinh" aria-labelledby="process-title">
+    <div class="container">
+     <div class="section-header">
+      <div>
+       <p class="eyebrow"><span></span>Chỉ 3 bước</p>
+       <h2 id="process-title">Mua chung hoạt động thế nào?</h2>
+       <p class="section-desc">Xem rõ giá và tiến độ nhóm trước khi quyết định. Chưa đủ người thì không áp dụng giá nhóm.</p>
+      </div>
+     </div>
+     <ol class="guide-grid"><li><img  src="images/steps/step-1-chon-mon.webp" srcset="images/steps/step-1-chon-mon-sm.webp 900w, images/steps/step-1-chon-mon.webp 1800w" sizes="(max-width:760px) 100vw, 390px" alt="" loading="lazy" decoding="async"><div class="guide-copy"><small>Bước 1 / 3</small><h3 id="step1-title">Chọn món &amp; xem giá nhóm</h3><p>So sánh giá lẻ với giá mua chung, xem nhóm cần bao nhiêu thành viên.</p><strong>Giá lẻ và giá nhóm luôn hiện rõ</strong></div></li>
+<li><img  src="images/steps/step-2-ru-ban.webp" srcset="images/steps/step-2-ru-ban-sm.webp 900w, images/steps/step-2-ru-ban.webp 1800w" sizes="(max-width:760px) 100vw, 390px" alt="" loading="lazy" decoding="async"><div class="guide-copy"><small>Bước 2 / 3</small><h3 id="step2-title">Vào nhóm hoặc rủ bạn</h3><p>Tham gia nhóm đang mở gần bạn, hoặc tạo nhóm mới và chia sẻ đường dẫn.</p><strong>Rủ bạn bằng link hoặc mã QR</strong></div></li>
+<li><img  src="images/steps/step-3-chot-don.webp" srcset="images/steps/step-3-chot-don-sm.webp 900w, images/steps/step-3-chot-don.webp 1800w" sizes="(max-width:760px) 100vw, 390px" alt="" loading="lazy" decoding="async"><div class="guide-copy"><small>Bước 3 / 3</small><h3 id="step3-title">Đủ người, áp dụng giá nhóm</h3><p>Nhóm đạt số thành viên tối thiểu thì giá nhóm được áp dụng; chưa đủ người thì không tính giá nhóm.</p><strong>Chưa đủ người thì không mất tiền</strong></div></li></ol>
+<a class="journey-cta fx-press fx-icon" href="groups.html">Khám phá nhóm mua
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg>
+     </a>
+    </div>
+   </section>
+
+<section class="num-band" aria-labelledby="num-title">
+    <div class="container">
+     <h2 id="num-title">WeBuy qua những con số</h2>
+     <div class="num-grid">
+      <article class="num-card"><b data-num="products">0</b><span>sản phẩm mua chung</span></article>
+      <article class="num-card"><b data-num="cats">0</b><span>danh mục sản phẩm</span></article>
+      <article class="num-card"><b data-num="one">0</b><span>nhóm chỉ thiếu 1 người</span></article>
+      <article class="num-card"><b data-num="save" data-suffix="%">0</b><span>tiết kiệm tối đa khi mua chung</span></article>
+     </div>
+    </div>
+   </section>
+
+<section class="section trust-section reveal" aria-labelledby="trust-title">
+    <div class="container">
+     <div class="trust-board">
+      <div class="trust-copy">
+       <p class="eyebrow"><span></span>Vì sao yên tâm</p>
+       <h2 id="trust-title">Mua chung minh bạch, <em>không ép đủ nhóm</em></h2>
+       <ul class="trust-list">
+        <li><span class="trust-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"></path><path d="m15 16 2 2 4-4"></path></svg></span><div><b>Giá rõ ràng</b><p>Giá lẻ, giá nhóm và điều kiện số thành viên hiển thị cạnh nhau.</p></div></li>
+        <li><span class="trust-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"></circle><path d="M3 20v-2a6 6 0 0 1 12 0v2"></path><path d="M17 8v6m-3-3h6"></path></svg></span><div><b>Chỉ áp dụng khi đủ người</b><p>Nhóm chưa đủ thành viên thì không áp dụng giá nhóm.</p></div></li>
+        <li><span class="trust-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"></path><circle cx="12" cy="11" r="2.2"></circle></svg></span><div><b>Nhóm gần bạn</b><p>Chọn khu vực để ưu tiên các nhóm mua cùng tỉnh, thành.</p></div></li>
+        <li><span class="trust-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg></span><div><b>Thanh toán an toàn</b><p>Chỉ thanh toán khi nhóm đủ người; nhóm không đủ thì không mất tiền.</p></div></li>
+       </ul>
+       <a class="section-link fx-icon" href="about.html">Tìm hiểu câu chuyện WeBuy
+        <svg aria-hidden="true" class="arrow-icon" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg>
+       </a>
+      </div>
+      <div class="trust-photo">
+       <img alt="Hai bạn trẻ cùng trao đổi và mua sắm qua điện thoại" decoding="async" height="820" loading="lazy" src="images/about-lifestyle.webp" width="1100"/>
+      </div>
+     </div>
+    </div>
+   </section>
+</main>
+
+  <footer class="site-footer">
+   <div class="container footer-upper">
+    <div class="footer-intro">
+     <a aria-label="WeBuy - trang chủ" class="brand brand-footer" href="index.html">
+      <img alt="" class="brand-mark" src="images/logo-mark.png"/>
+      <span class="brand-text">
+       <span class="brand-name">We<span>Buy</span></span>
+       <span class="brand-line">Mua chung · Giá tốt hơn</span>
+      </span>
+     </a>
+     <p>Kết nối người có cùng nhu cầu mua sắm. Khám phá giá theo nhóm, xem điều kiện rõ ràng và chọn cách mua phù hợp với bạn.</p>
+    </div>
+    <div class="footer-links">
+     <h3>Khám phá</h3>
+     <a href="index.html">Trang chủ</a>
+     <a href="products.html">Sản phẩm mua chung</a>
+     <a href="about.html">Về WeBuy</a>
+    </div>
+    <div class="footer-links">
+     <h3>Thông tin</h3>
+     <a href="about.html#quy-trinh">Quy trình mua chung</a>
+     <a href="about.html#gia-tri">Giá trị WeBuy</a>
+     <a href="about.html#lien-he">Liên hệ</a>
+    </div>
+    <div class="footer-highlight">
+     <span class="footer-dot"></span>
+     <h3>Cùng nhau mua tốt hơn.</h3>
+     <p>Khám phá sản phẩm, so sánh giá lẻ và giá theo nhóm ngay hôm nay.</p>
+     <a href="products.html">Khám phá sản phẩm →</a>
+    </div>
+   </div>
+   <div class="container footer-bottom"><nav class="help-links" aria-label="Hỗ trợ"><a href="policy.html">Chính sách</a><a href="faq.html">Câu hỏi thường gặp</a><a href="groups.html">Nhóm đang mở</a><a href="admin.html">Quản trị</a></nav>
+    <span>© 2026 WeBuy. Giao diện phục vụ đồ án học tập.</span>
+   </div>
+  </footer>
+  <div aria-live="polite" class="app-toast" id="app-toast" role="status"></div>
+  <div id="app-dialog-root"></div>
+  <script defer src="js/catalog-data.js"></script>
+  <script defer src="js/wishlist.js"></script>
+  <script defer src="js/compare.js"></script>
+  
+  <script defer src="js/app.js"></script>
+  <script defer src="js/home.js"></script>
+  <script>
+document.addEventListener("DOMContentLoaded", () => {
+(() => {
+  'use strict';
+  const root = document.getElementById('spot');
+  const products = (window.WEBUY_PRODUCTS || []).filter(p => p && p.id && p.retail > 0);
+  if (!root || !products.length) return;
+  const $ = id => document.getElementById(id);
+  const money = n => new Intl.NumberFormat('vi-VN').format(Math.round(Number(n) || 0)) + 'đ';
+  const saving = p => Math.round((1 - p.group / p.retail) * 100);
+  const detail = p => `product-detail.html?id=${encodeURIComponent(p.id)}`;
+  /* các tông xanh WeBuy cho từng slide: [sáng giữa, đầu gradient, cuối gradient, quầng sáng] */
+  const TONES = [
+    ['#1fa36b', '#0d6b47', '#06341f', 'rgba(217,255,79,.24)'],  // xanh thương hiệu
+    ['#2bb5a0', '#0f7d6e', '#063b35', 'rgba(160,255,230,.22)'], // xanh ngọc
+    ['#7cc242', '#2f8a3c', '#123d1b', 'rgba(230,255,120,.26)'], // xanh lá non
+    ['#3aa37a', '#145c4a', '#0a2b24', 'rgba(180,255,200,.20)'], // xanh rêu
+    ['#4fbf8f', '#187a5a', '#083d2c', 'rgba(217,255,79,.22)']   // xanh bạc hà
+  ];
+  function tone(i) {
+    const t = TONES[i % TONES.length];
+    root.style.setProperty('--spot-a', t[0]); root.style.setProperty('--spot-b', t[1]);
+    root.style.setProperty('--spot-c', t[2]); root.style.setProperty('--spot-glow', t[3]);
+  }
+  const LINES = {
+    'Balo & túi ví': ['Đi học, đi làm,', 'nhẹ cả ví.'],
+    'Áo thun': ['Áo đẹp mặc chung,', 'giá chia đôi.'],
+    'Thiết bị gia dụng': ['Nhà gọn gàng,', 'giá gọn hơn.'],
+    'Trang sức': ['Lấp lánh mỗi ngày,', 'rủ bạn cùng đeo.'],
+    'Thiết bị điện tử': ['Công nghệ xịn,', 'mua chung mới rẻ.'],
+    'Sắc đẹp': ['Đẹp cùng bạn,', 'giá nhẹ hơn.']
+  };
+
+  /* nhóm đang mở của sản phẩm (đọc dữ liệu nhóm mà js/app.js đã lưu) */
+  function bestGroup(p) {
+    let groups = [];
+    try { groups = JSON.parse(localStorage.getItem('webuy_demo_v2_groups') || '[]'); } catch { groups = []; }
+    return groups.filter(g => String(g.productId) === String(p.id) && Date.now() < g.endsAt)
+      .map(g => { const count = (Number(g.demoCount) || 0) + (g.members || []).length, need = Number(g.need) || p.minMembers || 2; return { count, need, missing: need - count }; })
+      .filter(g => g.missing > 0).sort((a, b) => a.missing - b.missing)[0];
+  }
+
+  const best = {};
+  products.forEach(p => { if (!best[p.category] || saving(p) > saving(best[p.category])) best[p.category] = p; });
+  const slides = Object.values(best).sort((a, b) => saving(b) - saving(a)).slice(0, 5);
+  let cur = 0, qty = 1;
+
+  function fill(i) {
+    const p = slides[i], g = bestGroup(p), l = LINES[p.category] || ['Mua chung,', 'giá tốt hơn.'];
+    tone(i);
+    $('spot-idx').textContent = String(i + 1).padStart(2, '0');
+    $('spot-eyebrow').textContent = `${p.category} · tiết kiệm ${saving(p)}%`;
+    $('spot-l1').textContent = l[0]; $('spot-l2').textContent = l[1];
+    $('spot-desc').textContent = `${p.name}. ${p.description || ''}`.trim();
+    $('spot-buy').href = detail(p); $('spot-card').href = detail(p); $('spot-card').setAttribute('aria-label', 'Xem ' + p.name);
+    $('spot-img').src = p.image; $('spot-img').alt = p.name;
+    $('spot-save').textContent = `-${saving(p)}%`;
+    $('spot-price').textContent = money(p.group);
+    $('spot-retail').textContent = money(p.retail);
+    $('spot-group').textContent = g ? `Nhóm ${g.count}/${g.need} · thiếu ${g.missing} người` : `Nhóm từ ${p.minMembers} người`;
+    const n = slides[(i + 1) % slides.length];
+    $('spot-next-img').src = n.image; $('spot-next-img').alt = n.name;
+    qty = 1; $('spot-qty').textContent = '1';
+    $('spot-add').dataset.addCart = p.id; $('spot-add').dataset.qty = '1';
+  }
+  function go(i) { cur = (i + slides.length) % slides.length; fill(cur); }
+  $('spot-total').textContent = String(slides.length).padStart(2, '0');
+  fill(0);
+  root.addEventListener('click', e => {
+    const s = e.target.closest('[data-spot]'); if (s) go(cur + Number(s.dataset.spot));
+    const q = e.target.closest('[data-qty]:not(#spot-add)');
+    if (q) { qty = Math.max(1, Math.min(99, qty + Number(q.dataset.qty))); $('spot-qty').textContent = qty; $('spot-add').dataset.qty = qty; }
+  });
+  $('spot-next').addEventListener('click', () => go(cur + 1));
+})();
+});
+</script>
+  
+  <script>
+document.addEventListener("DOMContentLoaded", () => {
+(() => {
+  'use strict';
+  const band = document.querySelector('.num-band');
+  if (!band) return;
+  const products = (window.WEBUY_PRODUCTS || []).filter(p => p && p.id);
+  let groups = [];
+  try { groups = JSON.parse(localStorage.getItem('webuy_demo_v2_groups') || '[]'); } catch { groups = []; }
+  const open = groups.map(g => {
+    const p = products.find(x => String(x.id) === String(g.productId));
+    const count = (Number(g.demoCount) || 0) + (g.members || []).length, need = Number(g.need) || (p && p.minMembers) || 2;
+    return { open: p && Date.now() < g.endsAt && count < need, missing: need - count };
+  }).filter(g => g.open);
+  const values = {
+    products: products.length,
+    cats: new Set(products.map(p => p.category)).size,
+    one: open.filter(g => g.missing === 1).length,
+    save: Math.max(0, ...products.filter(p => p.retail > 0).map(p => Math.round((1 - p.group / p.retail) * 100)))
+  };
+  band.classList.add('is-in');
+  band.querySelectorAll('[data-num]').forEach(el => { el.textContent = (values[el.dataset.num] || 0) + (el.dataset.suffix || ''); });
+})();
+});
+</script>
+  <!-- Tính năng 11: Xu WeBuy (điểm danh, trò chơi) -->
+  <script defer="" src="js/rewards-art.js"></script>
+  <script defer="" src="js/rewards.js"></script>
+ 
+  <script src="js/image-features.js"></script>
+  <script defer src="js/image-search.js"></script>
+  <script defer src="js/image-fallback.js"></script>
+  <script defer src="js/weby-assistant.js"></script>
+  <script defer src="js/notifications.js"></script>
+  <script defer src="js/feature-shell.js"></script>
+  
+</body>
+</html>

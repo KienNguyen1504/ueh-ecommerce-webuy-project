@@ -1,0 +1,90 @@
+/* WeBuy | Trang chủ: "Mua chung hoạt động thế nào?" dạng ảnh lớn trượt ngang.
+ * Rê chuột lướt qua khung ảnh (chia 3 vùng trái / giữa / phải) hoặc lên nút bước là chuyển ngay. */
+.hw{--ease:cubic-bezier(.22,1,.36,1);--dur:.9s;margin-top:34px}
+.hw-viewport{position:relative;overflow:hidden;border-radius:30px;aspect-ratio:16/7.4;min-height:380px;background:#08472f;
+  box-shadow:0 34px 60px -34px rgba(8,71,47,.6);isolation:isolate}
+.hw-track{display:flex;height:100%;transform:translateX(calc(var(--i,0) * -100%));transition:transform var(--dur) var(--ease);will-change:transform}
+.hw-slide{position:relative;flex:0 0 100%;height:100%;overflow:hidden}
+.hw-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.12) translateX(var(--shift,0%));
+  transition:transform 1.4s var(--ease),filter 1s var(--ease);filter:saturate(.9) brightness(.92)}
+.hw-slide.is-active .hw-bg{transform:scale(1.02);filter:none}
+/* ảnh slide trước / sau lệch ngược hướng => hiệu ứng thị sai khi trượt */
+.hw-slide.is-prev .hw-bg{--shift:12%}
+.hw-slide.is-next .hw-bg{--shift:-12%}
+/* lớp phủ gradient xanh WeBuy để chữ dễ đọc */
+.hw-slide:after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(6,52,31,.92) 0%,rgba(8,71,47,.72) 34%,rgba(8,71,47,.12) 68%,transparent 100%),
+             linear-gradient(0deg,rgba(6,52,31,.55) 0%,transparent 40%)}
+.hw-copy{position:absolute;z-index:2;left:clamp(24px,5vw,64px);top:50%;width:min(470px,48%);transform:translateY(-50%);color:#fff}
+.hw-copy>*{opacity:0;transform:translateX(40px);transition:opacity .6s var(--ease),transform .8s var(--ease)}
+.hw-slide.is-active .hw-copy>*{opacity:1;transform:none}
+.hw-slide.is-active .hw-copy>*:nth-child(2){transition-delay:.08s}
+.hw-slide.is-active .hw-copy>*:nth-child(3){transition-delay:.16s}
+.hw-slide.is-active .hw-copy>*:nth-child(4){transition-delay:.24s}
+.hw-slide.is-active .hw-copy>*:nth-child(5){transition-delay:.32s}
+.hw-num{display:block;font-size:clamp(64px,8vw,112px);font-weight:800;line-height:.85;letter-spacing:-.05em;
+  background:linear-gradient(135deg,#efff9e,#d9ff4f 45%,#ff9a3c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hw-kicker{margin:14px 0 6px;font-size:13px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--lime,#d9ff4f)}
+.hw-copy h3{margin:0;font-size:clamp(28px,3.2vw,44px);line-height:1.08;letter-spacing:-.03em;color:#fff}
+.hw-desc{margin:14px 0 0;font-size:16px;line-height:1.6;color:rgba(255,255,255,.88)}
+.hw-note{display:inline-flex;align-items:center;gap:8px;margin-top:20px;padding:9px 16px;border-radius:999px;background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(8px);font-size:14px;font-weight:700}
+.hw-note:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--lime,#d9ff4f);box-shadow:0 0 0 4px rgba(217,255,79,.25)}
+/* 3 vùng cảm ứng chuột trong suốt phủ lên ảnh */
+.hw-zones{position:absolute;inset:0;z-index:3;display:grid;grid-template-columns:repeat(3,1fr)}
+.hw-zones span{cursor:pointer}
+
+/* Thanh chọn bước bên dưới */
+.hw-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.hw-tab{position:relative;display:flex;align-items:center;gap:12px;padding:14px 16px 18px;border-radius:18px;border:1.5px solid var(--line,#e3ebdb);background:#fff;
+  text-align:left;cursor:pointer;color:var(--ink,#10231a);overflow:hidden;
+  transition:transform .4s var(--ease),box-shadow .4s var(--ease),border-color .3s,background-color .3s}
+.hw-tab:hover{transform:translateY(-3px);box-shadow:0 16px 28px -18px rgba(8,71,47,.5)}
+.hw-tab b{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:12px;background:#eef5e6;color:#0d6b47;font-size:16px;
+  transition:background .4s,color .4s,transform .4s var(--ease)}
+.hw-tab span{font-weight:700;font-size:15px;line-height:1.3}
+.hw-tab.is-active{border-color:transparent;background:linear-gradient(135deg,#12855a,#0d6b47 55%,#08472f);color:#fff}
+.hw-tab.is-active b{background:var(--lime,#d9ff4f);color:#08472f;transform:scale(1.06)}
+/* thanh thời gian tự chuyển */
+.hw-tab-bar{position:absolute;left:16px;right:16px;bottom:8px;height:3px;border-radius:3px;background:rgba(13,107,71,.12);overflow:hidden}
+.hw-tab.is-active .hw-tab-bar{background:rgba(255,255,255,.2)}
+.hw-tab-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#d9ff4f,#ff9a3c)}
+.hw-tab.is-active .hw-tab-bar i.run{animation:hwBar var(--auto,5000ms) linear forwards}
+.hw.is-paused .hw-tab-bar i{animation-play-state:paused}
+@keyframes hwBar{to{width:100%}}
+
+@media (max-width:760px){
+  .hw-viewport{aspect-ratio:4/5;min-height:0;border-radius:24px}
+  .hw-slide:after{background:linear-gradient(0deg,rgba(6,52,31,.95) 0%,rgba(8,71,47,.7) 45%,rgba(8,71,47,.05) 80%)}
+  .hw-copy{top:auto;bottom:24px;left:20px;right:20px;width:auto;transform:none}
+  .hw-num{font-size:64px}
+  .hw-zones{display:none}
+  .hw-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .hw-tab{flex-direction:column;align-items:flex-start;gap:6px;padding:10px 10px 14px}
+  .hw-tab span{font-size:12px}
+  .hw-tab b{width:34px;height:34px;font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){
+  .hw *,.hw-track{transition:none!important;animation:none!important}
+}
+
+/* ---------- Đường cong + 3 chấm tròn: rê chuột vào chấm nào thì chuyển ảnh bước đó ---------- */
+.hw-line{position:relative;height:90px;margin:4px 0 6px}
+.hw-path{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hw-path path{fill:none;stroke-width:4;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.hw-path-bg{stroke:#d9e4d6;stroke-dasharray:.012 .012}
+.hw-path-fg{stroke:#ff6b00;stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--hw-fill,0));
+  transition:stroke-dashoffset .9s cubic-bezier(.22,1,.36,1)}
+.hw-dot{position:absolute;top:50%;z-index:2;display:grid;place-items:center;width:30px;height:30px;margin:-15px 0 0 -15px;padding:0;border-radius:50%;
+  border:3px solid #08472f;background:#d9ff4f;cursor:pointer;
+  transition:transform .45s cubic-bezier(.34,1.56,.64,1),box-shadow .4s,background-color .3s}
+.hw-dot span{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);font-weight:800;font-size:13px;color:#0d6b47;opacity:.55;transition:opacity .3s,color .3s}
+.hw-dot:before{content:'';position:absolute;inset:-14px;border-radius:50%} /* nới vùng rê chuột */
+.hw-dot:hover{transform:scale(1.18)}
+.hw-dot.is-done{background:#ffb35c}
+.hw-dot.is-active{transform:scale(1.35);background:linear-gradient(135deg,#efff9e,#d9ff4f);box-shadow:0 0 0 6px rgba(217,255,79,.35),0 0 0 12px rgba(13,107,71,.10)}
+.hw-dot.is-active span{opacity:1;color:#ff6b00}
+.hw-dot.is-active:after{content:'';position:absolute;inset:-9px;border-radius:50%;border:2px solid rgba(13,107,71,.35);animation:hwPulse 1.8s ease-out infinite}
+@keyframes hwPulse{from{transform:scale(.8);opacity:1}to{transform:scale(1.6);opacity:0}}
+@media (max-width:760px){.hw-line{height:70px}.hw-dot{width:24px;height:24px;margin:-12px 0 0 -12px}}
+@media (prefers-reduced-motion:reduce){.hw-dot.is-active:after{animation:none}}

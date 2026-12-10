@@ -18,7 +18,7 @@
       <section class="detail-info-panel">
         <div class="feature-section-heading"><span class="eyebrow">MINH BẠCH THÔNG TIN</span><h2>Thông tin chi tiết đáng tin</h2><p>Thông tin dưới đây lấy từ catalog WeBuy đang hiển thị. Trường nào chưa có dữ liệu sẽ được ghi rõ, không tự suy diễn thông số.</p></div>
         <div class="detail-spec-wrap"><table class="detail-spec-table"><tbody id="trusted-specs"></tbody></table></div>
-        <div class="demo-policy"><span class="demo-pill">CHÍNH SÁCH DEMO</span><ul>
+        <div class="demo-policy"><ul>
           <li>Giá lẻ và giá nhóm được hiển thị theo catalog hiện tại; không phải báo giá hoặc cam kết giao dịch thực.</li>
           <li>Giá nhóm chỉ áp dụng khi nhóm đạt số thành viên tối thiểu trước hạn kết thúc hiển thị.</li>
           <li>Nếu nhóm hết hạn mà chưa đủ người, trạng thái nhóm chuyển sang hết hạn; người dùng có thể xem nhóm khác hoặc tạo nhóm mới.</li>
@@ -26,11 +26,11 @@
         </ul></div>
       </section>
       <section class="detail-info-panel detail-qa-panel">
-        <div class="feature-section-heading"><span class="eyebrow">HỎI ĐÁP</span><h2>Câu hỏi thường gặp</h2><p class="demo-note">Các câu trả lời mẫu phục vụ trình diễn, không phải phản hồi từ khách hàng thật.</p></div>
+        <div class="feature-section-heading"><span class="eyebrow">HỎI ĐÁP</span><h2>Câu hỏi thường gặp</h2></div>
         <div class="demo-qa-list">
-          <details><summary>Giá mua chung được áp dụng khi nào? <span class="demo-pill">DEMO</span></summary><p>Giá mua chung trong bản demo chỉ được xem là điều kiện tham khảo và áp dụng khi nhóm đạt đủ số thành viên tối thiểu trước thời hạn.</p></details>
-          <details><summary>Tôi có thể theo dõi nhóm đã tham gia ở đâu? <span class="demo-pill">DEMO</span></summary><p>Mở mục Hồ sơ → Nhóm mua của tôi. Dữ liệu nhóm hiện lưu trong localStorage của trình duyệt này.</p></details>
-          <details><summary>Thông tin bảo hành và đổi trả được xác nhận thế nào? <span class="demo-pill">DEMO</span></summary><p>Catalog hiện chưa cung cấp chính sách riêng cho sản phẩm này. Vui lòng xác nhận trực tiếp với người bán trước khi đặt mua.</p></details>
+          <details><summary>Giá mua chung được áp dụng khi nào?</summary><p>Giá mua chung được xem là điều kiện tham khảo và áp dụng khi nhóm đạt đủ số thành viên tối thiểu trước thời hạn.</p></details>
+          <details><summary>Tôi có thể theo dõi nhóm đã tham gia ở đâu?</summary><p>Mở mục Hồ sơ → Nhóm mua của tôi. Dữ liệu nhóm hiện lưu trong localStorage của trình duyệt này.</p></details>
+          <details><summary>Thông tin bảo hành và đổi trả được xác nhận thế nào?</summary><p>Catalog hiện chưa cung cấp chính sách riêng cho sản phẩm này. Vui lòng xác nhận trực tiếp với người bán trước khi đặt mua.</p></details>
         </div>
       </section>
     </div>
@@ -46,7 +46,7 @@
     ['Giá mua chung', money(product.group)],
     ['Điều kiện nhóm', `Tối thiểu ${Number(product.minMembers) || 1} thành viên`],
     ['Mức tiết kiệm dự kiến', money(Math.max(0, Number(product.retail) - Number(product.group)))],
-    ['Thông số kỹ thuật khác', Array.isArray(product.specs) && product.specs.length ? product.specs.map(s => `${s.label}: ${s.value}`).join(' · ') : 'Chưa có dữ liệu chi tiết trong catalog demo'],
+    ['Thông số kỹ thuật khác', Array.isArray(product.specs) && product.specs.length ? product.specs.map(s => `${s.label}: ${s.value}`).join(' · ') : 'Chưa có dữ liệu chi tiết '],
     ['Người bán', product.storeName || product.sellerName || (String(product.id).startsWith('seller-') ? 'Người bán trên WeBuy' : 'Catalog WeBuy')]
   ];
   document.getElementById('trusted-specs').innerHTML = specRows.map(([k,v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');

@@ -1,0 +1,79 @@
+/* WeBuy — Dải danh mục cong 3D trên trang chủ.
+ * Các thẻ xếp trên mặt một hình trụ: thẻ giữa ở gần, thẻ hai bên nghiêng và lùi xa dần.
+ * Rê chuột vào thẻ nào thì thẻ đó tiến lên và phóng to. Vị trí mỗi thẻ: --o (js/home.js).
+ * Điện thoại: chuyển thành dải cuộn ngang phẳng.
+ */
+.cat-arc-stage{--card-w:184px;--card-h:236px;--step:13.5deg;--R:880px;
+  position:relative;height:calc(var(--card-h) + 70px);margin-top:10px;
+  perspective:1500px;perspective-origin:50% 40%}
+.cat-arc{position:absolute;left:50%;top:22px;width:0;height:0;margin:0;padding:0;list-style:none;
+  transform-style:preserve-3d;transform:translateZ(calc(var(--R) * -1))}
+.cat-arc>li{position:absolute;left:calc(var(--card-w) / -2);top:0;width:var(--card-w);height:var(--card-h);
+  transform-style:preserve-3d;
+  transform:rotateY(calc(var(--o, 0) * var(--step))) translateZ(var(--R));
+  transition:transform .55s cubic-bezier(.22,1,.36,1)}
+
+.cat-arc-card{position:absolute;inset:0;display:block;overflow:hidden;border-radius:22px;text-decoration:none;color:#fff;
+  background:#f3efe6;box-shadow:0 18px 36px -18px rgba(8,71,47,.45),0 2px 0 rgba(255,255,255,.6) inset;
+  transform:translateZ(0) scale(1);transform-origin:50% 60%;
+  transition:transform .5s cubic-bezier(.34,1.56,.64,1),box-shadow .4s,filter .4s}
+.cat-arc-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.22,1,.36,1)}
+.cat-arc-card:after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(0,0,0,0) 48%,rgba(6,40,26,.72) 100%)}
+.cat-arc-text{position:absolute;left:14px;right:14px;bottom:13px;z-index:1;display:grid;gap:2px;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.cat-arc-text b{font-size:15px;font-weight:800;line-height:1.25}
+.cat-arc-text small{font-size:12px;font-weight:600;opacity:.88}
+
+/* Thẻ "Tất cả danh mục" */
+.cat-arc-all{background:linear-gradient(150deg,#1a8a5c 0%,#0d6b47 45%,#08472f 100%);display:grid;place-items:center}
+.cat-arc-all:after{background:radial-gradient(70% 55% at 30% 20%,rgba(217,255,79,.28),transparent 70%)}
+.cat-arc-icon{width:70px;height:70px;border-radius:20px;display:grid;place-items:center;margin-bottom:40px;
+  background:linear-gradient(135deg,#efff9e,#d9ff4f);box-shadow:0 10px 24px -8px rgba(217,255,79,.6)}
+.cat-arc-icon svg{width:32px;height:32px;fill:none;stroke:#08472f;stroke-width:2}
+
+/* Rê chuột / focus: thẻ tiến lên, phóng to; các thẻ khác hơi mờ đi */
+.cat-arc>li:hover,.cat-arc>li:focus-within{z-index:5}
+.cat-arc>li:hover .cat-arc-card,.cat-arc>li:focus-within .cat-arc-card{
+  transform:translateZ(90px) scale(1.16);
+  box-shadow:0 34px 60px -22px rgba(8,71,47,.6),0 0 0 3px rgba(217,255,79,.85)}
+.cat-arc>li:hover .cat-arc-card img{transform:scale(1.08)}
+.cat-arc:hover>li:not(:hover) .cat-arc-card{filter:saturate(.8) brightness(.94)}
+.cat-arc-card:focus-visible{outline:none}
+
+/* Bóng sàn mềm dưới dải thẻ */
+.cat-arc-stage:after{content:'';position:absolute;left:12%;right:12%;bottom:6px;height:34px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(8,71,47,.16),transparent)}
+
+/* Màn hình vừa: thu nhỏ vòng cung */
+@media (max-width:1100px){.cat-arc-stage{--card-w:160px;--card-h:208px;--step:14deg;--R:720px}}
+
+/* Điện thoại: dải cuộn ngang phẳng */
+@media (max-width:760px){
+  .cat-arc-stage{height:auto;perspective:none;margin:6px -16px 0;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 16px 18px;scrollbar-width:none}
+  .cat-arc-stage::-webkit-scrollbar{display:none}
+  .cat-arc-stage:after{display:none}
+  .cat-arc{position:static;width:auto;height:auto;transform:none;display:flex;gap:12px}
+  .cat-arc>li{position:relative;left:auto;flex:0 0 150px;height:196px;transform:none;scroll-snap-align:start}
+}
+@media (prefers-reduced-motion:reduce){
+  .cat-arc>li,.cat-arc-card,.cat-arc-card img{transition:none}
+}
+
+/* ---------- Chế độ trôi ngang (js/home-cats.js) ---------- */
+.cat-arc-stage.is-slider{--step:12.5deg;cursor:grab;touch-action:pan-y;user-select:none}
+.cat-arc-stage.is-dragging{cursor:grabbing}
+.cat-arc-stage.is-slider .cat-arc>li{transition:none;will-change:transform}
+/* Phóng to tại chỗ (không đẩy xa theo trục Z của thẻ nghiêng → thẻ mép không bị bật lệch ra ngoài) */
+.cat-arc>li:hover .cat-arc-card,.cat-arc>li:focus-within .cat-arc-card{transform:translateZ(36px) scale(1.12)}
+.cat-arc-stage.is-dragging .cat-arc>li .cat-arc-card{transform:none;transition:transform .2s}
+.cat-arc-stage.is-dragging .cat-arc-card img{transform:none}
+.cat-arc-card img{-webkit-user-drag:none}
+
+.cat-arc-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:-6px}
+.cat-arc-btn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  border:1.5px solid rgba(13,107,71,.25);background:#fff;color:#0d6b47;
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1),background-color .25s,color .25s,box-shadow .25s}
+.cat-arc-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.cat-arc-btn:hover{transform:scale(1.1);background:#0d6b47;color:#d9ff4f;box-shadow:0 10px 22px -10px rgba(8,71,47,.6)}
+.cat-arc-hint{font-size:13px;color:#6b7f77;font-weight:600}
+@media (max-width:760px){.cat-arc-nav{display:none}}

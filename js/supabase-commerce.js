@@ -423,7 +423,7 @@
       document.addEventListener('webuy:location', () => { if (!checkoutRequest) void refreshQuote(); });
     }
     const banner = document.querySelector('.demo-banner span');
-    if (banner) banner.textContent = 'Dữ liệu được lưu trong tài khoản WeBuy. Thanh toán là mô phỏng.';
+    if (banner) banner.textContent = 'Dữ liệu được lưu trong tài khoản WeBuy.';
     try { session = await API.auth.getSession(); }
     catch (error) { toast(errorText(error), true); }
     updateHeader();

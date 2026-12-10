@@ -1,0 +1,109 @@
+/* WeBuy | Trang chủ: khối "Deal nổi bật" trượt sản phẩm, tự chuyển mỗi 4 giây.
+ * Màu chủ đạo: gradient xanh WeBuy + lime + cam. Chỉ dùng class spot-* nên không ảnh hưởng phần khác. */
+.spot-section{padding:clamp(28px,4vw,48px) 0 8px}
+.spot{--ease:cubic-bezier(.22,1,.36,1);position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr) 250px;align-items:center;gap:28px;
+  min-height:500px;padding:40px 44px;border-radius:32px;overflow:hidden;color:#fff;isolation:isolate;
+  background:radial-gradient(90% 90% at 62% 40%,#16925f 0%,#0d6b47 48%,#08472f 100%);
+  box-shadow:0 34px 60px -32px rgba(8,71,47,.65)}
+.spot:before{content:'';position:absolute;z-index:-1;width:520px;height:520px;right:22%;top:-120px;border-radius:50%;
+  background:radial-gradient(circle,rgba(217,255,79,.22),transparent 65%);pointer-events:none}
+.spot svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spot-left{display:flex;flex-direction:column;gap:22px;position:relative;z-index:2}
+.spot-ctrl{display:flex;align-items:center;gap:10px}
+.spot-round{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);background:transparent;color:#fff;cursor:pointer;
+  font-size:20px;line-height:1;transition:background-color .25s,color .25s,transform .35s cubic-bezier(.34,1.56,.64,1)}
+.spot-round:hover{background:#fff;color:#08472f;transform:scale(1.08)}
+.spot-count{margin-left:6px;font-weight:800;font-size:14px;letter-spacing:.06em;opacity:.9}
+.spot-eyebrow{margin:0 0 10px;font-weight:800;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--lime,#d9ff4f)}
+.spot-title{margin:0;font-size:clamp(34px,3.8vw,54px);line-height:1.04;font-weight:800;letter-spacing:-.035em;color:#fff}
+.spot-title em{display:block;font-style:normal;background:linear-gradient(90deg,#d9ff4f,#efff9e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.spot-desc{max-width:440px;margin:16px 0 0;font-size:16px;line-height:1.6;color:rgba(255,255,255,.86);
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.spot-ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.spot-btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 24px;border-radius:999px;
+  border:1.5px solid transparent;font-weight:800;font-size:15px;cursor:pointer;text-decoration:none;
+  transition:transform .35s var(--ease),box-shadow .35s var(--ease),background-color .25s,color .25s}
+.spot-btn:hover{transform:translateY(-2px)}
+.spot-btn:active{transform:scale(.97)}
+.spot-btn:after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.4) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s var(--ease);pointer-events:none}
+.spot-btn:hover:after{transform:translateX(120%)}
+.spot-btn-light{background:#fff;color:#10231a!important;box-shadow:0 12px 24px -10px rgba(0,0,0,.35)}
+.spot-btn-ghost{color:#fff!important;border-color:rgba(255,255,255,.7)}
+.spot-btn-ghost:hover{background:#fff;color:#08472f!important}
+.spot-btn-lime{background:linear-gradient(135deg,#efff9e,#d9ff4f);color:#08472f;border:0;width:100%}
+.spot-btn-lime:hover{box-shadow:0 12px 24px -10px rgba(217,255,79,.7)}
+
+.spot-media{position:relative;display:grid;place-items:center;perspective:1100px;z-index:1}
+.spot-card{position:relative;display:block;width:min(100%,380px);aspect-ratio:1/1;border-radius:28px;background:#fff;padding:8%;transform:rotate(-6deg);
+  box-shadow:0 40px 60px -22px rgba(0,0,0,.5);transition:transform .7s var(--ease)}
+.spot-card:hover{transform:rotate(-2deg) scale(1.03)}
+.spot-card img{width:100%;height:100%;object-fit:contain}
+.spot-save{position:absolute;top:16px;left:16px;padding:7px 12px;border-radius:999px;background:linear-gradient(135deg,#ff8e2c,#ff6b00);color:#fff;font-weight:800;font-size:14px}
+
+.spot-right{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:26px;align-self:stretch;z-index:2}
+.spot-next{display:flex;align-items:center;gap:12px;padding:7px 7px 7px 16px;border-radius:20px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);
+  color:#fff;font-weight:800;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(8px);transition:background-color .25s,transform .35s var(--ease)}
+.spot-next:hover{background:rgba(255,255,255,.18);transform:translateX(-3px)}
+.spot-next img{width:64px;height:64px;object-fit:contain;border-radius:14px;background:#fff;padding:5px}
+.spot-buy{display:flex;flex-direction:column;align-items:flex-end;gap:10px;text-align:right;width:100%}
+.spot-price{font-size:clamp(34px,3.2vw,48px);font-weight:800;line-height:1;letter-spacing:-.04em}
+.spot-retail{font-size:14px;color:rgba(255,255,255,.75)}
+.spot-chip{padding:8px 14px;border-radius:999px;border:1.5px solid rgba(255,255,255,.4);font-weight:700;font-size:13px}
+.spot-label{margin:8px 0 0;font-weight:800;font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.spot-qty{display:flex;align-items:center;gap:8px}
+.spot-qty output{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;color:#10231a;font-weight:800;font-size:16px}
+
+/* (đã bỏ thanh thời gian 4 giây) */
+.spot-progress{position:absolute;left:44px;right:44px;bottom:0;height:4px;background:rgba(255,255,255,.12);border-radius:4px 4px 0 0;overflow:hidden}
+.spot-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#d9ff4f,#ff8e2c)}
+.spot-progress span.run{animation:spotBar var(--dur,4000ms) linear forwards}
+.spot.is-paused .spot-progress span{animation-play-state:paused}
+@keyframes spotBar{to{width:100%}}
+
+/* chuyển slide: chữ trượt lên, thẻ ảnh xoay ra / xoay vào */
+.spot-text>*,.spot-buy>*{transition:opacity .45s var(--ease),transform .45s var(--ease)}
+.spot-text>*:nth-child(2),.spot-buy>*:nth-child(2){transition-delay:.05s}
+.spot-text>*:nth-child(3),.spot-buy>*:nth-child(3){transition-delay:.1s}
+.spot-text>*:nth-child(4),.spot-buy>*:nth-child(4){transition-delay:.15s}
+.spot.is-leaving .spot-text>*,.spot.is-leaving .spot-buy>*{opacity:0;transform:translateY(-14px)}
+.spot.is-entering .spot-text>*,.spot.is-entering .spot-buy>*{opacity:0;transform:translateY(16px);transition:none}
+.spot-card{transition:transform .75s cubic-bezier(.22,1.2,.36,1),opacity .5s}
+/* thẻ cũ bay lên góc trên bên trái, nhỏ dần rồi biến mất */
+.spot.is-leaving .spot-card{opacity:0;transform:translate(-62%,-58%) rotate(-20deg) scale(.35);
+  transition:transform .5s cubic-bezier(.55,0,.75,.2),opacity .25s .25s}
+/* thẻ mới xuất phát từ ô "Tiếp theo" (toạ độ do JS tính) rồi bay vào giữa */
+.spot.is-entering .spot-card{opacity:.6;transform:translate(var(--in-x,0),var(--in-y,0)) rotate(0deg) scale(var(--in-s,.3));transition:none}
+.spot.is-leaving .spot-next img{opacity:0;transform:scale(.8)}
+.spot-next img{transition:opacity .4s,transform .4s var(--ease)}
+
+@media (max-width:1100px){
+  .spot{grid-template-columns:minmax(0,1fr) minmax(0,.9fr);padding:32px 30px 40px}
+  .spot-right{grid-column:1/-1;flex-direction:row;align-items:center;flex-wrap:wrap}
+  .spot-buy{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-end;width:auto;flex:1}
+  .spot-label{display:none}
+  .spot-btn-lime{width:auto}
+}
+@media (max-width:720px){
+  .spot{grid-template-columns:1fr;gap:20px;min-height:0;padding:24px 20px 32px;border-radius:24px}
+  .spot-media{order:-1}
+  .spot-card{width:min(74%,300px)}
+  .spot-right{flex-direction:column;align-items:stretch}
+  .spot-next{display:none}
+  .spot-buy{justify-content:flex-start;text-align:left}
+  .spot-btn-lime{width:100%}
+  .spot-progress{left:20px;right:20px}
+}
+@media (prefers-reduced-motion:reduce){
+  .spot *,.spot{transition:none!important;animation:none!important}
+}
+
+/* ---------- Mỗi slide một tông xanh khác nhau, chuyển màu mượt (dùng @property để gradient có thể chuyển dần) ---------- */
+@property --spot-a{syntax:'<color>';inherits:true;initial-value:#16925f}
+@property --spot-b{syntax:'<color>';inherits:true;initial-value:#0d6b47}
+@property --spot-c{syntax:'<color>';inherits:true;initial-value:#08472f}
+@property --spot-glow{syntax:'<color>';inherits:true;initial-value:rgba(217,255,79,.22)}
+.spot{background:
+    radial-gradient(70% 80% at 62% 38%,var(--spot-a) 0%,transparent 70%),
+    linear-gradient(125deg,var(--spot-b) 0%,var(--spot-c) 100%);
+  transition:--spot-a 1s cubic-bezier(.22,1,.36,1),--spot-b 1s cubic-bezier(.22,1,.36,1),--spot-c 1s cubic-bezier(.22,1,.36,1),--spot-glow 1s}
+.spot:before{background:radial-gradient(circle,var(--spot-glow),transparent 65%)}

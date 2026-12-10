@@ -1,0 +1,253 @@
+/* WeBuy | Hiệu ứng mượt dùng chung (hover + popup). Không đổi bố cục, chỉ thêm chuyển động.
+ * Màu giữ nguyên bộ màu chủ đạo: xanh #0D6B47, lime, cam; chỉ phối thành gradient. */
+:root{
+  --ease-out:cubic-bezier(.22,1,.36,1);
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);
+  --grad-green:linear-gradient(135deg,#12855a 0%,#0d6b47 50%,#08472f 100%);
+  --grad-orange:linear-gradient(135deg,#ff8e2c 0%,#ff6b00 55%,#f25500 100%);
+  --grad-lime:linear-gradient(135deg,#efff9e 0%,#d9ff4f 100%);
+  --lift-shadow:0 22px 40px -18px rgba(8,71,47,.38),0 8px 16px -10px rgba(8,71,47,.22);
+}
+
+/* ===================== 1. HERO trang chủ: ảnh nhân vật nét hơn + nền gradient sâu hơn ===================== */
+/* will-change:transform khiến trình duyệt chụp ảnh lớp 3D một lần rồi phóng to => mờ. Bỏ đi để ảnh luôn được vẽ nét. */
+.scene-stage{will-change:auto}
+.people-cut{image-rendering:-webkit-optimize-contrast;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  filter:drop-shadow(0 26px 26px rgba(90,28,0,.30)) drop-shadow(0 6px 8px rgba(90,28,0,.16)) contrast(1.03) saturate(1.06)}
+.hero3d{background:
+  radial-gradient(60% 80% at 78% 40%,rgba(255,196,120,.45) 0%,transparent 60%),
+  radial-gradient(50% 70% at 8% 0%,rgba(255,255,255,.14) 0%,transparent 60%),
+  linear-gradient(120deg,#f25500 0%,#ff6b00 45%,#ff8e2c 100%)}
+.hero3d .hl{background:var(--grad-lime);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+/* nút hero: gradient + vệt sáng lướt qua khi rê chuột */
+.btn-hero,.hero-search-btn,.ps-cta,.fp-btn-main,.btn-primary{position:relative;overflow:hidden;isolation:isolate;
+  transition:transform .35s var(--ease-out),box-shadow .35s var(--ease-out),background-color .3s,color .3s}
+.btn-hero-primary{background:var(--grad-green)}
+.btn-hero-primary:hover{background:var(--grad-green);box-shadow:0 14px 28px -12px rgba(8,71,47,.7)}
+.hero-search-btn,.fp-btn-main{background:var(--grad-orange)}
+.btn-hero:hover,.hero-search-btn:hover,.ps-cta:hover,.fp-btn-main:hover{transform:translateY(-2px)}
+.btn-hero:active,.hero-search-btn:active,.ps-cta:active,.fp-btn-main:active{transform:translateY(0) scale(.97);transition-duration:.12s}
+.btn-hero:after,.hero-search-btn:after,.ps-cta:after,.fp-btn-main:after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s var(--ease-out)}
+.btn-hero:hover:after,.hero-search-btn:hover:after,.ps-cta:hover:after,.fp-btn-main:hover:after{transform:translateX(120%)}
+
+/* các thẻ nổi trong cảnh 3D: rê chuột vào cảnh thì thẻ phóng nhẹ */
+.mini-group,.price-chip{transition:transform .5s var(--ease-out),box-shadow .5s var(--ease-out)}
+.hero3d-scene:hover .mini-group{transform:translateY(-4px) scale(1.02)}
+.hero3d-scene:hover .price-chip{transform:translateY(-4px) rotate(-2deg) scale(1.03)}
+
+/* ===================== 2. HOVER các khối bên dưới ===================== */
+/* Danh mục */
+.cat-tile{transition:transform .45s var(--ease-out),box-shadow .45s var(--ease-out),background-color .3s,border-color .3s}
+.cat-tile:hover,.cat-tile:focus-visible{transform:translateY(-6px);box-shadow:var(--lift-shadow);
+  background:linear-gradient(180deg,#fff 0%,var(--soft-lime,#f4fbe0) 100%)}
+.cat-tile .cat-tile-img img{transition:transform .6s var(--ease-out)}
+.cat-tile:hover .cat-tile-img img{transform:scale(1.1) rotate(-3deg)}
+.cat-tile-all:hover,.cat-tile-all:focus-visible{background:var(--grad-green)}
+
+/* Thẻ sản phẩm, nhóm sắp đủ, sản phẩm liên quan (đồng bộ mọi trang) */
+.product-card,.fp-card.product-card,.near-card,.related-card,.hub-group-card,.extras-card{
+  transition:transform .45s var(--ease-out),box-shadow .45s var(--ease-out),border-color .3s}
+.product-card:hover,.fp-card.product-card:hover,.near-card:hover,.related-card:hover,.hub-group-card:hover,.extras-card:hover{
+  transform:translateY(-6px);box-shadow:var(--lift-shadow);border-color:rgba(13,107,71,.28)}
+.product-photo img,.fp-media img,.near-photo img,.related-image img,.hub-group-image img{transition:transform .6s var(--ease-out)}
+.product-card:hover .product-photo img,.fp-card:hover .fp-media img,.near-card:hover .near-photo img,
+.related-card:hover .related-image img,.hub-group-card:hover .hub-group-image img{transform:scale(1.07)}
+/* thanh tiến độ nhóm: gradient xanh → lime, chạy mượt */
+.near-card [class*="progress"] span,.near-card [class*="track"] span,.product-card [class*="progress"] span{
+  background:linear-gradient(90deg,#0d6b47,#3a9a6b,#d9ff4f);transition:width .9s var(--ease-out)}
+
+/* Banner khuyến mãi */
+.promo-side{transition:transform .45s var(--ease-out),box-shadow .45s var(--ease-out)}
+.promo-side:hover{transform:translateY(-5px)}
+.promo-side img,.ps-prod{transition:transform .7s var(--ease-out)}
+.promo-slide:hover .ps-prod{transform:translateY(-6px) rotate(-4deg) scale(1.04)}
+.promo-btn{transition:opacity .25s,transform .3s var(--ease-spring),background-color .3s,box-shadow .3s}
+.promo-btn:hover{transform:scale(1.1)}
+
+/* Các bước mua chung + khối tin cậy */
+.step-card{transition:transform .5s var(--ease-out),box-shadow .5s var(--ease-out)}
+.step-card:hover,.step-card:focus-visible{transform:translateY(-8px);box-shadow:var(--lift-shadow)}
+.trust-list li{transition:transform .4s var(--ease-out),background-color .3s}
+.trust-list li:hover{transform:translateX(6px)}
+.trust-ico{transition:transform .5s var(--ease-spring)}
+.trust-list li:hover .trust-ico{transform:scale(1.12) rotate(-6deg)}
+
+/* Liên kết "Xem toàn bộ": mũi tên trượt */
+.section-link .arrow-icon{transition:transform .35s var(--ease-out)}
+.section-link:hover .arrow-icon{transform:translateX(5px)}
+
+/* ===================== 3. POPUP: nền mờ dần + hộp thoại bật lên mềm ===================== */
+@keyframes wbBackdropIn{from{opacity:0;backdrop-filter:blur(0)}to{opacity:1}}
+@keyframes wbPopIn{0%{opacity:0;transform:translateY(24px) scale(.94)}60%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes wbSheetIn{from{transform:translateY(100%)}to{transform:none}}
+.app-modal-backdrop,.wbr-overlay,.cmp-backdrop,.image-search-backdrop,.sc-modal-backdrop{
+  animation:wbBackdropIn .32s var(--ease-out) both;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.app-modal,.wbr-popup,.cmp-dialog,.image-search-dialog,.sc-modal{animation:wbPopIn .5s var(--ease-spring) both;transform-origin:50% 60%}
+.modal-close,.image-search-close,.sc-modal-close{transition:transform .35s var(--ease-spring),background-color .2s}
+.modal-close:hover,.image-search-close:hover,.sc-modal-close:hover{transform:rotate(90deg) scale(1.08)}
+/* Chọn khu vực: từng ô hiện lần lượt */
+.loc-city-card{animation:wbPopIn .45s var(--ease-out) both;transition:transform .35s var(--ease-out),box-shadow .35s var(--ease-out),border-color .2s}
+.loc-city-card:nth-child(2){animation-delay:.04s}.loc-city-card:nth-child(3){animation-delay:.08s}
+.loc-city-card:nth-child(4){animation-delay:.12s}.loc-city-card:nth-child(5){animation-delay:.16s}.loc-city-card:nth-child(6){animation-delay:.2s}
+.loc-city-card:hover{transform:translateY(-4px);box-shadow:var(--lift-shadow)}
+/* Thông báo nhỏ (toast) */
+.app-toast{transition:opacity .35s var(--ease-out),transform .45s var(--ease-spring)!important;background:var(--grad-green)}
+/* Linh vật điểm danh: nhún nhẹ khi rê chuột */
+.wbr-fab-main{transition:transform .45s var(--ease-spring)}
+.wbr-fab-main:hover{transform:scale(1.08) rotate(-4deg)}
+.wbr-fab-main svg{shape-rendering:geometricPrecision}
+
+@media (max-width:600px){
+  .wbr-popup,.cmp-dialog{animation-name:wbSheetIn;animation-timing-function:var(--ease-out);animation-duration:.42s}
+}
+@media (prefers-reduced-motion:reduce){
+  .app-modal,.wbr-popup,.cmp-dialog,.image-search-dialog,.sc-modal,.loc-city-card,
+  .app-modal-backdrop,.wbr-overlay,.cmp-backdrop,.image-search-backdrop,.sc-modal-backdrop{animation:none}
+  .cat-tile,.product-card,.near-card,.step-card,.promo-side,.btn-hero{transition:none}
+}
+
+/* ---------- Hero trang chủ: gradient cam nhiều lớp, có chiều sâu, quầng sáng trôi chậm ---------- */
+@property --hero-x{syntax:'<percentage>';inherits:false;initial-value:72%}
+@property --hero-y{syntax:'<percentage>';inherits:false;initial-value:38%}
+.hero3d{background:
+    radial-gradient(55% 75% at var(--hero-x) var(--hero-y),rgba(255,206,140,.55) 0%,rgba(255,170,80,.18) 40%,transparent 70%),
+    radial-gradient(45% 60% at 12% 105%,rgba(217,255,79,.18) 0%,transparent 65%),
+    radial-gradient(60% 70% at 0% 0%,rgba(255,255,255,.14) 0%,transparent 60%),
+    linear-gradient(125deg,#e64500 0%,#ff5f00 28%,#ff7a1a 58%,#ff9a3c 82%,#ffb35c 100%);
+  animation:heroGlow 14s ease-in-out infinite alternate}
+@keyframes heroGlow{0%{--hero-x:72%;--hero-y:38%}50%{--hero-x:62%;--hero-y:30%}100%{--hero-x:78%;--hero-y:48%}}
+@media (prefers-reduced-motion:reduce){.hero3d{animation:none}}
+
+/* ===================== 4. ẢNH SẢN PHẨM: quầng sáng, vệt bóng lướt, nổi + nghiêng theo chuột, hiện dần khi cuộn ===================== */
+.product-photo,.fp-media,.near-photo,.related-image,.hub-group-image{isolation:isolate;--mx:50%;--my:45%}
+/* quầng sáng gradient xanh–lime phía sau sản phẩm, đi theo vị trí chuột */
+.product-photo:before,.fp-media:before,.near-photo:before,.related-image:before,.hub-group-image:before{
+  content:'';position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;transform:scale(.85);
+  background:radial-gradient(55% 55% at var(--mx) var(--my),rgba(217,255,79,.45) 0%,rgba(58,154,107,.16) 45%,transparent 72%);
+  transition:opacity .5s var(--ease-out),transform .7s var(--ease-out)}
+/* vệt sáng chéo lướt qua khi rê chuột */
+.product-photo:after,.fp-media:after,.near-photo:after,.related-image:after,.hub-group-image:after{
+  content:'';position:absolute;top:0;bottom:0;left:-60%;width:45%;z-index:2;pointer-events:none;
+  background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.55) 50%,transparent 100%);transform:skewX(-18deg) translateX(0);opacity:0}
+.product-photo img,.fp-media img,.near-photo img,.related-image img,.hub-group-image img{position:relative;z-index:1;
+  transition:transform .8s var(--ease-out),filter .6s var(--ease-out),opacity .7s var(--ease-out)!important;
+  transform:translate(var(--tx,0px),var(--ty,0px))}
+.related-image img,.hub-group-image img{position:absolute}
+:is(.product-card,.fp-card,.near-card,.related-card,.hub-group-card):hover :is(.product-photo,.fp-media,.near-photo,.related-image,.hub-group-image):before{opacity:1;transform:none}
+:is(.product-card,.fp-card,.near-card,.related-card,.hub-group-card):hover :is(.product-photo,.fp-media,.near-photo,.related-image,.hub-group-image):after{animation:wbShine .9s var(--ease-out)}
+:is(.product-card,.fp-card,.near-card,.related-card,.hub-group-card):hover :is(.product-photo,.fp-media,.near-photo,.related-image,.hub-group-image) img{
+  transform:translate(var(--tx,0px),calc(var(--ty,0px) - 6px)) scale(1.06) rotate(var(--rz,0deg))}
+@keyframes wbShine{0%{opacity:0;transform:skewX(-18deg) translateX(0)}20%{opacity:1}100%{opacity:0;transform:skewX(-18deg) translateX(420%)}}
+/* hiện dần khi cuộn tới (js/motion.js thêm class) */
+img.wb-img-wait{opacity:0;filter:blur(8px);transform:translateY(14px) scale(.94)}
+img.wb-img-in{opacity:1}
+@media (hover:none){
+  .product-photo:after,.fp-media:after,.near-photo:after,.related-image:after,.hub-group-image:after{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  img.wb-img-wait{opacity:1;filter:none;transform:none}
+  .product-photo img,.fp-media img,.near-photo img,.related-image img,.hub-group-image img{transition:none!important;transform:none!important}
+}
+
+/* =====================================================================
+   5) Thẻ sản phẩm "nhảy" 3D khi rê chuột (kiểu Upcraft):
+   cả thẻ nghiêng theo con trỏ (js/fx.js), các lớp bên trong nổi lên
+   ở độ sâu khác nhau. Không áp cho thẻ "Nhóm sắp đủ người" (.near-card): thẻ đó nằm trong khung cuộn, nghiêng mạnh làm thẻ trượt khỏi con trỏ rồi giật liên tục: ảnh 30px, nhãn/nút 50px, tên 20px, giá 25px.
+   ===================================================================== */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .fx-tilt:is(.product-card,.fp-card){
+    --tilt-max:12deg;
+    transform-style:preserve-3d;
+    overflow:visible;                         /* overflow:hidden làm mất chiều sâu 3D */
+    transition:transform .35s cubic-bezier(.22,.8,.2,1),box-shadow .35s,border-color .3s}
+  .fx-tilt:is(.product-card,.fp-card),.fx-tilt:is(.product-card,.fp-card):hover{
+    transform:perspective(1000px) rotateX(var(--fx-rx)) rotateY(var(--fx-ry)) translate3d(0,var(--fx-lift),0)}
+  .fx-tilt:is(.product-card,.fp-card).is-tilting{transition:transform .12s linear,box-shadow .35s,border-color .3s}
+  .fx-tilt:is(.product-card,.fp-card):hover{
+    --fx-lift:-8px;
+    box-shadow:0 40px 60px -30px rgba(8,71,47,.45),0 14px 28px -18px rgba(8,71,47,.25)}
+  /* ảnh tự bo góc trên vì thẻ không còn cắt nội dung */
+  .fx-tilt.product-card>.product-photo,.fx-tilt.fp-card .fp-media{border-radius:13px 13px 0 0}
+  .fx-tilt:is(.product-card,.fp-card) :is(.product-photo,.fp-media){
+    transform:translateZ(0);transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+  .fx-tilt:is(.product-card,.fp-card):hover :is(.product-photo,.fp-media){transform:translateZ(0)} /* ảnh tràn sát mép thẻ: giữ phẳng để không chìa ra ngoài */
+  .fx-tilt:is(.product-card,.fp-card) :is(h3,[class*="price"],[class*="badge"],[class*="tag"],.card-tools,.fp-off,.fp-actions,.product-actions){
+    transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+  .fx-tilt:is(.product-card,.fp-card):hover h3{transform:translateZ(20px)}
+  .fx-tilt:is(.product-card,.fp-card):hover [class*="price"]{transform:translateZ(25px)}
+  .fx-tilt:is(.product-card,.fp-card):hover :is([class*="badge"],[class*="tag"],.card-tools,.fp-off){transform:translateZ(50px)}
+  .fx-tilt:is(.product-card,.fp-card):hover :is(.fp-actions,.product-actions){transform:translateZ(35px)}
+}
+
+/* Trang Sản phẩm: bấm vào ảnh là sang trang chi tiết */
+.product-photo-link{display:block;width:100%;height:100%;cursor:pointer}
+.product-photo-link img{width:100%;height:100%}
+
+/* Chống giật ở mép thẻ: khi đang hover, nới vùng nhận chuột ra 16px để thẻ nghiêng/nhấc lên
+   không trượt khỏi con trỏ (trượt ra → hết hover → hạ xuống → lại hover → giật liên tục) */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .fx-tilt:is(.product-card,.fp-card):hover:before{content:'';position:absolute;inset:-16px;z-index:-1;border-radius:inherit}
+}
+
+/* =====================================================================
+   6) Nền cam đầu trang kiểu "vòng cung nhiều lớp" (layered arcs):
+   các dải cung đồng tâm, mỗi dải sáng ở trong và tối dần ra mép
+   → tạo cảm giác bậc thang 3D có bóng đổ. Tâm đặt ngoài góc dưới phải,
+   trôi rất chậm để nền "thở".
+   ===================================================================== */
+@property --arc-x{syntax:'<percentage>';inherits:false;initial-value:96%}
+@property --arc-y{syntax:'<percentage>';inherits:false;initial-value:128%}
+.hero3d{background:linear-gradient(125deg,#e34800 0%,#ff6200 40%,#ff7f1f 75%,#ff9a3c 100%);animation:none}
+.hero3d:before{content:'';position:absolute;inset:0;z-index:-2;pointer-events:none;
+  background:
+    radial-gradient(70% 90% at 0% 0%,rgba(255,236,210,.18),transparent 60%),
+    radial-gradient(60% 70% at 100% 100%,rgba(120,30,0,.22),transparent 70%),
+    repeating-radial-gradient(circle at var(--arc-x) var(--arc-y),
+      #ffa04a 0px,#ff8424 50px,#ff6a08 120px,#e85400 158px,#b83c00 170px,#9a3000 174px,#ff9a45 175px);
+  -webkit-mask-image:linear-gradient(100deg,rgba(0,0,0,.28) 0%,rgba(0,0,0,.55) 35%,#000 62%);
+          mask-image:linear-gradient(100deg,rgba(0,0,0,.28) 0%,rgba(0,0,0,.55) 35%,#000 62%);
+  animation:heroArcs 16s ease-in-out infinite alternate}
+@keyframes heroArcs{to{--arc-x:90%;--arc-y:122%}}
+@media (max-width:760px){
+  .hero3d:before{--arc-x:110%;
+    -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.3) 0%,#000 55%);mask-image:linear-gradient(180deg,rgba(0,0,0,.3) 0%,#000 55%)}
+}
+@media (prefers-reduced-motion:reduce){.hero3d:before{animation:none}}
+/* ảnh người mới (đã tách nền): chân mờ dần ít hơn để thấy dép */
+.people-cut{-webkit-mask-image:linear-gradient(180deg,#000 88%,transparent 100%);mask-image:linear-gradient(180deg,#000 88%,transparent 100%)}
+
+/* 7) Nền đầu trang: ảnh cầu/đồng xu cam mờ (xoay ngang). Phủ cam đậm bên trái để chữ trắng dễ đọc. */
+.hero3d{background:#ffb265}
+.hero3d:before{
+  background:
+    linear-gradient(100deg,rgba(236,82,0,.9) 0%,rgba(255,110,10,.72) 30%,rgba(255,130,30,.3) 46%,rgba(255,140,40,0) 60%),
+    url('../images/hero/hero-bg-orbs.webp') center/cover no-repeat;
+  -webkit-mask-image:none;mask-image:none;
+  animation:heroOrbs 18s ease-in-out infinite alternate}
+@keyframes heroOrbs{from{background-position:0 0,50% 45%}to{background-position:0 0,50% 58%}}
+@media (max-width:760px){
+  .hero3d:before{background:
+    linear-gradient(180deg,rgba(236,82,0,.9) 0%,rgba(255,110,10,.7) 45%,rgba(255,140,40,.15) 75%),
+    url('../images/hero/hero-bg-orbs.webp') center/cover no-repeat}
+}
+
+/* 8) Glow quanh nhân vật: viền sáng ấm bám theo dáng người (drop-shadow tĩnh)
+   + quầng sáng lime/kem phía sau "thở" chậm (chỉ đổi opacity/scale nên nhẹ máy) */
+.people-cut{filter:
+  drop-shadow(0 0 2px rgba(255,248,225,.95))
+  drop-shadow(0 0 14px rgba(255,226,150,.65))
+  drop-shadow(0 0 34px rgba(217,255,79,.38))
+  drop-shadow(0 24px 24px rgba(90,28,0,.28))}
+.l-people:before{content:'';position:absolute;left:8%;right:8%;top:6%;bottom:12%;z-index:-1;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,250,220,.75),rgba(236,255,140,.45) 45%,rgba(255,190,90,.18) 70%,transparent);
+  filter:blur(18px);animation:peopleGlow 4.5s ease-in-out infinite}
+@keyframes peopleGlow{0%,100%{opacity:.55;transform:scale(.92)}50%{opacity:1;transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.l-people:before{animation:none;opacity:.75}}
+
+/* ---------- Nút thêm giỏ dạng icon (thay chữ "+ Giỏ") ---------- */
+.fp-btn-ghost:has(.cart-ico),.wish-cart:has(.cart-ico){flex:0 0 auto;width:48px;min-width:48px;padding:0;display:inline-grid;place-items:center}
+.cart-ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.fp-btn-ghost:hover .cart-ico,.wish-cart:hover .cart-ico{transform:translateY(-2px) rotate(-8deg) scale(1.1)}
+.image-search-loading{margin:10px 0;color:var(--green-dark,#08472f);font-weight:600}

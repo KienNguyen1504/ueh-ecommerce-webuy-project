@@ -208,3 +208,7 @@ body.wbr-has-fab .assistant-panel { left:0; right:auto; }
 @media(max-width:599px) {
   .group-chat form { padding-bottom:max(12px,env(safe-area-inset-bottom)); }
 }
+/* Khi thanh So sánh mở: đẩy nút Trợ lý lên trên thanh, không đè nút "So sánh" */
+#weby-assistant{transition:bottom .25s ease}
+body.has-compare-tray #weby-assistant{bottom:112px}
+@media(max-width:600px){body.has-compare-tray #weby-assistant{bottom:146px}}

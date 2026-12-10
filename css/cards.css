@@ -63,3 +63,7 @@
 .product-photo,.fp-media,.near-photo,.related-image,.hub-group-image{overflow:hidden;position:relative}
 .related-image img,.hub-group-image img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
 .hub-group-image .hub-state{z-index:1}
+
+/* Trang chi tiết: khung ảnh chính nền trắng giống thẻ sản phẩm */
+.detail-main-image{background:#fff;border:1px solid var(--card-border);box-shadow:var(--card-shadow)}
+.detail-main-image img{mix-blend-mode:normal}

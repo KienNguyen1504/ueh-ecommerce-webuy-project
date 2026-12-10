@@ -22,6 +22,7 @@
   <link href="css/advanced-features.css" rel="stylesheet"/>
    <link href="css/qc-v2.css" rel="stylesheet">
   <link rel="stylesheet" href="css/cards.css">
+  <link rel="stylesheet" href="css/motion.css">
 </head>
  <body>
   <a class="skip-link" href="#main">
@@ -164,26 +165,28 @@
        <input id="catalog-q" name="q" placeholder="Tìm balo, áo thun, sổ tay..." type="search"/>
        <button class="btn btn-primary fx-press" type="submit">Tìm kiếm</button>
       </form>
+      <div class="catalog-filterrow">
       <form id="catalog-price-range" class="catalog-price-range">
-       <strong>Khoảng giá mua chung (VNĐ)</strong>
+       <strong>Giá nhóm</strong>
        <label class="sr-only" for="catalog-group-min">Giá mua chung tối thiểu</label>
        <input id="catalog-group-min" type="number" min="0" step="1000" placeholder="₫ TỪ" inputmode="numeric">
        <span aria-hidden="true">—</span>
        <label class="sr-only" for="catalog-group-max">Giá mua chung tối đa</label>
        <input id="catalog-group-max" type="number" min="0" step="1000" placeholder="₫ ĐẾN" inputmode="numeric">
        <button type="submit" class="btn btn-primary fx-press">Áp dụng</button>
-       <button type="button" id="catalog-range-clear">Xóa khoảng giá</button>
+       <button type="button" id="catalog-range-clear" title="Xóa khoảng giá" aria-label="Xóa khoảng giá">Xóa</button>
       </form>
       <div class="catalog-advanced" role="group" aria-label="Lọc theo điều kiện mua chung">
-       <label>Mức tiết kiệm<select id="catalog-savings"><option value="">Bất kỳ</option><option value="10">Từ 10%</option><option value="15">Từ 15%</option><option value="20">Từ 20%</option><option value="25">Từ 25%</option></select></label>
-       <label>Quy mô nhóm<select id="catalog-members"><option value="">Bất kỳ</option><option value="2">Tối đa 2 người</option><option value="3">Tối đa 3 người</option><option value="4">Tối đa 4 người</option><option value="5">Tối đa 5 người</option></select></label>
-       <label>Trạng thái nhóm<select id="catalog-group-status"><option value="">Tất cả</option><option value="open">Có nhóm đang mở</option><option value="needs_one">Nhóm chỉ thiếu 1 người</option><option value="none">Chưa có nhóm (tạo mới)</option></select></label>
-       <label class="hub-check"><input type="checkbox" id="catalog-region-mine"> Chỉ nhóm tại khu vực của tôi</label>
+       <label><span class="sr-only">Mức tiết kiệm</span><select id="catalog-savings"><option value="">Mức tiết kiệm</option><option value="10">Từ 10%</option><option value="15">Từ 15%</option><option value="20">Từ 20%</option><option value="25">Từ 25%</option></select></label>
+       <label><span class="sr-only">Quy mô nhóm</span><select id="catalog-members"><option value="">Quy mô nhóm</option><option value="2">Tối đa 2 người</option><option value="3">Tối đa 3 người</option><option value="4">Tối đa 4 người</option><option value="5">Tối đa 5 người</option></select></label>
+       <label><span class="sr-only">Trạng thái nhóm</span><select id="catalog-group-status"><option value="">Trạng thái nhóm</option><option value="open">Có nhóm đang mở</option><option value="needs_one">Nhóm chỉ thiếu 1 người</option><option value="none">Chưa có nhóm (tạo mới)</option></select></label>
+       <label class="hub-check"><input type="checkbox" id="catalog-region-mine"> Gần tôi</label>
+      </div>
       </div>
       <div class="catalog-sortbox">
-       <label for="catalog-sort">Sắp xếp</label>
+       <label for="catalog-sort" class="sr-only">Sắp xếp</label>
        <select id="catalog-sort" class="catalog-sort">
-        <option value="default">Mặc định</option>
+        <option value="default">Sắp xếp: mặc định</option>
         <option value="price-asc">Giá mua lẻ: thấp đến cao</option>
         <option value="price-desc">Giá mua lẻ: cao đến thấp</option>
         <option value="group-asc">Giá mua chung: thấp đến cao</option>
@@ -233,9 +236,6 @@
      <p>
       Kết nối người c&oacute; c&ugrave;ng nhu cầu mua sắm. Kh&aacute;m ph&aacute; gi&aacute; theo nh&oacute;m, xem &dstrok;iều kiện r&otilde; r&agrave;ng v&agrave; chọn c&aacute;ch mua ph&ugrave; hợp với bạn.
      </p>
-     <span class="footer-note">
-      &Dstrok;ồ &aacute;n website &bull; Giao diện minh họa 2026
-     </span>
     </div>
     <div class="footer-links">
      <h3>
@@ -283,9 +283,6 @@
     <span>
      &copy; 2026 WeBuy. Giao diện phục vụ &dstrok;ồ &aacute;n học tập.
     </span>
-    <span>
-     HTML &middot; CSS &middot; JavaScript &middot; Demo tương t&aacute;c
-    </span>
    </div>
   </footer>
   <div aria-live="polite" class="app-toast" id="app-toast" role="status">
@@ -306,10 +303,12 @@
   <script defer="" src="js/rewards-art.js"></script>
   <script defer="" src="js/rewards.js"></script>
  
+  <script src="js/image-features.js"></script>
   <script defer src="js/image-search.js"></script>
   <script defer src="js/image-fallback.js"></script>
   <script defer src="js/weby-assistant.js"></script>
   <script defer src="js/notifications.js"></script>
   <script defer src="js/feature-shell.js"></script>
+  <script defer src="js/motion.js"></script>
 </body>
 </html>

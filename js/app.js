@@ -363,7 +363,7 @@
     groups.push({id,productId:String(pId),need:p.minMembers,members:[uid],createdBy:uid,demoCount:0,endsAt:Date.now()+hours*3600000,createdAt:Date.now(),isDemo:false,regionCode});
     saveGroups();cart.push({productId:pId,kind:'group',groupId:id,quantity:1,addedAt:Date.now()});saveCart();
     renderDetail();renderProfile();
-    showDialog(`<span class="dialog-icon">✦</span><h2>Đã tạo nhóm mua!</h2><p>Nhóm <strong>${safe(p.name)}</strong> đang có <b>1/${p.minMembers}</b> thành viên. Bản demo cho phép bạn mô phỏng có thêm thành viên tại trang chi tiết sản phẩm. Liên kết chỉ dùng minh họa, chưa thể mời người dùng khác thật sự.</p><div class="share-field"><input value="${safe(new URL(detailLink(p)+'&group='+encodeURIComponent(id),location.href).href)}" id="new-group-link" readonly><button type="button" data-copy-group="${safe(id)}">Sao chép</button></div><p class="muted">Dữ liệu nhóm hiện chỉ lưu trên trình duyệt này, liên kết chưa đồng bộ được giữa các thiết bị.</p>${groupActions(id)}<a class="btn btn-primary" href="profile.html">Theo dõi nhóm của tôi</a>`);
+    showDialog(`<span class="dialog-icon">✦</span><h2>Đã tạo nhóm mua!</h2><p>Nhóm <strong>${safe(p.name)}</strong> đang có <b>1/${p.minMembers}</b> thành viên. Liên kết chỉ dùng minh họa, chưa thể mời người dùng khác thật sự.</p><div class="share-field"><input value="${safe(new URL(detailLink(p)+'&group='+encodeURIComponent(id),location.href).href)}" id="new-group-link" readonly><button type="button" data-copy-group="${safe(id)}">Sao chép</button></div><p class="muted">Dữ liệu nhóm hiện chỉ lưu trên trình duyệt này, liên kết chưa đồng bộ được giữa các thiết bị.</p>${groupActions(id)}<a class="btn btn-primary" href="profile.html">Theo dõi nhóm của tôi</a>`);
   };
   let dialogOpener;
   const showDialog=content=>{
@@ -583,9 +583,9 @@ const normalizeSearchText = (text) =>
       const heading=desc.querySelector('.description-grid h2'),paragraph=desc.querySelector('.description-grid > div:first-child > p:last-of-type');
       if(heading)heading.textContent='Mô tả sản phẩm';
       if(paragraph)paragraph.textContent=p.description;
-      const spec=desc.querySelector('.spec-table tbody');if(spec)spec.innerHTML=`<tr><th>Tên sản phẩm</th><td>${safe(p.name)}</td></tr><tr><th>Danh mục</th><td>${safe(p.category)}</td></tr><tr><th>Giá mua lẻ</th><td>${money(p.retail)}</td></tr><tr><th>Giá mua chung</th><td>${money(p.group)} (từ ${p.minMembers} người)</td></tr><tr><th>Tình trạng</th><td>${liveCommerce ? 'Đang bán · Đặt đơn thử nghiệm' : 'Dữ liệu minh họa, chưa có giao dịch thật'}</td></tr>`;
+      const spec=desc.querySelector('.spec-table tbody');if(spec)spec.innerHTML=`<tr><th>Tên sản phẩm</th><td>${safe(p.name)}</td></tr><tr><th>Danh mục</th><td>${safe(p.category)}</td></tr><tr><th>Giá mua lẻ</th><td>${money(p.retail)}</td></tr><tr><th>Giá mua chung</th><td>${money(p.group)} (từ ${p.minMembers} người)</td></tr><tr><th>Tình trạng</th><td>${liveCommerce ? 'Đang bán · Đặt đơn thử nghiệm' : 'Đang bán'}</td></tr>`;
     }
-    const table=document.getElementById('dynamic-tiers');if(table){table.innerHTML=`<h2>So sánh giá theo hình thức mua</h2><table class="tier-table"><thead><tr><th>Hình thức</th><th>Điều kiện</th><th>Giá / sản phẩm</th></tr></thead><tbody><tr><td>Mua lẻ</td><td>1 người</td><td>${money(p.retail)}</td></tr><tr class="is-tier"><td>Mua chung</td><td>Từ ${p.minMembers} người</td><td>${money(p.group)}</td></tr></tbody></table><p class="table-note">Giá mua chung chỉ áp dụng khi nhóm đủ số thành viên trong thời hạn. Đây là dữ liệu demo.</p>`;}
+    const table=document.getElementById('dynamic-tiers');if(table){table.innerHTML=`<h2>So sánh giá theo hình thức mua</h2><table class="tier-table"><thead><tr><th>Hình thức</th><th>Điều kiện</th><th>Giá / sản phẩm</th></tr></thead><tbody><tr><td>Mua lẻ</td><td>1 người</td><td>${money(p.retail)}</td></tr><tr class="is-tier"><td>Mua chung</td><td>Từ ${p.minMembers} người</td><td>${money(p.group)}</td></tr></tbody></table><p class="table-note">Giá mua chung chỉ áp dụng khi nhóm đủ số thành viên trong thời hạn.</p>`;}
     if (liveCommerce) return;
     const currentGroups=groups.filter(g=>g.productId===p.id).sort((a,b)=>(groupState(a)==='open'?0:1)-(groupState(b)==='open'?0:1));
     const open=currentGroups.filter(g=>groupState(g)==='open');
@@ -602,7 +602,7 @@ const normalizeSearchText = (text) =>
         const gRegionCode = g.regionCode || DEMO_GROUP_REGION[p.id] || 'hcm';
         const gRegionObj = LOCATIONS.find(l => l.code === gRegionCode);
         const isNear = currentLocation.code !== 'all' && gRegionCode === currentLocation.code;
-        return `<article class="available-group" id="group-${safe(g.id)}"><div class="group-row"><div><strong>${g.isDemo?'Nhóm cộng đồng':'Nhóm '+safe(g.id.slice(-6).toUpperCase())}</strong>${isNear?'<span class="badge-near-you">📍 Gần bạn</span>':''}<span class="group-state state-${state}">${state==='open'?'Đang mở':state==='success'?'Đủ thành viên':'Đã hết hạn'}</span></div><b>${n}/${g.need}</b></div><div class="mini-track"><span style="width:${Math.min(100,n/g.need*100)}%"></span></div><div class="group-row group-foot"><small>${gRegionObj?safe(gRegionObj.name)+' · ':''}${safe(timeLeft(g))} · ${joined?'Bạn đã tham gia':'Giá nhóm '+money(p.group)}</small>${joined?'<a href="profile.html" class="group-action-link">Đã tham gia ✓</a>':state==='open'?`<button type="button" data-join-group="${safe(g.id)}" class="group-action-link">Tham gia nhóm →</button>`:'<span class="muted">Đã đóng</span>'}${groupActions(g.id, joined)}</div>${!lan && !g.isDemo && joined && state==='open'?`<button type="button" class="simulate-member" data-simulate-member="${safe(g.id)}">+ Mô phỏng 1 thành viên mới (demo)</button>`:''}</article>`;
+        return `<article class="available-group" id="group-${safe(g.id)}"><div class="group-row"><div><strong>${g.isDemo?'Nhóm cộng đồng':'Nhóm '+safe(g.id.slice(-6).toUpperCase())}</strong>${isNear?'<span class="badge-near-you">📍 Gần bạn</span>':''}<span class="group-state state-${state}">${state==='open'?'Đang mở':state==='success'?'Đủ thành viên':'Đã hết hạn'}</span></div><b>${n}/${g.need}</b></div><div class="mini-track"><span style="width:${Math.min(100,n/g.need*100)}%"></span></div><div class="group-row group-foot"><small>${gRegionObj?safe(gRegionObj.name)+' · ':''}${safe(timeLeft(g))} · ${joined?'Bạn đã tham gia':'Giá nhóm '+money(p.group)}</small>${joined?'<a href="profile.html" class="group-action-link">Đã tham gia ✓</a>':state==='open'?`<button type="button" data-join-group="${safe(g.id)}" class="group-action-link">Tham gia nhóm →</button>`:'<span class="muted">Đã đóng</span>'}${groupActions(g.id, joined)}</div>${!lan && !g.isDemo && joined && state==='open'?`<button type="button" class="simulate-member" data-simulate-member="${safe(g.id)}">+ Thêm 1 thành viên</button>`:''}</article>`;
       }).join('')||'<p class="muted">Chưa có nhóm nào. Hãy tạo nhóm mới để bắt đầu.</p>';
     }
     const hours = document.getElementById('group-hours');
@@ -685,7 +685,7 @@ const normalizeSearchText = (text) =>
       ${pr.voucherError?`<p class="form-error" role="alert">${safe(pr.voucherError)}</p>`:''}${pr.voucher?`<p class="voucher-ok">✓ ${safe(pr.voucher.code)}: ${safe(pr.voucher.description)}</p>`:''}</div>
       ${vd?`<div class="checkout-line"><span>Giảm giá voucher</span><strong>−${money(vd)}</strong></div>`:''}
       <div class="checkout-total"><span>Tổng trước Xu</span><strong>${money(total-vd+pr.ship.fee)}</strong></div>
-      <p class="muted">Thứ tự tính: tiền hàng → voucher → Xu (tối đa 10% tiền hàng) → cộng phí ship. Thanh toán thật chưa phát sinh trong bản demo.</p>`;})();
+      <p class="muted">Thứ tự tính: tiền hàng → voucher → Xu (tối đa 10% tiền hàng) → cộng phí ship.</p>`;})();
     if (summaryOnly) { window.WeBuyRewards?.updateCheckout(); return; }
     const p=currentProfile();for(const key of ['name','phone','address','email']){const inp=document.querySelector(`[name="${key}"]`);if(inp&&p[key])inp.value=p[key];}
 
@@ -724,14 +724,14 @@ const normalizeSearchText = (text) =>
     if (orderbox) orderbox.innerHTML = orders.length ? orders.slice().reverse().map(o => {
       const cancelled = o.status === 'cancelled';
       const orderGroups = [...new Set(o.items.map(it => it.groupId).filter(Boolean))];
-      return `<article class="order-item"><div class="group-row"><b>Đơn #${safe(o.id)}</b><span class="group-state">${cancelled ? 'Đã hủy' : 'Đơn demo · Chưa xử lý'}</span></div>
+      return `<article class="order-item"><div class="group-row"><b>Đơn #${safe(o.id)}</b><span class="group-state">${cancelled ? 'Đã hủy' : 'Đang xử lý'}</span></div>
         <small>${safe(o.date)} · ${o.items.length} dòng sản phẩm</small><strong>${money(o.total)}</strong>
         ${o.xuUsed ? `<small>${cancelled ? 'Đã hoàn' : 'Đã dùng'} ${Number(o.xuUsed)} xu · ${money(o.discount)}</small>` : ''}
         ${o.voucherCode ? `<small>Voucher ${safe(o.voucherCode)} · −${money(o.voucherDiscount)}${cancelled ? ' (đã trả lượt)' : ''}</small>` : ''}
         ${o.shippingFee !== undefined ? `<small>Phí ship ${o.shippingFee ? money(o.shippingFee) : 'miễn phí'}${cancelled ? '' : ` · ${({WAITING_PICKUP:'Chờ lấy hàng',SHIPPING:'Đang giao',DELIVERED:'Đã giao'})[o.fulfillmentStatus] || 'Chờ xử lý'}`}</small>` : ''}
         ${orderGroups.filter(id => groups.some(g => g.id === id && g.members.includes(uid))).map(id => groupActions(id)).join('')}
-        ${cancelled ? '' : `<button class="plain-danger" type="button" data-cancel-order="${safe(o.id)}">Hủy đơn demo</button>`}</article>`;
-    }).join('') : '<p class="muted">Chưa có đơn hàng demo nào được xác nhận.</p>';
+        ${cancelled ? '' : `<button class="plain-danger" type="button" data-cancel-order="${safe(o.id)}">Hủy đơn</button>`}</article>`;
+    }).join('') : '<p class="muted">Chưa có đơn hàng nào được xác nhận.</p>';
 
   };
   document.addEventListener('click',async e=>{
@@ -787,7 +787,7 @@ const normalizeSearchText = (text) =>
       return;
     }
 
-    if(target.matches('[data-add-cart]'))addCart(target.dataset.addCart);
+    if(target.matches('[data-add-cart]'))addCart(target.dataset.addCart,'retail',null,target.dataset.qty||1);
     if(target.matches('[data-add-detail-cart]')){
       const quantity=Number(document.getElementById('detail-qty')?.value);
       if(!Number.isInteger(quantity)||quantity<1||quantity>99){flash('Vui lòng nhập số lượng nguyên từ 1 đến 99.','error');return;}
@@ -796,7 +796,7 @@ const normalizeSearchText = (text) =>
     if(target.matches('[data-buy-retail]')){addCart(target.dataset.buyRetail,'retail',null,document.getElementById('detail-qty')?.value||1);location.href='cart.html';}
     if(target.matches('[data-join-group]')){if(target.dataset.joinGroup)joinGroup(target.dataset.joinGroup);}
     if (target.matches('[data-cancel-order]')) {
-      showDialog(`<h2>Hủy đơn demo?</h2><p>Xu đã dùng cho đơn sẽ được hoàn vào ví của bạn.</p>
+      showDialog(`<h2>Hủy đơn hàng?</h2><p>Xu đã dùng cho đơn sẽ được hoàn vào ví của bạn.</p>
         <button type="button" class="btn btn-primary" data-confirm-cancel="${safe(target.dataset.cancelOrder)}">Xác nhận hủy</button>
         <button type="button" class="btn btn-outline" data-close-dialog>Giữ đơn</button>`);
     }
@@ -816,7 +816,7 @@ const normalizeSearchText = (text) =>
       const g=groups.find(v=>v.id===target.dataset.simulateMember);
       if(lan||!g||g.isDemo||!g.members.includes(uid)||groupState(g)!=='open')return;
       g.demoCount=(g.demoCount||0)+1;saveGroups();renderDetail();renderProfile();refreshProductProgress();renderCart();
-      flash(groupState(g)==='success'?'Nhóm demo đã đủ thành viên. Bạn có thể xác nhận mục mua chung trong giỏ.':'Đã mô phỏng thêm 1 thành viên.');
+      flash(groupState(g)==='success'?'Nhóm đã đủ thành viên. Bạn có thể xác nhận mục mua chung trong giỏ.':'Đã thêm 1 thành viên.');
     }
 
     if(target.matches('[data-cart-remove]')){
@@ -924,7 +924,7 @@ const normalizeSearchText = (text) =>
       put('profile', profile);
       updateAvatar();
       renderProfile();
-      flash('Đã lưu hồ sơ demo trên trình duyệt.');
+      flash('Đã lưu hồ sơ.');
     }
 
     if (e.target.id === 'checkout-form') {
@@ -977,7 +977,7 @@ const normalizeSearchText = (text) =>
           phone: values.phone.trim(),
           address: values.address.trim()
         });
-        showDialog(`<span class="dialog-icon">✓</span><h2>Đã lưu đơn hàng demo</h2><p>Mã đơn <strong>${safe(id)}</strong> với tổng sau giảm <strong>${money(total)}</strong> ${xuUsed ? `(đã dùng ${xuUsed} xu, giảm ${money(discount)})` : ''} đã được lưu trên trình duyệt. Đây là bước mô phỏng xác nhận đặt hàng, <strong>chưa phát sinh giao dịch, thu tiền hoặc giao hàng thực tế</strong>.</p><a href="profile.html" class="btn btn-primary">Xem lịch sử đơn demo</a>`);
+        showDialog(`<span class="dialog-icon">✓</span><h2>Đặt hàng thành công</h2><p>Mã đơn <strong>${safe(id)}</strong> với tổng sau giảm <strong>${money(total)}</strong> ${xuUsed ? `(đã dùng ${xuUsed} xu, giảm ${money(discount)})` : ''} đã được lưu trên trình duyệt.</p><a href="profile.html" class="btn btn-primary">Xem lịch sử đơn</a>`);
         renderCheckout();
         refreshHeader();
       });

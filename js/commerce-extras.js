@@ -170,7 +170,7 @@
     box.innerHTML = `<h2 id="reviews-title">Đánh giá từ người mua</h2>
       <div class="reviews-summary"><strong class="reviews-avg">${data.count ? Number(data.average).toFixed(1) : '–'}</strong>
         <span class="reviews-stars" aria-label="${data.average} trên 5 sao">${data.count ? stars(data.average) : '☆☆☆☆☆'}</span>
-        <span>${data.count} đánh giá${api ? '' : ' · <em class="demo-tag">DEMO trên trình duyệt này</em>'}</span></div>
+        <span>${data.count} đánh giá${api ? '' : ''}</span></div>
       ${form}
       <ul class="reviews-list">${data.items.length ? data.items.map(r => `<li><div><strong>${esc(r.author)}</strong> <span class="reviews-stars">${stars(r.rating)}</span>
         <small>${new Date(r.createdAt).toLocaleDateString('vi-VN')}${r.mine ? ' · của bạn' : ''} · Đã mua hàng</small></div>${r.content ? `<p>${esc(r.content)}</p>` : ''}</li>`).join('')
@@ -198,7 +198,7 @@
     if (!box) {
       box = document.createElement('section');
       box.id = 'profile-history';
-      box.className = 'panel extras-section';
+      box.className = 'panel profile-panel extras-section';
       anchor.insertAdjacentElement('afterend', box);
     }
     const r = recent(), b = purchased();

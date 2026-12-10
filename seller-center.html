@@ -54,7 +54,7 @@
             <div class="sc-field sc-full"><label for="sc-reg-description">Mô tả cửa hàng</label><textarea id="sc-reg-description" name="description" maxlength="600" rows="3" placeholder="Giới thiệu ngắn về cửa hàng..."></textarea></div>
             <div class="sc-field sc-full"><label for="sc-reg-logo">Logo / ảnh đại diện (không bắt buộc)</label><input id="sc-reg-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp"><small class="sc-help">Ảnh JPG, PNG hoặc WebP; dung lượng gốc tối đa 5 MB.</small><small class="sc-error" data-error-for="logo"></small></div>
           </div>
-          <label class="sc-check"><input id="sc-reg-terms" name="terms" type="checkbox" required><span>Tôi đồng ý với <a href="policy.html#seller">điều khoản sử dụng demo</a> và hiểu dữ liệu chỉ được lưu trên trình duyệt này. *</span></label>
+          <label class="sc-check"><input id="sc-reg-terms" name="terms" type="checkbox" required><span>Tôi đồng ý với <a href="policy.html#seller">điều khoản sử dụng</a> và hiểu dữ liệu chỉ được lưu trên trình duyệt này. *</span></label>
           <small class="sc-error" data-error-for="terms"></small>
           <div class="sc-form-actions"><button type="submit" class="sc-btn sc-btn-primary">Hoàn tất đăng ký →</button></div>
         </form>
@@ -74,7 +74,7 @@
         <button type="button" class="sc-side-item" data-sc-view="groups">♧ <span>Quản lý nhóm mua</span></button>
         <button type="button" class="sc-side-item" data-sc-view="store">♙ <span>Thông tin cửa hàng</span></button>
       </nav>
-      <div class="sc-sidebar-bottom"><span class="sc-demo-pill">● FRONTEND DEMO</span><p>Giao diện bán hàng riêng, sử dụng chung dữ liệu sản phẩm với website WeBuy.</p><a href="index.html">← Chuyển sang Kênh người mua</a></div>
+      <div class="sc-sidebar-bottom"><span class="sc-demo-pill">● KÊNH NGƯỜI BÁN</span><p>Giao diện bán hàng riêng, sử dụng chung dữ liệu sản phẩm với website WeBuy.</p><a href="index.html">← Chuyển sang Kênh người mua</a></div>
     </aside>
 
     <div class="sc-app-content">
@@ -132,7 +132,7 @@
 
         <section id="sc-view-groups" class="sc-view" hidden aria-labelledby="sc-groups-title">
           <div class="sc-heading"><div><span class="sc-eyebrow">THEO DÕI TIẾN ĐỘ</span><h1 id="sc-groups-title">Quản lý nhóm mua</h1><p>Chỉ hiển thị các nhóm liên quan đến sản phẩm của cửa hàng này.</p></div><button type="button" class="sc-btn sc-btn-secondary" id="sc-refresh-groups">↻ Làm mới dữ liệu</button></div>
-          <div class="sc-info-banner">Nhóm mua xuất hiện khi người mua tạo hoặc tham gia nhóm ở trang chi tiết sản phẩm. Đây là mô phỏng trên cùng trình duyệt, chưa có đồng bộ tài khoản thật.</div>
+          <div class="sc-info-banner">Nhóm mua xuất hiện khi người mua tạo hoặc tham gia nhóm ở trang chi tiết sản phẩm.</div>
           <div class="sc-products-tools"><select id="sc-group-filter" aria-label="Lọc nhóm mua"><option value="all">Tất cả nhóm mua</option><option value="open">Đang mở</option><option value="success">Đã đủ thành viên</option><option value="expired">Hết hạn</option></select></div>
           <div id="sc-groups-list" class="sc-group-list sc-group-grid"></div>
         </section>

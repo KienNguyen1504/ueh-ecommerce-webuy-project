@@ -89,7 +89,7 @@
       return `
         <article class="product-card fx-tilt" data-product-id="${id}">
           <div class="product-photo fx-skeleton">
-            <img src="${image}" alt="Ảnh minh họa ${name}" width="400" height="400" loading="lazy" decoding="async" />
+            <a class="product-photo-link" href="${detailURL}" tabindex="-1" aria-hidden="true"><img src="${image}" alt="Ảnh minh họa ${name}" width="400" height="400" loading="lazy" decoding="async" /></a>
             <span class="tag tag-top">${badge}</span>
           </div>
           <div class="card-tools">

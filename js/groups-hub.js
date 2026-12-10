@@ -89,7 +89,7 @@
       <div class="hub-cta"><a class="hub-card-action hub-card-action-primary" href="${href}">${g.state === 'open' ? 'Xem & tham gia' : 'Xem nhóm'}</a>
       ${g.state === 'open' ? `<button type="button" class="hub-card-action hub-card-action-share" data-share-group="${esc(g.id)}" aria-label="Chia sẻ nhóm ${esc(p.name)}">Chia sẻ cho bạn bè</button>` : ''}
       ${g.mine && !api ? `<button class="hub-card-action" type="button" data-chat-group="${esc(g.id)}">Chat nhóm</button>` : ''}</div>
-      <small class="hub-demo-note">${api ? 'Dữ liệu nhóm từ máy chủ WeBuy' : g.isDemo ? 'Nhóm mẫu DEMO' : window.WeBuyLan ? 'Nhóm qua Wi-Fi' : 'Nhóm tạo trong trình duyệt này'}</small></div></article>`;
+      <small class="hub-demo-note">${api ? 'Dữ liệu nhóm từ máy chủ WeBuy' : g.isDemo ? 'Nhóm cộng đồng' : window.WeBuyLan ? 'Nhóm qua Wi-Fi' : 'Nhóm tạo trong trình duyệt này'}</small></div></article>`;
   }
   function bindImages(root) {
     root.querySelectorAll('img').forEach(img => {

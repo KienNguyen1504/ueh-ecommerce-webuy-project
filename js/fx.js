@@ -9,9 +9,10 @@
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   const rootStyle = getComputedStyle(document.documentElement);
-  const maxTilt = () => {
+  const maxTilt = card => {
     if (reduce.matches) return 0;
-    const v = parseFloat(rootStyle.getPropertyValue('--tilt-max'));
+    // thẻ có thể tự đặt --tilt-max riêng (thẻ sản phẩm nghiêng mạnh hơn, kiểu "nhảy" 3D)
+    const v = parseFloat((card ? getComputedStyle(card) : rootStyle).getPropertyValue('--tilt-max'));
     return Number.isFinite(v) ? v : 7;
   };
 
@@ -33,7 +34,7 @@
     raf = 0;
     if (!active) return;
     if (nearControl(active, lastX, lastY)) return;
-    const m = maxTilt();
+    const m = maxTilt(active);
     if (!m) return;
     const r = (active.matches('.near-card') ? active.closest('.near-slot') || active : active).getBoundingClientRect();
     if (!r.width || !r.height) return;

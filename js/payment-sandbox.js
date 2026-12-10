@@ -12,7 +12,7 @@
   const STATUS = { PENDING: 'Chờ thanh toán', SUCCEEDED: 'Thanh toán thành công', FAILED: 'Thanh toán thất bại', CANCELLED: 'Đã hủy giao dịch' };
 
   if (!API || API.mode !== 'supabase') {
-    root.innerHTML = `<h2>Cần backend Supabase</h2><p>Bản demo trên trình duyệt không có cổng thanh toán. Đơn demo được lưu ở <a href="profile.html">Hồ sơ</a>.
+    root.innerHTML = `<h2>Cần backend Supabase</h2><p>Cổng thanh toán chưa được bật. Đơn hàng được lưu ở <a href="profile.html">Hồ sơ</a>.
       Khi bật Supabase (xem README), trang này tạo giao dịch sandbox có chữ ký server.</p>`;
     return;
   }

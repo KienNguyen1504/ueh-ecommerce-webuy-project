@@ -58,8 +58,8 @@
   function createDemoQuotes(request) {
     const target = Number(request.targetPrice);
     const samples = [
-      { seller: 'Nhà bán mô phỏng A', ratio: 0.97, leadTime: 2, note: 'Giá tham khảo; giao dự kiến 2 ngày.' },
-      { seller: 'Nhà bán mô phỏng B', ratio: 0.93, leadTime: 3, note: 'Mức giá thấp hơn mục tiêu; giao dự kiến 3 ngày.' }
+      { seller: 'Nhà bán A', ratio: 0.97, leadTime: 2, note: 'Giá tham khảo; giao dự kiến 2 ngày.' },
+      { seller: 'Nhà bán B', ratio: 0.93, leadTime: 3, note: 'Mức giá thấp hơn mục tiêu; giao dự kiến 3 ngày.' }
     ];
     return samples.map((sample, index) => ({
       id: `${request.id}-quote-${index + 1}`,
@@ -152,14 +152,14 @@
               else action = `<button type="button" data-bid-accept="${esc(request.id)}" data-quote-id="${esc(quote.id)}">Chọn phương án</button>`;
               return `<div class="bid-quote ${selected ? 'is-selected' : ''}">
                 <div class="bid-quote-info"><strong>${esc(quote.seller)} ${isBest ? '<span class="demo-pill">GIÁ THẤP NHẤT</span>' : ''}</strong>
-                  <small>${esc(quote.note || 'Không có ghi chú')} · Dự kiến ${Number(quote.leadTime) || 0} ngày · <span class="demo-inline-label">DEMO</span>${quote.source === 'seller-form' ? ' · Người bán nhập' : ' · Báo giá mẫu'}</small></div>
+                  <small>${esc(quote.note || 'Không có ghi chú')} · Dự kiến ${Number(quote.leadTime) || 0} ngày${quote.source === 'seller-form' ? ' · Người bán nhập' : ' · Báo giá mẫu'}</small></div>
                 <b>${money(quote.price)}</b>${action}
               </div>`;
             }).join('') : '<div class="feature-empty"><p>Chưa có báo giá cho yêu cầu này.</p></div>'}
           </div>
-          ${request.acceptedQuoteId ? '<p class="bid-selection-note">Bạn đã chọn một phương án mô phỏng. Yêu cầu này đã được khóa.</p>' : ''}
+          ${request.acceptedQuoteId ? '<p class="bid-selection-note">Bạn đã chọn một phương án. Yêu cầu này đã được khóa.</p>' : ''}
           ${status === 'expired' ? '<p class="bid-expiry-note">Đã đến hạn chót. Yêu cầu tự khóa và không thể chọn thêm báo giá.</p>' : ''}
-          <p class="bid-demo-disclaimer">Đây là luồng mô phỏng trên cùng trình duyệt; báo giá không phải chào giá hoặc cam kết từ người bán thật.</p>
+          
         </article>`;
     }).join('');
   }
@@ -318,7 +318,7 @@
     saveRequests();
     renderAll();
     setActiveTab('compare');
-    toast('Đã chọn báo giá mô phỏng. Yêu cầu đã khóa.');
+    toast('Đã chọn báo giá. Yêu cầu đã khóa.');
   });
 
   $('#bid-tab-buyer').addEventListener('click', () => setActiveTab('buyer'));

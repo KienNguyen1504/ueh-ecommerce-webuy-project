@@ -29,7 +29,7 @@
       const url = group && shareUrl(group);
       if (!url) { toast('Không tìm thấy nhóm hoặc sản phẩm tương ứng.'); return; }
       if (navigator.share) {
-        try { await navigator.share({ title: 'Nhóm mua trên WeBuy', text: lan ? 'Cùng tham gia nhóm mua của mình trên WeBuy nhé!' : 'Xem nhóm mua chung trên WeBuy (bản demo).', url }); return; }
+        try { await navigator.share({ title: 'Nhóm mua trên WeBuy', text: lan ? 'Cùng tham gia nhóm mua của mình trên WeBuy nhé!' : 'Xem nhóm mua chung trên WeBuy.', url }); return; }
         catch (err) { if (err?.name === 'AbortError') return; }
       }
       openDialog(group, url);
@@ -55,7 +55,7 @@
   chat.setAttribute('aria-labelledby', 'chat-title');
   chat.innerHTML = `<header><button type="button" data-chat-close aria-label="Quay lại">←</button><img alt=""><div><h2 id="chat-title"></h2><small data-chat-status></small></div></header>
     <div class="chat-thread" role="log" aria-live="polite"></div>
-    <small class="chat-local" role="status">${lan ? 'Chat nhóm qua Wi-Fi' : 'Chat demo · Lịch sử lưu trên trình duyệt này'}</small>
+    <small class="chat-local" role="status">${lan ? 'Chat nhóm qua Wi-Fi' : 'Chat nhóm'}</small>
     <form><label class="sr-only" for="chat-text">Tin nhắn nhóm</label><input id="chat-text" maxlength="1000" autocomplete="off" placeholder="Nhắn cho nhóm…" required><button type="submit">Gửi</button></form>`;
   document.body.append(chat);
   const thread = chat.querySelector('.chat-thread');

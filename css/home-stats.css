@@ -1,0 +1,14 @@
+/* WeBuy | Trang chủ: dải "WeBuy qua những con số" – nền gradient xanh, số lime đếm tăng dần */
+.num-band{position:relative;overflow:hidden;padding:clamp(48px,6vw,72px) 0;color:#fff;isolation:isolate;
+  background:radial-gradient(60% 90% at 85% 10%,rgba(217,255,79,.14),transparent 60%),linear-gradient(135deg,#12855a 0%,#0d6b47 45%,#08472f 100%)}
+.num-band h2{margin:0 0 26px;color:#fff;font-size:clamp(26px,3vw,38px);letter-spacing:-.02em}
+.num-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+.num-card{padding:28px 26px;border-radius:24px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+  opacity:0;transform:translateY(28px);transition:opacity .8s cubic-bezier(.22,1,.36,1),transform .8s cubic-bezier(.22,1,.36,1),background-color .3s}
+.num-band.is-in .num-card{opacity:1;transform:none}
+.num-band.is-in .num-card:nth-child(2){transition-delay:.1s}.num-band.is-in .num-card:nth-child(3){transition-delay:.2s}.num-band.is-in .num-card:nth-child(4){transition-delay:.3s}
+.num-card:hover{background:rgba(255,255,255,.11);transform:translateY(-4px)}
+.num-card b{display:block;font-size:clamp(48px,5.4vw,80px);font-weight:800;line-height:1;letter-spacing:-.05em;color:#d9ff4f;font-variant-numeric:tabular-nums}
+.num-card span{display:block;margin-top:14px;font-size:15px;color:rgba(255,255,255,.85)}
+@media(max-width:860px){.num-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.num-card{padding:20px 18px}}
+@media(prefers-reduced-motion:reduce){.num-card{opacity:1;transform:none;transition:none}}

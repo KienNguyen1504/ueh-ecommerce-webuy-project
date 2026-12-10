@@ -11,7 +11,7 @@
   bell.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5zM10 20a2 2 0 0 0 4 0"/></svg><span hidden></span>';
   actions.insertBefore(bell,actions.querySelector('.header-cart'));
   const panel = document.createElement('dialog'); panel.className = 'notice-panel'; panel.setAttribute('aria-labelledby','notice-title');
-  panel.innerHTML = `<header><div><small>WeBuy · Demo</small><h2 id="notice-title">Thông báo</h2></div><button type="button" aria-label="Đóng">×</button></header>
+  panel.innerHTML = `<header><div><small>WeBuy</small><h2 id="notice-title">Thông báo</h2></div><button type="button" aria-label="Đóng">×</button></header>
     <div class="notice-list"></div><footer><button type="button" data-notice-read>Đọc tất cả</button><button type="button" data-notice-clear>Xóa tất cả</button></footer>`;
   document.body.append(panel);
   let items = [];

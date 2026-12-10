@@ -1,7 +1,8 @@
-/* MVP visual search: local image preview + transparent category-based fallback. No image upload. */
+/* Tìm sản phẩm bằng hình ảnh: so ảnh người dùng chọn với đặc trưng ảnh sản phẩm (js/image-features.js)
+ * bằng histogram màu vùng vật thể + lưới sáng 8x8. Ảnh chỉ xử lý trong trình duyệt, không tải lên máy chủ. */
 (() => {
   'use strict';
-  const products=window.WEBUY_PRODUCTS||[], categories=window.WEBUY_CATEGORIES||[];
+  const products=window.WEBUY_PRODUCTS||[], FEAT=window.WEBUY_IMAGE_FEATURES||{};
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money=n=>new Intl.NumberFormat('vi-VN').format(Number(n)||0)+'đ';
   document.querySelectorAll('.header-search').forEach(form=>{
@@ -9,18 +10,54 @@
     const button=document.createElement('button');button.type='button';button.className='header-image-search';button.dataset.imageSearchOpen='';button.setAttribute('aria-label','Tìm kiếm bằng hình ảnh');button.title='Tìm bằng hình ảnh';button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3v12H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>';
     const submit=form.querySelector('button[type="submit"]');form.insertBefore(button,submit||null);
   });
-  const root=document.createElement('div');root.id='image-search-root';root.innerHTML=`<div class="image-search-backdrop" hidden><section class="image-search-dialog" role="dialog" aria-modal="true" aria-labelledby="image-search-title"><button type="button" class="image-search-close" aria-label="Đóng">×</button><span class="demo-pill">TÌM KIẾM HÌNH ẢNH MVP</span><h2 id="image-search-title">Tìm sản phẩm bằng hình ảnh</h2><p>Chọn ảnh JPG, PNG hoặc WebP. Ảnh chỉ được xem và xử lý trong trình duyệt, không tải lên máy chủ.</p><label class="image-dropzone" for="image-search-file"><span>＋</span><b>Chọn ảnh từ thiết bị</b><small>JPG · PNG · WebP, tối đa 8 MB</small><input id="image-search-file" type="file" accept="image/jpeg,image/png,image/webp"></label><div class="image-preview-wrap" hidden><img id="image-search-preview" alt="Ảnh bạn đã chọn"><span id="image-search-filename"></span></div><div class="image-search-fallback"><label for="image-search-category">Danh mục dự phòng để tìm sản phẩm tương tự</label><select id="image-search-category"><option value="">Chọn danh mục</option></select><small>Phiên bản MVP dùng chọn danh mục thủ công; chưa chạy mô hình embedding trên ảnh.</small></div><p id="image-search-error" class="image-search-error" hidden></p><button class="btn btn-primary image-search-submit" type="button" disabled>Tìm 3 gợi ý tương tự</button><div id="image-search-results" class="image-search-results" aria-live="polite"></div></section></div>`;document.body.append(root);
-  const backdrop=root.querySelector('.image-search-backdrop'),file=root.querySelector('#image-search-file'),preview=root.querySelector('.image-preview-wrap'),select=root.querySelector('#image-search-category'),submit=root.querySelector('.image-search-submit'),error=root.querySelector('#image-search-error');let objectUrl='';
-  categories.forEach(c=>{const op=document.createElement('option');op.value=c.name;op.textContent=c.name;select.append(op);});
-  function open(){backdrop.hidden=false;root.querySelector('#image-search-results').innerHTML='';error.hidden=true;}
+  const root=document.createElement('div');root.id='image-search-root';root.innerHTML=`<div class="image-search-backdrop" hidden><section class="image-search-dialog" role="dialog" aria-modal="true" aria-labelledby="image-search-title"><button type="button" class="image-search-close" aria-label="Đóng">×</button><h2 id="image-search-title">Tìm sản phẩm bằng hình ảnh</h2><p>Chọn ảnh JPG, PNG hoặc WebP. WeBuy sẽ tự tìm các sản phẩm giống nhất. Ảnh chỉ được xử lý trong trình duyệt, không tải lên máy chủ.</p><label class="image-dropzone" for="image-search-file"><span>＋</span><b>Chọn ảnh từ thiết bị</b><small>JPG · PNG · WebP, tối đa 8 MB</small><input id="image-search-file" type="file" accept="image/jpeg,image/png,image/webp"></label><div class="image-preview-wrap" hidden><img id="image-search-preview" alt="Ảnh bạn đã chọn"><span id="image-search-filename"></span></div><p id="image-search-error" class="image-search-error" hidden></p><button class="btn btn-primary image-search-submit" type="button" disabled>Tìm sản phẩm tương tự</button><div id="image-search-results" class="image-search-results" aria-live="polite"></div></section></div>`;document.body.append(root);
+  const backdrop=root.querySelector('.image-search-backdrop'),file=root.querySelector('#image-search-file'),preview=root.querySelector('.image-preview-wrap'),previewImg=root.querySelector('#image-search-preview'),submit=root.querySelector('.image-search-submit'),error=root.querySelector('#image-search-error'),box=root.querySelector('#image-search-results');let objectUrl='';
+
+  /* Đặc trưng giống hệt script tạo sẵn: ảnh 64x64, trọng số theo khoảng cách tới màu nền (trung vị viền). */
+  function features(img){
+    const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,64,64);
+    const d=x.getImageData(0,0,64,64).data,N=64*64,border=[[],[],[]];
+    for(let i=0;i<64;i++)for(const [px,py] of [[i,0],[i,63],[0,i],[63,i]]){const k=(py*64+px)*4;for(let ch=0;ch<3;ch++)border[ch].push(d[k+ch]);}
+    const bg=border.map(a=>{a.sort((m,n)=>m-n);return (a[a.length/2-1]+a[a.length/2])/2;});
+    const h=new Float64Array(64),gray=new Float64Array(N);let hs=0;
+    for(let i=0;i<N;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2];const w=Math.min(1,Math.hypot(r-bg[0],g-bg[1],b-bg[2])/60)+.05;const bin=(r>>6)*16+(g>>6)*4+(b>>6);h[bin]+=w;hs+=w;gray[i]=Math.min(255,(r+g+b)/3*w);}
+    for(let i=0;i<64;i++)h[i]/=hs;
+    const gr=[];for(let by=0;by<8;by++)for(let bx=0;bx<8;bx++){let s=0;for(let yy=0;yy<8;yy++)for(let xx=0;xx<8;xx++)s+=gray[(by*8+yy)*64+bx*8+xx];gr.push(s/64);}
+    const mean=gr.reduce((a,b)=>a+b,0)/64,sd=Math.sqrt(gr.reduce((a,b)=>a+(b-mean)**2,0)/64)+1e-6;
+    return {h:[...h],g:gr.map(v=>(v-mean)/sd)};
+  }
+  function score(a,b){
+    let inter=0;for(let i=0;i<64;i++)inter+=Math.min(a.h[i],b.h[i]);
+    let corr=0;for(let i=0;i<64;i++)corr+=a.g[i]*b.g[i];corr/=64;
+    return .75*inter+.25*(corr+1)/2;
+  }
+  const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src;});
+  async function featureOf(p){
+    if(FEAT[p.id])return FEAT[p.id];
+    try{return features(await loadImg(p.image));}catch{return null;} // ảnh sản phẩm người bán (nếu đọc được)
+  }
+
+  function open(){backdrop.hidden=false;box.innerHTML='';error.hidden=true;}
   document.addEventListener('click',e=>{if(e.target.closest('[data-image-search-open]'))open();});
-  function closeDialog(){backdrop.hidden=true;if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl='';root.querySelector('#image-search-preview').removeAttribute('src');preview.hidden=true;file.value='';select.value='';submit.disabled=true;}
+  function closeDialog(){backdrop.hidden=true;if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl='';previewImg.removeAttribute('src');preview.hidden=true;file.value='';submit.disabled=true;}
   root.querySelector('.image-search-close').addEventListener('click',closeDialog);
   file.addEventListener('change',()=>{error.hidden=true;
-    if(objectUrl) URL.revokeObjectURL(objectUrl);
-    objectUrl=''; preview.hidden=true; root.querySelector('#image-search-preview').removeAttribute('src');
-    root.querySelector('#image-search-results').replaceChildren();const f=file.files?.[0];if(!f){submit.disabled=true;preview.hidden=true;return;}if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>8*1024*1024){error.textContent='File không hợp lệ. Chỉ nhận JPG, PNG, WebP tối đa 8 MB.';error.hidden=false;file.value='';submit.disabled=true;preview.hidden=true;return;}if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(f);root.querySelector('#image-search-preview').src=objectUrl;root.querySelector('#image-search-filename').textContent=f.name;preview.hidden=false;submit.disabled=!select.value;});
-  select.addEventListener('change',()=>{submit.disabled=!(file.files?.length&&select.value);});
-  submit.addEventListener('click',()=>{const f=file.files?.[0];if(!f){error.textContent='Chọn một ảnh trước khi tìm kiếm.';error.hidden=false;return;}if(!select.value){error.textContent='Chọn danh mục dự phòng để tìm sản phẩm tương tự.';error.hidden=false;return;}const results=products.filter(p=>p.category===select.value).sort((a,b)=>Number(a.group)-Number(b.group)).slice(0,3);const box=root.querySelector('#image-search-results');box.innerHTML=`<div class="image-search-result-heading"><b>${results.length} gợi ý tương tự</b><span>Phương thức: chọn danh mục dự phòng</span></div>`+(results.length?results.map(p=>`<a class="image-match-card" href="product-detail.html?id=${encodeURIComponent(p.id)}"><img src="${esc(p.image)}" alt="${esc(p.name)}"><span><b>${esc(p.name)}</b><small>${esc(p.category)} · ${money(p.group)}</small><em>Gợi ý tương tự</em></span><strong>→</strong></a>`).join(''):'<p>Không có sản phẩm trong danh mục này. Hãy thử danh mục khác.</p>');box.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>img.removeAttribute('src')));});
+    if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl='';preview.hidden=true;previewImg.removeAttribute('src');box.replaceChildren();
+    const f=file.files?.[0];if(!f){submit.disabled=true;return;}
+    if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>8*1024*1024){error.textContent='File không hợp lệ. Chỉ nhận JPG, PNG, WebP tối đa 8 MB.';error.hidden=false;file.value='';submit.disabled=true;return;}
+    objectUrl=URL.createObjectURL(f);previewImg.src=objectUrl;root.querySelector('#image-search-filename').textContent=f.name;preview.hidden=false;submit.disabled=false;
+    previewImg.decode?.().then(()=>submit.click()).catch(()=>{}); // chọn ảnh xong tự tìm luôn
+  });
+  submit.addEventListener('click',async()=>{
+    if(!file.files?.[0]||!previewImg.src){error.textContent='Chọn một ảnh trước khi tìm kiếm.';error.hidden=false;return;}
+    submit.disabled=true;box.innerHTML='<p class="image-search-loading">Đang phân tích ảnh…</p>';
+    try{
+      await previewImg.decode?.();const q=features(previewImg);
+      const scored=(await Promise.all(products.map(async p=>{const f=await featureOf(p);return f?{p,s:score(q,f)}:null;}))).filter(Boolean).sort((a,b)=>b.s-a.s).slice(0,3);
+      box.innerHTML=`<div class="image-search-result-heading"><b>${scored.length} sản phẩm giống nhất</b><span>So khớp màu sắc và hình dáng</span></div>`+(scored.length?scored.map(({p,s})=>`<a class="image-match-card" href="product-detail.html?id=${encodeURIComponent(p.id)}"><img src="${esc(p.image)}" alt="${esc(p.name)}"><span><b>${esc(p.name)}</b><small>${esc(p.category)} · ${money(p.group)}</small><em>Độ giống ${Math.round(s*100)}%</em></span><strong>→</strong></a>`).join(''):'<p>Chưa tìm được sản phẩm phù hợp. Hãy thử ảnh khác.</p>');
+      box.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>img.removeAttribute('src')));
+    }catch{error.textContent='Không đọc được ảnh này. Hãy thử ảnh khác.';error.hidden=false;box.replaceChildren();}
+    submit.disabled=false;
+  });
   backdrop.addEventListener('click',e=>{if(e.target===backdrop)closeDialog();});
 })();

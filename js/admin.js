@@ -18,7 +18,7 @@
   const date = v => v ? new Date(v).toLocaleString('vi-VN') : '–';
   const products = () => window.WEBUY_PRODUCTS || [];
   const FUL = { UNFULFILLED: 'Chưa xử lý', WAITING_PICKUP: 'Chờ lấy hàng', SHIPPING: 'Đang giao', DELIVERED: 'Đã giao', RETURNED: 'Đã hoàn trả' };
-  const ORDER = { PENDING: 'Chờ thanh toán', PAID_DEMO: 'Đã thanh toán', CANCELLED: 'Đã hủy', REFUNDED_DEMO: 'Đã hoàn tiền', demo: 'Đơn demo', cancelled: 'Đã hủy' };
+  const ORDER = { PENDING: 'Chờ thanh toán', PAID_DEMO: 'Đã thanh toán', CANCELLED: 'Đã hủy', REFUNDED_DEMO: 'Đã hoàn tiền', demo: 'Đơn hàng', cancelled: 'Đã hủy' };
   const NEXT = { WAITING_PICKUP: 'SHIPPING', SHIPPING: 'DELIVERED' };
   let tab = 'dashboard';
   const note = document.getElementById('admin-mode-note');
@@ -61,7 +61,7 @@
   const views = {
     async dashboard() {
       const d = cloud ? await API.admin.dashboard() : local.dashboard();
-      return `<div class="admin-kpis">${kpi('Doanh thu đã thanh toán', money(d.revenue), cloud ? '30 ngày gần nhất' : 'Đơn demo chưa hủy')}
+      return `<div class="admin-kpis">${kpi('Doanh thu đã thanh toán', money(d.revenue), cloud ? '30 ngày gần nhất' : 'Đơn chưa hủy')}
         ${kpi('Số đơn', d.orders.total, `${d.orders.paid} đã thanh toán · ${d.orders.cancelled} đã hủy`)}
         ${kpi('Chờ giao', d.orders.waitingPickup, `${d.orders.shipping} đang giao · ${d.orders.delivered} đã giao`)}
         ${kpi('Khách đặt hàng', d.customers)}${kpi('Nhóm đang mở', d.groups.open, cloud ? `${d.groups.full} đã đủ · ${d.groups.completed} hoàn tất` : '')}
@@ -78,7 +78,7 @@
     },
     async products() {
       const list = cloud ? await API.admin.products() : products();
-      return `${cloud ? '' : '<p class="muted">Bản demo: danh sách đọc từ catalog. Sửa giá/ẩn sản phẩm cần chế độ Supabase hoặc Kênh người bán.</p>'}
+      return `${cloud ? '' : '<p class="muted">danh sách đọc từ catalog. Sửa giá/ẩn sản phẩm cần chế độ Supabase hoặc Kênh người bán.</p>'}
         ${table(['ID', 'Sản phẩm', 'Danh mục', 'Giá lẻ', 'Giá nhóm', 'Tồn', 'Trạng thái', ''], list.map(p => `<tr><td>${esc(p.id)}</td><td>${esc(p.name)}</td><td>${esc(p.category)}</td>
           <td>${cloud ? `<input class="admin-num" type="number" min="1" value="${p.retail}" data-field="retail" data-id="${esc(p.id)}">` : money(p.retail)}</td>
           <td>${cloud ? `<input class="admin-num" type="number" min="1" value="${p.group}" data-field="group" data-id="${esc(p.id)}">` : money(p.group)}</td>
@@ -90,7 +90,7 @@
       const list = cloud ? await API.products.categories() : (window.WEBUY_CATEGORIES || []).map(c => ({ ...c, count: products().filter(p => p.category === c.name).length }));
       return `${cloud ? `<form class="admin-form" id="category-form"><label>Mã<input name="id" required pattern="[a-z0-9-]{2,40}" placeholder="the-thao"></label>
           <label>Tên<input name="name" required maxlength="60" placeholder="Thể thao"></label><label>Thứ tự<input name="sort" type="number" value="10"></label>
-          <button class="btn btn-primary" type="submit">Lưu danh mục</button></form>` : '<p class="muted">Bản demo: danh mục đọc từ js/catalog-data.js. Thêm/sửa danh mục cần chế độ Supabase.</p>'}
+          <button class="btn btn-primary" type="submit">Lưu danh mục</button></form>` : '<p class="muted">danh mục đọc từ js/catalog-data.js. Thêm/sửa danh mục cần chế độ Supabase.</p>'}
         ${table(['Mã', 'Tên', 'Số sản phẩm', ''], list.map(c => `<tr><td>${esc(c.id)}</td><td>${esc(c.name)}</td><td>${c.count}</td>
           <td>${cloud ? `<button class="plain-danger" data-del-category="${esc(c.id)}" ${c.count ? 'disabled title="Còn sản phẩm"' : ''}>Xóa</button>` : ''}</td></tr>`))}`;
     },
@@ -189,7 +189,7 @@
 
   (async () => {
     if (!cloud) {
-      note.innerHTML = '<strong>Chế độ DEMO:</strong> số liệu tính từ dữ liệu lưu trong trình duyệt này, không phải quyền admin thật. Bật Supabase để dùng Admin Center có kiểm tra role trên server.';
+      note.innerHTML = '<strong>Lưu ý:</strong> số liệu tính từ dữ liệu lưu trong trình duyệt này, không phải quyền admin thật. Bật Supabase để dùng Admin Center có kiểm tra role trên server.';
       return render();
     }
     try {
