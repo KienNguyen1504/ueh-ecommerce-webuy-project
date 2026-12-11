@@ -1,7 +1,10 @@
 /* WeBuy — Yêu thích / Wishlist (Task 9).
  * - Nút tim: <button data-wish="ID"> trên thẻ sản phẩm (trang chủ, danh sách) và trang chi tiết
  *   (trang chi tiết dùng data-wish-from-url: lấy id từ ?id=).
- * - Lưu MẢNG ID (chuỗi, không trùng) trong localStorage "webuy_demo_v2_wishlist".
+ * - Chế độ Supabase + đã đăng nhập (BUG-04): đọc/ghi bảng wishlist_items qua WeBuyAPI.wishlist
+ *   (get_my_wishlist / set_wishlist / merge_wishlist) nên đồng bộ giữa các thiết bị cùng tài khoản.
+ *   Danh sách khách (chưa đăng nhập) giữ tạm ở localStorage và được gộp lên server khi đăng nhập.
+ * - Chế độ mock/LAN: lưu MẢNG ID (chuỗi, không trùng) trong localStorage "webuy_demo_v2_wishlist".
  * - Hồ sơ: khối #yeu-thich hiển thị danh sách; sản phẩm đã ẩn/không còn trong dữ liệu được đánh dấu
  *   "không còn hiển thị" và có nút xóa (không làm hỏng trang).
  * - Đồng bộ giữa các tab bằng sự kiện storage. Không đụng logic giỏ/nhóm của js/app.js
@@ -13,7 +16,13 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const money = n => new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + 'đ';
   const products = () => window.WEBUY_PRODUCTS || [];
-  const byId = id => products().find(p => String(p.id) === String(id));
+  // Sản phẩm trả về từ server (kể cả SP của Seller không có trong catalog-data.js)
+  const cloudProducts = new Map();
+  const byId = id => products().find(p => String(p.id) === String(id)) || cloudProducts.get(String(id));
+  // WeBuyAPI nạp sau file này (defer theo thứ tự), nên chỉ lấy khi trang đã sẵn sàng.
+  let api = null;
+  let session = null;
+  const cloud = () => !!(api && session);
   const urlId = () => new URLSearchParams(location.search).get('id') || '';
 
   const read = () => {
@@ -24,7 +33,58 @@
     } catch { return []; }
   };
   let ids = read();
-  const write = () => { try { localStorage.setItem(KEY, JSON.stringify(ids)); } catch { toast('Trình duyệt không cho lưu danh sách yêu thích.', true); } };
+  const write = () => {
+    if (cloud()) return; // tài khoản đăng nhập: server là nguồn dữ liệu
+    try { localStorage.setItem(KEY, JSON.stringify(ids)); } catch { toast('Trình duyệt không cho lưu danh sách yêu thích.', true); }
+  };
+  const errText = err => api?.ui?.errorMessage?.(err) || err?.message || 'Không lưu được danh sách yêu thích.';
+
+  function applyServerList(list) {
+    cloudProducts.clear();
+    (Array.isArray(list) ? list : []).forEach(p => {
+      if (p && p.id != null) cloudProducts.set(String(p.id), { ...p, image: api.imageUrl(p.image) });
+    });
+    ids = [...cloudProducts.keys()];
+    refresh();
+  }
+
+  let loading = null;
+  async function loadCloud({ merge = false } = {}) {
+    if (!cloud()) return;
+    const uid = session.user.id;
+    const run = (async () => {
+      let list;
+      const guest = read();
+      if (merge && guest.length) {
+        list = await api.wishlist.merge(guest.slice(0, 100));
+        try { localStorage.removeItem(KEY); } catch { /* bỏ qua */ }
+      } else {
+        list = await api.wishlist.list();
+      }
+      if (session?.user.id === uid) applyServerList(list);
+    })();
+    loading = run;
+    try { await run; }
+    catch (err) { console.error('[WeBuyWishlist]', err); }
+    finally { if (loading === run) loading = null; }
+  }
+
+  async function setCloud(id, on) {
+    try {
+      const res = await api.wishlist.set(id, on);
+      if (on && !cloudProducts.has(id)) { const p = byId(id); if (p) cloudProducts.set(id, p); }
+      const serverIds = Array.isArray(res?.ids) ? res.ids.map(String) : null;
+      // Lấy lại đầy đủ thông tin nếu server có SP mà trang chưa biết
+      if (serverIds && serverIds.some(x => !byId(x))) await loadCloud();
+      else if (serverIds) { ids = serverIds; refresh(); }
+      return true;
+    } catch (err) {
+      ids = on ? ids.filter(x => x !== id) : (ids.includes(id) ? ids : [id, ...ids]);
+      refresh();
+      toast(errText(err), true);
+      return false;
+    }
+  }
 
   const has = id => ids.includes(String(id));
   const visibleIds = () => ids.filter(id => byId(id));
@@ -48,6 +108,7 @@
     if (on) ids.unshift(id); else ids = ids.filter(x => x !== id);
     write();
     refresh();
+    if (cloud()) void setCloud(id, on);
     document.dispatchEvent(new CustomEvent('webuy:wishlist', { detail: { id, on, ids: ids.slice() } }));
     return on;
   }
@@ -138,7 +199,9 @@
     if (!btn) return;
     if (btn.hasAttribute('data-wish-clear-hidden')) {
       const n = hiddenIds().length;
+      const gone = hiddenIds();
       ids = ids.filter(id => byId(id)); write(); refresh();
+      if (cloud()) gone.forEach(id => void setCloud(id, false));
       toast(`Đã dọn ${n} sản phẩm không còn hiển thị.`);
       return;
     }
@@ -157,10 +220,38 @@
     toast(on ? `Đã thêm ${byId(id).name} vào Yêu thích.` : `Đã bỏ ${byId(id).name} khỏi Yêu thích.`);
   });
 
-  window.addEventListener('storage', e => { if (e.key === KEY) { ids = read(); refresh(); } });
+  window.addEventListener('storage', e => { if (e.key === KEY && !cloud()) { ids = read(); refresh(); } });
+
+  // js/wishlist.js chạy trước api-client.js (cùng defer): đợi các script defer chạy xong.
+  const apiReady = new Promise(resolve => {
+    if (window.WeBuyAPI) return resolve();
+    document.addEventListener('DOMContentLoaded', resolve, { once: true });
+    window.addEventListener('load', resolve, { once: true });
+  });
+
+  async function startCloud() {
+    await apiReady;
+    const A = window.WeBuyAPI;
+    if (!A || A.mode !== 'supabase' || window.WeBuyLan || !A.wishlist) return;
+    api = A;
+    try { session = await api.auth.getSession(); } catch { session = null; }
+    if (session) await loadCloud({ merge: true });
+    api.auth.onChange(next => {
+      const changed = (next?.user?.id || null) !== (session?.user?.id || null);
+      session = next;
+      if (!changed) return;
+      if (session) void loadCloud({ merge: true });
+      else { cloudProducts.clear(); ids = read(); refresh(); }
+    });
+    // Thiết bị khác có thể vừa đổi danh sách: tải lại khi quay lại tab
+    const again = () => { if (!document.hidden && cloud() && !loading) void loadCloud(); };
+    document.addEventListener('visibilitychange', again);
+    window.addEventListener('focus', again);
+  }
 
   const start = () => {
     refresh();
+    void startCloud();
     // thẻ sản phẩm được vẽ lại khi lọc/sắp xếp: đồng bộ trạng thái tim cho nút mới
     new MutationObserver(list => {
       if (list.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches('[data-wish],.header-actions') || n.querySelector('[data-wish]'))))) syncButtons();
@@ -168,5 +259,6 @@
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
-  window.WeBuyWishlist = { has, toggle, list: () => ids.slice(), visible: visibleIds, hidden: hiddenIds, refresh };
+  window.WeBuyWishlist = { has, toggle, list: () => ids.slice(), visible: visibleIds, hidden: hiddenIds, refresh,
+    reload: () => loadCloud(), isCloud: cloud };
 })();
