@@ -56,7 +56,7 @@
             <div class="sc-field sc-full"><label for="sc-reg-description">Mô tả cửa hàng</label><textarea id="sc-reg-description" name="description" maxlength="600" rows="3" placeholder="Giới thiệu ngắn về cửa hàng..."></textarea></div>
             <div class="sc-field sc-full"><label for="sc-reg-logo">Logo / ảnh đại diện (không bắt buộc)</label><input id="sc-reg-logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp"><small class="sc-help">Ảnh JPG, PNG hoặc WebP; dung lượng gốc tối đa 5 MB.</small><small class="sc-error" data-error-for="logo"></small></div>
           </div>
-          <label class="sc-check"><input id="sc-reg-terms" name="terms" type="checkbox" required><span>Tôi đồng ý với <a href="policy.html#seller">điều khoản sử dụng</a> và hiểu dữ liệu chỉ được lưu trên trình duyệt này. *</span></label>
+          <label class="sc-check"><input id="sc-reg-terms" name="terms" type="checkbox" required><span>Tôi đồng ý với <a href="policy.html#seller">điều khoản sử dụng</a> và đồng ý để WeBuy lưu thông tin cửa hàng. *</span></label>
           <small class="sc-error" data-error-for="terms"></small>
           <div class="sc-form-actions"><button type="submit" class="sc-btn sc-btn-primary">Hoàn tất đăng ký →</button></div>
         </form>
@@ -74,6 +74,7 @@
         <button type="button" class="sc-side-item" data-sc-view="products">▦ <span>Quản lý sản phẩm</span></button>
         <button type="button" class="sc-side-item" data-sc-view="editor">✚ <span>Đăng sản phẩm mới</span></button>
         <button type="button" class="sc-side-item" data-sc-view="groups">♧ <span>Quản lý nhóm mua</span></button>
+        <button type="button" class="sc-side-item" data-sc-view="orders" hidden>▤ <span>Đơn hàng &amp; giao hàng</span></button>
         <button type="button" class="sc-side-item" data-sc-view="store">♙ <span>Thông tin cửa hàng</span></button>
       </nav>
       <div class="sc-sidebar-bottom"><span class="sc-demo-pill">● KÊNH NGƯỜI BÁN</span><p>Giao diện bán hàng riêng, sử dụng chung dữ liệu sản phẩm với website WeBuy.</p><a href="index.html">← Chuyển sang Kênh người mua</a></div>
@@ -131,6 +132,12 @@
             </div><div id="sc-savings" class="sc-savings" aria-live="polite">Nhập giá mua lẻ và giá mua chung để xem mức tiết kiệm.</div></section>
             <section class="sc-panel sc-form-section"><h2>03 · Xem trước & đăng bán</h2><p class="sc-muted">Bản nháp chưa xuất hiện ở Kênh người mua. Sản phẩm được đăng bán sẽ xuất hiện tại trang danh sách sản phẩm khi tải lại.</p><div class="sc-form-actions"><button type="button" id="sc-product-preview" class="sc-btn sc-btn-secondary">◉ Xem trước</button><button type="button" id="sc-save-draft" class="sc-btn sc-btn-secondary">Lưu bản nháp</button><button type="submit" id="sc-publish" class="sc-btn sc-btn-primary">Đăng sản phẩm</button></div></section>
           </form>
+        </section>
+
+        <section id="sc-view-orders" class="sc-view" hidden aria-labelledby="sc-orders-title">
+          <div class="sc-heading"><div><span class="sc-eyebrow">THEO DÕI ĐƠN HÀNG</span><h1 id="sc-orders-title">Đơn hàng &amp; giao hàng</h1><p>Đơn có sản phẩm của cửa hàng. Đơn đã thanh toán có thể chuyển Chờ lấy hàng → Đang giao → Đã giao.</p></div><button type="button" class="sc-btn sc-btn-secondary" id="sc-refresh-orders">↻ Làm mới</button></div>
+          <div class="sc-products-tools"><select id="sc-order-filter" aria-label="Lọc đơn hàng"><option value="all">Tất cả đơn</option><option value="todo">Cần xử lý giao hàng</option><option value="PENDING">Chờ thanh toán</option><option value="DELIVERED">Đã giao</option><option value="CANCELLED">Đã hủy / hoàn tiền</option></select></div>
+          <div id="sc-orders-list" class="sc-group-list" aria-live="polite"></div>
         </section>
 
         <section id="sc-view-groups" class="sc-view" hidden aria-labelledby="sc-groups-title">

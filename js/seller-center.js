@@ -363,8 +363,56 @@
     if (welcome) toast('Chào mừng đến WeBuy Seller Center!');
   }
 
+  /* ---------- P1-01: Đơn hàng của cửa hàng (chỉ chế độ Supabase: seller_list_orders + update_order_fulfillment) ---------- */
+  const ORDER_LABEL = { PENDING: 'Chờ thanh toán', PAID_DEMO: 'Đã thanh toán', PAID: 'Đã thanh toán', CANCELLED: 'Đã hủy', REFUNDED_DEMO: 'Đã hoàn tiền' };
+  const SHIP_LABEL = { UNFULFILLED: 'Chưa xử lý', WAITING_PICKUP: 'Chờ lấy hàng', SHIPPING: 'Đang giao', DELIVERED: 'Đã giao', RETURNED: 'Đã hoàn trả' };
+  const SHIP_NEXT = { WAITING_PICKUP: 'SHIPPING', SHIPPING: 'DELIVERED' };
+  let sellerOrders = null;
+  async function loadOrders() {
+    if (!USE_API) return;
+    const box = q('#sc-orders-list');
+    if (!sellerOrders) box.innerHTML = '<p class="sc-empty">Đang tải đơn hàng…</p>';
+    try { sellerOrders = await API.fulfillment.sellerOrders(100); renderOrders(); }
+    catch (error) { box.innerHTML = `<p class="sc-empty" role="alert">${esc(errorText(error))}</p>`; }
+  }
+  function renderOrders() {
+    const box = q('#sc-orders-list');
+    if (!box || !sellerOrders) return;
+    const filter = q('#sc-order-filter').value;
+    const mine = new Set(items.map(p => String(p.id)));
+    const list = sellerOrders.filter(o => filter === 'all'
+      || (filter === 'todo' && (o.status === 'PAID_DEMO' || o.status === 'PAID') && SHIP_NEXT[o.fulfillmentStatus])
+      || (filter === 'DELIVERED' && o.fulfillmentStatus === 'DELIVERED')
+      || (filter === 'CANCELLED' && ['CANCELLED', 'REFUNDED_DEMO'].includes(o.status))
+      || o.status === filter);
+    box.innerHTML = list.length ? list.map(o => {
+      const lines = (o.items || []).filter(it => mine.size === 0 || mine.has(String(it.productId)));
+      const next = (o.status === 'PAID_DEMO' || o.status === 'PAID') ? SHIP_NEXT[o.fulfillmentStatus] : null;
+      return `<article class="sc-group-card sc-order-card"><div class="sc-group-card-head"><div><h3>Đơn ${esc(o.id)}</h3>
+          <p>${new Date(o.createdAt).toLocaleString('vi-VN')} · Khách: ${esc(o.buyer || o.shipping?.name || '–')}</p></div>
+          <span class="sc-badge">${esc(ORDER_LABEL[o.status] || o.status)}</span></div>
+        <ul class="sc-order-lines">${lines.map(it => `<li>${esc(it.name)} × ${Number(it.quantity) || 1} · ${money(it.lineTotal ?? it.unitPrice)}${it.kind === 'group' ? ' · mua chung' : ''}</li>`).join('')}</ul>
+        <p>Tổng đơn ${money(o.total)} · Giao hàng: <strong>${esc(SHIP_LABEL[o.fulfillmentStatus] || o.fulfillmentStatus || '–')}</strong>${o.shipping?.address ? ` · ${esc(o.shipping.address)}` : ''}</p>
+        ${next ? `<button type="button" class="sc-btn sc-btn-primary" data-sc-ship="${esc(o.id)}" data-next="${next}">→ ${esc(SHIP_LABEL[next])}</button>` : ''}</article>`;
+    }).join('') : '<p class="sc-empty">Chưa có đơn hàng thuộc bộ lọc này.</p>';
+  }
+  async function advanceOrder(btn) {
+    try {
+      await API.ui.withLoading(btn, () => API.fulfillment.update(btn.dataset.scShip, btn.dataset.next), 'Đang cập nhật…');
+      toast(`Đã chuyển đơn ${btn.dataset.scShip} sang "${SHIP_LABEL[btn.dataset.next]}". Người mua nhận được thông báo.`);
+      await loadOrders();
+    } catch (error) { toast(errorText(error), true); }
+  }
+  if (USE_API) {
+    const navOrders = q('[data-sc-view="orders"]');
+    if (navOrders) navOrders.hidden = false;
+    q('#sc-order-filter')?.addEventListener('change', renderOrders);
+    q('#sc-refresh-orders')?.addEventListener('click', () => void loadOrders());
+    document.addEventListener('click', e => { const b = e.target.closest('[data-sc-ship]'); if (b) void advanceOrder(b); });
+  }
+
   function switchView(view) {
-    const choices = ['overview','products','editor','groups','store'];
+    const choices = ['overview','products','editor','groups','store'].concat(USE_API ? ['orders'] : []);
     if (!choices.includes(view)) return;
     if (view === 'editor' && !editingId) resetEditor();
     choices.forEach(name => q('#sc-view-' + name).hidden = name !== view);
@@ -376,6 +424,7 @@
     q('#sc-app').classList.remove('sidebar-open');
     q('#sc-menu-toggle').setAttribute('aria-expanded', 'false');
     refreshViews();
+    if (view === 'orders') void loadOrders();
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 

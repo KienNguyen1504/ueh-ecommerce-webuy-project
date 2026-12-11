@@ -141,3 +141,9 @@ a { color:inherit; }
 @media(max-width:880px){ .sc-app { grid-template-columns:1fr; } .sc-sidebar { display:none;position:fixed;width:min(280px,85vw);height:100vh;left:0;top:0;box-shadow:0 0 0 120vw #051e15a8; } .sc-app.sidebar-open .sc-sidebar { display:flex; } .sc-menu-toggle { display:block; } .sc-main { padding:26px 20px 50px; } .sc-topbar { padding:14px 20px; } .sc-topbar-label { margin-right:auto; } }
 @media(max-width:620px){ .sc-benefits { grid-template-columns:1fr; } .sc-onboard-header { padding:17px; } .sc-onboard-header .sc-brand strong { font-size:18px; } .sc-onboard-main { padding:28px 16px 55px; } .sc-panel { padding:18px; } .sc-topbar-label span,.sc-buyer-link,.sc-shop-identity span { display:none; } .sc-topbar-actions { gap:8px; } .sc-topbar { padding:11px 15px; } .sc-main { padding:24px 14px 40px; } .sc-heading { align-items:flex-start;flex-direction:column; } .sc-stats { gap:9px; } .sc-stat { padding:16px; } .sc-stat strong { font-size:27px; } .sc-form-grid { grid-template-columns:1fr; } .sc-full { grid-column:auto; } .sc-product-line { flex-wrap:wrap; } .sc-product-actions { width:100%;justify-content:flex-start;margin-left:80px; } }
 @media(prefers-reduced-motion:reduce){ *,*:before,*:after { scroll-behavior:auto!important;transition:none!important; } }
+
+/* P1-01: đơn hàng của cửa hàng */
+.sc-badge { display:inline-block;white-space:nowrap;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;background:#e9f5ed;color:#0d6b47; }
+.sc-order-card { display:grid;gap:8px; }
+.sc-order-lines { margin:0;padding-left:18px;font-size:13px;line-height:1.7; }
+.sc-order-card .sc-btn { justify-self:start; }
