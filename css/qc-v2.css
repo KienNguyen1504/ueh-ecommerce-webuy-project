@@ -150,3 +150,14 @@ div.catalog-toolbar .catalog-advanced label.hub-check:has(input:checked){border-
 .profile-content .extras-section h2{font-size:25px;margin:0 0 4px}
 .profile-content .extras-section h2+p,.profile-content .extras-section .extras-grid+h2{margin-top:18px}
 @media(max-width:599px){.profile-content .extras-section{padding:20px}}
+
+/* BUG-06: Admin CRUD sản phẩm */
+.admin-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; margin-bottom: 14px; }
+.admin-filter { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.admin-filter label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.admin-filter input, .admin-filter select { min-height: 38px; padding: 0 10px; border: 1px solid var(--color-border, #dfe5df); border-radius: 10px; font: inherit; }
+.admin-form textarea { padding: 8px 10px; border: 1px solid var(--color-border, #dfe5df); border-radius: 10px; font: inherit; resize: vertical; }
+.admin-product-form h2 { margin: 0; }
+.admin-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 10px; background: #fff; border: 1px solid var(--color-border, #dfe5df); }
+.admin-thumb-lg { width: 96px; height: 96px; }
+.admin-image-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }

@@ -18,7 +18,7 @@
  *   WeBuyAPI.checkout      quote, shippingZones                   (QC V2, cần Supabase)
  *   WeBuyAPI.payments      create, get, sandboxPay                (QC V2, cần Supabase + Edge Function)
  *   WeBuyAPI.fulfillment   update, sellerOrders                   (QC V2, cần Supabase)
- *   WeBuyAPI.admin         dashboard, orders, users, products, vouchers, groups, reviews... (QC V2, role admin)
+ *   WeBuyAPI.admin         dashboard, orders, users, products, saveProduct, uploadImage, vouchers, groups, reviews... (QC V2, role admin)
  *   WeBuyAPI.ui            withLoading, errorMessage
  *
  * Mọi hàm trả về Promise. Lỗi luôn là WeBuyAPI.ApiError { status, code, message }:
@@ -168,6 +168,15 @@
         if (!store) fail(403, 'STORE_REQUIRED', 'Bạn cần đăng ký cửa hàng trước.');
         const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[file.type];
         const path = `${store.id}/${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const c = await clientPromise;
+        const { error } = await c.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+        if (error) throw new ApiError(Number(error.statusCode) || 400, 'UPLOAD_FAILED', 'Không tải được ảnh lên: ' + error.message);
+        return path;
+      },
+      // BUG-06: ảnh admin vào thư mục admin/products (policy store_assets_admin_insert chỉ cho role admin)
+      async uploadAdminImage(file) {
+        const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[file.type];
+        const path = `admin/products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
         const c = await clientPromise;
         const { error } = await c.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false });
         if (error) throw new ApiError(Number(error.statusCode) || 400, 'UPLOAD_FAILED', 'Không tải được ảnh lên: ' + error.message);
@@ -796,7 +805,18 @@
       saveVoucher: voucher => v2('admin.saveVoucher', 'admin_save_voucher', { p_voucher: voucher }),
       groups: (status = null) => v2('admin.groups', 'admin_list_groups', { p_status: status, p_limit: 100 }, true),
       reviews: (status = null) => v2('admin.reviews', 'admin_list_reviews', { p_status: status, p_limit: 100 }, true),
-      setReviewStatus: (id, status) => v2('admin.setReviewStatus', 'admin_set_review_status', { p_review_id: id, p_status: status })
+      setReviewStatus: (id, status) => v2('admin.setReviewStatus', 'admin_set_review_status', { p_review_id: id, p_status: status }),
+      // BUG-06: tạo mới (không có id) hoặc sửa toàn bộ sản phẩm; xóa mềm = status 'hidden'
+      saveProduct: product => v2('admin.saveProduct', 'admin_save_product', { p_product: product }),
+      uploadImage(file) {
+        if (!(file instanceof Blob)) return Promise.reject(new ApiError(400, 'NO_FILE', 'Hãy chọn một ảnh.'));
+        if (!IMAGE_TYPES.includes(file.type)) return Promise.reject(new ApiError(400, 'INVALID_IMAGE_TYPE', 'Chỉ nhận ảnh JPG, PNG hoặc WebP.'));
+        if (file.size > IMAGE_MAX_BYTES) return Promise.reject(new ApiError(400, 'IMAGE_TOO_LARGE', 'Ảnh tối đa 2 MB.'));
+        return run('admin.uploadImage', () => {
+          if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Chức năng này cần chế độ Supabase.');
+          return impl.uploadAdminImage(file);
+        });
+      }
     },
 
     ui: {

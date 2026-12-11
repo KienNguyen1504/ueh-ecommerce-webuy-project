@@ -21,6 +21,9 @@
   const ORDER = { PENDING: 'Chờ thanh toán', PAID_DEMO: 'Đã thanh toán', CANCELLED: 'Đã hủy', REFUNDED_DEMO: 'Đã hoàn tiền', demo: 'Đơn hàng', cancelled: 'Đã hủy' };
   const NEXT = { WAITING_PICKUP: 'SHIPPING', SHIPPING: 'DELIVERED' };
   let tab = 'dashboard';
+  const prodFilter = { q: '', status: '' };
+  let productCache = new Map(), categoryCache = [];
+  const BADGES = ['Nổi bật', 'Đề xuất', 'Được yêu thích', 'Được quan tâm', 'Mới', 'Tiết kiệm', 'Quà tặng', 'Tiện dụng'];
   const note = document.getElementById('admin-mode-note');
   const errText = err => cloud ? API.ui.errorMessage(err) : (err.message || 'Có lỗi xảy ra.');
   const table = (head, rows) => `<div class="admin-table-wrap"><table class="admin-table"><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
@@ -77,14 +80,34 @@
         ${cloud && ['PENDING', 'PAID_DEMO'].includes(o.status) ? `<button class="plain-danger" data-admin-cancel="${esc(o.id)}">${o.status === 'PAID_DEMO' ? 'Hoàn tiền' : 'Hủy'}</button>` : ''}</td></tr>`));
     },
     async products() {
-      const list = cloud ? await API.admin.products() : products();
-      return `${cloud ? '' : '<p class="muted">danh sách đọc từ catalog. Sửa giá/ẩn sản phẩm cần chế độ Supabase hoặc Kênh người bán.</p>'}
-        ${table(['ID', 'Sản phẩm', 'Danh mục', 'Giá lẻ', 'Giá nhóm', 'Tồn', 'Trạng thái', ''], list.map(p => `<tr><td>${esc(p.id)}</td><td>${esc(p.name)}</td><td>${esc(p.category)}</td>
-          <td>${cloud ? `<input class="admin-num" type="number" min="1" value="${p.retail}" data-field="retail" data-id="${esc(p.id)}">` : money(p.retail)}</td>
-          <td>${cloud ? `<input class="admin-num" type="number" min="1" value="${p.group}" data-field="group" data-id="${esc(p.id)}">` : money(p.group)}</td>
-          <td>${cloud ? `<input class="admin-num" type="number" min="0" value="${p.stock?.available ?? 0}" data-field="stock" data-id="${esc(p.id)}">` : '–'}</td>
-          <td>${cloud ? `<select data-field="status" data-id="${esc(p.id)}">${['published', 'hidden', 'draft'].map(s => `<option ${p.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>` : 'published'}</td>
-          <td>${cloud ? `<button class="btn btn-outline btn-sm" data-save-product="${esc(p.id)}">Lưu</button>` : ''}</td></tr>`))}`;
+      if (!cloud) {
+        const list = products();
+        return `<p class="muted">Danh sách đọc từ catalog. Thêm/sửa/lưu trữ sản phẩm cần chế độ Supabase và tài khoản admin.</p>
+          ${table(['ID', 'Sản phẩm', 'Danh mục', 'Giá lẻ', 'Giá nhóm'], list.map(p => `<tr><td>${esc(p.id)}</td><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${money(p.retail)}</td><td>${money(p.group)}</td></tr>`))}`;
+      }
+      // BUG-06: CRUD sản phẩm. Sửa toàn bộ thông tin qua form; xóa mềm = Lưu trữ (status hidden)
+      const [list, cats] = await Promise.all([API.admin.products({ q: prodFilter.q || null, status: prodFilter.status || null, limit: 300 }), API.products.categories()]);
+      categoryCache = cats;
+      productCache = new Map(list.map(p => [String(p.id), p]));
+      const STATUS = { published: 'Đang bán', hidden: 'Đã lưu trữ', draft: 'Nháp' };
+      return `<div class="admin-toolbar">
+          <button class="btn btn-primary" type="button" data-product-new>+ Thêm sản phẩm</button>
+          <form class="admin-filter" id="product-filter" role="search">
+            <label>Tìm<input name="q" value="${esc(prodFilter.q)}" placeholder="Tên hoặc mã SP"></label>
+            <label>Trạng thái<select name="status"><option value="">Tất cả</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${prodFilter.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+            <button class="btn btn-outline btn-sm" type="submit">Lọc</button>
+          </form>
+        </div>
+        <div id="product-editor-slot"></div>
+        <p class="muted">${list.length} sản phẩm. "Lưu trữ" ẩn sản phẩm khỏi cửa hàng (xóa mềm), đơn hàng cũ vẫn giữ nguyên; bấm "Khôi phục" để bán lại.</p>
+        ${table(['Ảnh', 'Sản phẩm', 'Danh mục', 'Giá lẻ / nhóm', 'Tồn', 'Trạng thái', ''], list.map(p => `<tr>
+          <td><img class="admin-thumb" src="${esc(API.imageUrl(p.image))}" alt="" width="48" height="48" loading="lazy"></td>
+          <td><strong>${esc(p.name)}</strong><br><small>${esc(p.id)}${p.badge ? ` · ${esc(p.badge)}` : ''}${p.store?.name ? ` · ${esc(p.store.name)}` : ''}</small></td>
+          <td>${esc(p.category)}</td><td>${money(p.retail)}<br><small>${money(p.group)} · từ ${p.minMembers} người</small></td>
+          <td>${p.stock?.available ?? 0}</td><td>${esc(STATUS[p.status] || p.status)}</td>
+          <td class="admin-actions"><button class="btn btn-outline btn-sm" type="button" data-product-edit="${esc(p.id)}">Sửa</button>
+            ${p.status === 'hidden' ? `<button class="btn btn-outline btn-sm" type="button" data-product-status="${esc(p.id)}" data-status="published">Khôi phục</button>`
+              : `<button class="plain-danger" type="button" data-product-status="${esc(p.id)}" data-status="hidden">Lưu trữ</button>`}</td></tr>`))}`;
     },
     async categories() {
       const list = cloud ? await API.products.categories() : (window.WEBUY_CATEGORIES || []).map(c => ({ ...c, count: products().filter(p => p.category === c.name).length }));
@@ -92,7 +115,8 @@
           <label>Tên<input name="name" required maxlength="60" placeholder="Thể thao"></label><label>Thứ tự<input name="sort" type="number" value="10"></label>
           <button class="btn btn-primary" type="submit">Lưu danh mục</button></form>` : '<p class="muted">danh mục đọc từ js/catalog-data.js. Thêm/sửa danh mục cần chế độ Supabase.</p>'}
         ${table(['Mã', 'Tên', 'Số sản phẩm', ''], list.map(c => `<tr><td>${esc(c.id)}</td><td>${esc(c.name)}</td><td>${c.count}</td>
-          <td>${cloud ? `<button class="plain-danger" data-del-category="${esc(c.id)}" ${c.count ? 'disabled title="Còn sản phẩm"' : ''}>Xóa</button>` : ''}</td></tr>`))}`;
+          <td class="admin-actions">${cloud ? `<button class="btn btn-outline btn-sm" type="button" data-edit-category="${esc(c.id)}" data-name="${esc(c.name)}" data-sort="${esc(c.sort ?? c.sortOrder ?? 0)}">Sửa</button>
+            <button class="plain-danger" data-del-category="${esc(c.id)}" ${c.count ? 'disabled title="Còn sản phẩm"' : ''}>Xóa</button>` : ''}</td></tr>`))}`;
     },
     async vouchers() {
       const list = cloud ? await API.admin.vouchers() : X().vouchers().map(v => ({ ...v, usedCount: X().redemptions().filter(r => r.code === v.code && r.status === 'USED').length }));
@@ -139,6 +163,70 @@
     }
   };
 
+  /* ---------------- BUG-06: form thêm / sửa sản phẩm ---------------- */
+  function productEditor(p) {
+    const slot = document.getElementById('product-editor-slot');
+    if (!slot) return;
+    const isNew = !p;
+    p = p || { status: 'draft', minMembers: 3, stock: { available: 0 } };
+    slot.innerHTML = `<form class="admin-form admin-product-form" id="product-form" aria-labelledby="product-form-title" novalidate>
+        <h2 class="admin-wide" id="product-form-title">${isNew ? 'Thêm sản phẩm mới' : `Sửa sản phẩm ${esc(p.id)}`}</h2>
+        <input type="hidden" name="id" value="${esc(isNew ? '' : p.id)}">
+        <label class="admin-wide">Tên sản phẩm *<input name="name" required minlength="2" maxlength="120" value="${esc(p.name || '')}"></label>
+        <label>Danh mục *<select name="category" required>${categoryCache.map(c => `<option value="${esc(c.id)}" ${(p.categoryId || '') === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+        <label>Giá mua lẻ *<input name="retail" type="number" min="1" step="1000" required value="${esc(p.retail ?? '')}"></label>
+        <label>Giá mua chung *<input name="group" type="number" min="1" step="1000" required value="${esc(p.group ?? '')}"></label>
+        <label>Số người tối thiểu<input name="minMembers" type="number" min="2" max="50" value="${esc(p.minMembers ?? 3)}"></label>
+        <label>Tồn kho<input name="stock" type="number" min="0" max="100000" value="${esc(p.stock?.available ?? 0)}"></label>
+        <label>Nhãn / collection<input name="badge" maxlength="40" list="admin-badges" value="${esc(p.badge || '')}" placeholder="Nổi bật"></label>
+        <datalist id="admin-badges">${BADGES.map(b => `<option value="${esc(b)}">`).join('')}</datalist>
+        <label>Trạng thái<select name="status">${[['draft', 'Nháp'], ['published', 'Đang bán'], ['hidden', 'Lưu trữ']].map(([k, v]) => `<option value="${k}" ${p.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label class="admin-wide">Mô tả<textarea name="description" rows="3" maxlength="2000">${esc(p.description || '')}</textarea></label>
+        <div class="admin-wide admin-image-row">
+          <img class="admin-thumb admin-thumb-lg" data-image-preview src="${esc(API.imageUrl(p.image))}" alt="Ảnh sản phẩm" width="96" height="96">
+          <label>Ảnh (JPG/PNG/WebP, tối đa 2 MB)<input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+          <input type="hidden" name="image" value="${esc(p.image || '')}">
+          ${p.image ? `<small class="muted">Đang dùng: ${esc(p.image)}</small>` : ''}
+        </div>
+        <p class="admin-wide form-error" data-product-error role="alert" hidden></p>
+        <div class="admin-wide admin-actions"><button class="btn btn-primary" type="submit">${isNew ? 'Tạo sản phẩm' : 'Lưu thay đổi'}</button>
+          <button class="btn btn-outline" type="button" data-product-cancel>Hủy</button></div>
+      </form>`;
+    const form = slot.querySelector('form');
+    form.querySelector('[name="imageFile"]').addEventListener('change', e => {
+      const f = e.target.files[0];
+      if (f) form.querySelector('[data-image-preview]').src = URL.createObjectURL(f);
+    });
+    form.querySelector('[name="name"]').focus();
+    slot.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  async function submitProduct(form) {
+    const fd = new FormData(form);
+    const err = form.querySelector('[data-product-error]');
+    const show = msg => { err.textContent = msg; err.hidden = !msg; };
+    show('');
+    const num = k => Number(fd.get(k));
+    const name = String(fd.get('name') || '').trim();
+    if (name.length < 2) return show('Tên sản phẩm từ 2 đến 120 ký tự.');
+    if (!(num('retail') > 0) || !(num('group') > 0)) return show('Giá mua lẻ và giá mua chung phải lớn hơn 0.');
+    if (num('group') > num('retail')) return show('Giá mua chung không được cao hơn giá mua lẻ.');
+    const btn = form.querySelector('[type="submit"]');
+    try {
+      await API.ui.withLoading(btn, async () => {
+        let image = String(fd.get('image') || '') || null;
+        const file = fd.get('imageFile');
+        if (file && file.size) image = await API.admin.uploadImage(file);
+        const id = String(fd.get('id') || '');
+        const saved = await API.admin.saveProduct({ ...(id ? { id } : {}), name, description: String(fd.get('description') || ''),
+          category: fd.get('category'), retail: num('retail'), group: num('group'), minMembers: num('minMembers') || 2,
+          stock: num('stock') || 0, badge: String(fd.get('badge') || '').trim(), status: fd.get('status'), image });
+        flash(id ? `Đã lưu sản phẩm ${saved.name}.` : `Đã tạo sản phẩm ${saved.name} (mã ${saved.id}).`);
+      }, 'Đang lưu…');
+      await render();
+    } catch (e) { show(errText(e)); }
+  }
+
   async function render() {
     document.querySelectorAll('[data-admin-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.adminTab === tab)));
     root.innerHTML = '<div class="fx-skeleton reviews-skeleton" aria-hidden="true"></div>';
@@ -159,9 +247,19 @@
     if (t.dataset.adminTab) { tab = t.dataset.adminTab; render(); return; }
     if (t.dataset.ship) act(() => cloud ? API.fulfillment.update(t.dataset.ship, t.dataset.next) : local.setFulfillment(t.dataset.ship, t.dataset.next), 'Đã cập nhật giao hàng.');
     if (t.dataset.adminCancel && confirm('Hủy/hoàn tiền đơn ' + t.dataset.adminCancel + '? Xu và lượt voucher sẽ được hoàn.')) act(() => API.admin.cancelOrder(t.dataset.adminCancel, 'Quản trị viên xử lý'), 'Đã xử lý đơn.');
-    if (t.dataset.saveProduct) {
-      const id = t.dataset.saveProduct, val = f => root.querySelector(`[data-id="${CSS.escape(id)}"][data-field="${f}"]`).value;
-      act(() => API.admin.updateProduct(id, { retail: Number(val('retail')), group: Number(val('group')), stock: Number(val('stock')), status: val('status') }), 'Đã lưu sản phẩm.');
+    if (t.hasAttribute('data-product-new')) { productEditor(null); return; }
+    if (t.dataset.productEdit) { productEditor(productCache.get(t.dataset.productEdit)); return; }
+    if (t.hasAttribute('data-product-cancel')) { const slot = document.getElementById('product-editor-slot'); if (slot) slot.innerHTML = ''; return; }
+    if (t.dataset.productStatus) {
+      const p = productCache.get(t.dataset.productStatus), to = t.dataset.status;
+      if (to === 'hidden' && !confirm(`Lưu trữ "${p?.name || t.dataset.productStatus}"? Sản phẩm sẽ ẩn khỏi cửa hàng, đơn cũ vẫn giữ.`)) return;
+      act(() => API.admin.saveProduct({ id: t.dataset.productStatus, status: to }), to === 'hidden' ? 'Đã lưu trữ sản phẩm.' : 'Đã khôi phục sản phẩm.');
+      return;
+    }
+    if (t.dataset.editCategory) {
+      const f = document.getElementById('category-form');
+      if (f) { f.elements.id.value = t.dataset.editCategory; f.elements.id.readOnly = true; f.elements.name.value = t.dataset.name; f.elements.sort.value = t.dataset.sort || 0; f.elements.name.focus(); }
+      return;
     }
     if (t.dataset.delCategory) act(() => API.admin.deleteCategory(t.dataset.delCategory), 'Đã xóa danh mục.');
     if (t.dataset.saveRole) act(() => API.admin.setRole(t.dataset.saveRole, root.querySelector(`[data-role-user="${CSS.escape(t.dataset.saveRole)}"]`).value), 'Đã đổi vai trò.');
@@ -171,9 +269,13 @@
     }, 'Đã cập nhật đánh giá.');
   });
   document.addEventListener('submit', e => {
+    // Dùng getAttribute: form có ô name="id" thì e.target.id trả về ô đó chứ không phải id của form
+    const formId = e.target.getAttribute('id');
+    if (formId === 'product-form') { e.preventDefault(); void submitProduct(e.target); return; }
+    if (formId === 'product-filter') { e.preventDefault(); const f = new FormData(e.target); prodFilter.q = String(f.get('q') || '').trim(); prodFilter.status = String(f.get('status') || ''); render(); return; }
     const fd = Object.fromEntries(new FormData(e.target));
-    if (e.target.id === 'category-form') { e.preventDefault(); act(() => API.admin.saveCategory(fd.id, fd.name, Number(fd.sort) || 0), 'Đã lưu danh mục.'); }
-    if (e.target.id === 'voucher-form') {
+    if (formId === 'category-form') { e.preventDefault(); act(() => API.admin.saveCategory(fd.id, fd.name, Number(fd.sort) || 0), 'Đã lưu danh mục.'); }
+    if (formId === 'voucher-form') {
       e.preventDefault();
       const v = { code: fd.code.toUpperCase(), kind: fd.kind, value: Number(fd.value), maxDiscount: fd.maxDiscount ? Number(fd.maxDiscount) : null,
         minOrder: Number(fd.minOrder) || 0, audience: fd.audience, endsAt: new Date(fd.endsAt + 'T23:59:59').toISOString(),
