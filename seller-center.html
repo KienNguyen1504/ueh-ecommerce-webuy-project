@@ -11,6 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/seller-center.css">
+  <script defer src="js/api-config.js"></script>
+  <script defer src="js/api-client.js"></script>
   <script defer src="js/seller-center.js"></script>
 </head>
 <body>
@@ -124,6 +126,7 @@
               <div class="sc-field"><label for="sc-p-retail">Giá mua lẻ (VNĐ) <b>*</b></label><input id="sc-p-retail" name="retail" type="number" min="1" max="100000000000" step="1000" placeholder="350000" required><small class="sc-error" data-error-for="retail"></small></div>
               <div class="sc-field"><label for="sc-p-group">Giá mua chung (VNĐ) <b>*</b></label><input id="sc-p-group" name="group" type="number" min="1" max="100000000000" step="1000" placeholder="280000" required><small class="sc-error" data-error-for="group"></small></div>
               <div class="sc-field"><label for="sc-p-min">Số thành viên tối thiểu <b>*</b></label><input id="sc-p-min" name="minMembers" type="number" min="2" max="1000" step="1" placeholder="5" required><small class="sc-error" data-error-for="minMembers"></small></div>
+              <div class="sc-field" hidden><label for="sc-p-stock">Số lượng tồn kho <b>*</b></label><input id="sc-p-stock" name="stock" type="number" min="0" max="100000" step="1" placeholder="50"><small class="sc-error" data-error-for="stock"></small></div>
               <div class="sc-field"><label for="sc-p-duration">Thời hạn nhóm mua <b>*</b></label><select id="sc-p-duration" name="groupDurationHours" required><option value="">-- Chọn thời hạn --</option><option value="12">12 giờ</option><option value="24">24 giờ</option><option value="48">48 giờ</option><option value="72">72 giờ</option><option value="168">7 ngày</option></select><small class="sc-error" data-error-for="groupDurationHours"></small></div>
             </div><div id="sc-savings" class="sc-savings" aria-live="polite">Nhập giá mua lẻ và giá mua chung để xem mức tiết kiệm.</div></section>
             <section class="sc-panel sc-form-section"><h2>03 · Xem trước & đăng bán</h2><p class="sc-muted">Bản nháp chưa xuất hiện ở Kênh người mua. Sản phẩm được đăng bán sẽ xuất hiện tại trang danh sách sản phẩm khi tải lại.</p><div class="sc-form-actions"><button type="button" id="sc-product-preview" class="sc-btn sc-btn-secondary">◉ Xem trước</button><button type="button" id="sc-save-draft" class="sc-btn sc-btn-secondary">Lưu bản nháp</button><button type="submit" id="sc-publish" class="sc-btn sc-btn-primary">Đăng sản phẩm</button></div></section>
