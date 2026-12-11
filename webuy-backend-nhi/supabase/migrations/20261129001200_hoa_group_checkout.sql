@@ -204,7 +204,7 @@ declare
   v_phone text := regexp_replace(coalesce(p_shipping ->> 'phone', ''), '[\s.-]', '', 'g');
   v_address text := btrim(coalesce(p_shipping ->> 'address', ''));
   v_shipping jsonb := jsonb_build_object('name', v_name, 'phone', v_phone, 'address', v_address);
-  v_expires timestamptz := now() + interval '15 minutes';
+  v_expires timestamptz := now() + interval '10 minutes';
 begin
   if p_client_request_id is null then
     perform public.api_error(400, 'REQUEST_ID_REQUIRED', 'Thiếu mã yêu cầu đặt hàng.');
