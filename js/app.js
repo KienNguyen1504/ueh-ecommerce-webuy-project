@@ -712,6 +712,8 @@ const normalizeSearchText = (text) =>
   };
   const renderProfile=()=>{
     if(page!=='profile.html')return;
+    // Đã đăng nhập tài khoản Supabase: js/auth-ui.js + js/profile-account.js hiển thị dữ liệu từ server (P1-04)
+    if(window.WeBuyProfileAccount?.active())return;
     const p=currentProfile();
     for(const key of ['name','email','phone','address']){const input=document.querySelector(`[name="${key}"]`);if(input&&document.activeElement!==input)input.value=p[key]||'';}
     const short=document.getElementById('profile-avatar');if(short)short.textContent=(p.name||'WeBuy').trim().split(/\s+/).slice(-2).map(x=>x[0]).join('').toUpperCase();
