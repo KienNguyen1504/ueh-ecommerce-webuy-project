@@ -24,7 +24,6 @@
   <link href="css/seller-entry.css" rel="stylesheet"/>
   <link rel="stylesheet" href="css/cards.css">
   <link rel="stylesheet" href="css/motion.css">
-  <link rel="stylesheet" href="css/home-spotlight.css">
   <link rel="stylesheet" href="css/home-steps.css">
   <link rel="stylesheet" href="css/home-stats.css">
   <link rel="stylesheet" href="css/home-cats.css">
@@ -186,49 +185,6 @@
       <button type="button" class="cat-arc-btn" data-cat-go="-1" aria-label="Danh mục trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
       <span class="cat-arc-hint">Kéo để lướt · rê chuột để dừng</span>
       <button type="button" class="cat-arc-btn" data-cat-go="1" aria-label="Danh mục tiếp theo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
-     </div>
-    </div>
-   </section>
-
-   <!-- ============ 2a. DEAL NỔI BẬT: trượt qua các sản phẩm tiết kiệm nhất, tự chuyển sau 4 giây ============ -->
-   <section class="spot-section" aria-labelledby="spot-title">
-    <div class="container">
-     <div class="spot" id="spot" aria-roledescription="carousel" aria-label="Deal mua chung nổi bật">
-      <h2 class="sr-only" id="spot-title">Deal mua chung nổi bật</h2>
-      <div class="spot-left">
-       <div class="spot-ctrl">
-        <button type="button" class="spot-round" data-spot="-1" aria-label="Sản phẩm trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
-        <button type="button" class="spot-round" data-spot="1" aria-label="Sản phẩm tiếp theo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
-        <span class="spot-count"><b id="spot-idx">01</b> / <span id="spot-total">05</span></span>
-       </div>
-       <div class="spot-text">
-        <p class="spot-eyebrow" id="spot-eyebrow">Deal mua chung</p>
-        <h3 class="spot-title"><span id="spot-l1">Mua chung,</span> <em id="spot-l2">giá tốt hơn.</em></h3>
-        <p class="spot-desc" id="spot-desc"></p>
-        <div class="spot-ctas">
-         <a class="spot-btn spot-btn-light" id="spot-buy" href="products.html">Mua chung ngay <span aria-hidden="true">›</span></a>
-         <a class="spot-btn spot-btn-ghost" href="groups.html">Xem nhóm đang mở</a>
-        </div>
-       </div>
-      </div>
-      <div class="spot-media">
-       <a class="spot-card" id="spot-card" href="products.html"><img id="spot-img" src="images/product-01.webp" alt=""><span class="spot-save" id="spot-save">-17%</span></a>
-      </div>
-      <div class="spot-right">
-       <button type="button" class="spot-next" id="spot-next" aria-label="Sản phẩm tiếp theo"><span>Tiếp theo</span><img id="spot-next-img" src="images/product-02.webp" alt=""></button>
-       <div class="spot-buy">
-        <div class="spot-price" id="spot-price">0đ</div>
-        <div class="spot-retail">Giá lẻ <s id="spot-retail">0đ</s></div>
-        <div class="spot-chip" id="spot-group">Nhóm từ 3 người</div>
-        <p class="spot-label">Số lượng</p>
-        <div class="spot-qty" role="group" aria-label="Số lượng">
-         <button type="button" class="spot-round" data-qty="-1" aria-label="Giảm">−</button>
-         <output id="spot-qty" aria-live="polite">1</output>
-         <button type="button" class="spot-round" data-qty="1" aria-label="Tăng">+</button>
-        </div>
-        <button type="button" class="spot-btn spot-btn-lime" id="spot-add" data-add-cart="" data-qty="1">Thêm vào giỏ</button>
-       </div>
-      </div>
      </div>
     </div>
    </section>
@@ -482,7 +438,6 @@
   <script defer src="js/supabase-commerce.js"></script>
   <script defer src="js/app.js"></script>
   <script defer src="js/home.js"></script>
-  <script defer src="js/home-spotlight.js"></script>
   <script defer src="js/home-steps.js"></script>
   <script defer src="js/home-stats.js"></script>
   <script defer src="js/home-cats.js"></script>
