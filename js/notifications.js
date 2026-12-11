@@ -8,16 +8,25 @@
   const API = window.WeBuyAPI;
   let session = null;
   let server = [];                       // thông báo server của tài khoản đang đăng nhập
+  let serverUnread = 0;
+  let revision = 0;
+  let pendingMark = null;
   // Chỉ mở trang nội bộ của WeBuy (giống ràng buộc cột link trong bảng notifications)
   const safeLink = link => /^[a-z0-9-]+\.html([?#][A-Za-z0-9=&#_.%-]*)?$/i.test(link || '') ? link : 'profile.html';
+  function applyServer(result) {
+    serverUnread = result.unread;
+    server = result.items.map(i => ({ id: 'srv-' + i.id, serverId: i.id, read: i.read,
+      title: i.title + (i.body ? ' · ' + i.body : ''), url: safeLink(i.link) }));
+  }
   async function loadServer() {
-    if (!API || !session) { server = []; return refresh(); }
+    if (!API || !session || pendingMark) return;
+    const current = ++revision;
     try {
-      const n = await API.notifications.list(20);
-      server = (n.items || []).map(i => ({ id: 'srv-' + i.id, serverId: i.id, read: !!i.read,
-        title: i.title + (i.body ? ' · ' + i.body : ''), url: safeLink(i.link) }));
-    } catch { /* lỗi mạng: giữ danh sách cũ, thử lại ở lần làm mới sau */ }
-    refresh();
+      const result = await API.notifications.list(20);
+      if (current !== revision) return;
+      applyServer(result);
+      refresh();
+    } catch { /* Giữ trạng thái đã xác nhận đến lần tải thành công tiếp theo. */ }
   }
   function read(key, fallback) {
     try { return JSON.parse(localStorage.getItem(prefix + key)) ?? fallback; } catch { return fallback; }
@@ -28,8 +37,9 @@
   actions.insertBefore(bell,actions.querySelector('.header-cart'));
   const panel = document.createElement('dialog'); panel.className = 'notice-panel'; panel.setAttribute('aria-labelledby','notice-title');
   panel.innerHTML = `<header><div><small>WeBuy</small><h2 id="notice-title">Thông báo</h2></div><button type="button" aria-label="Đóng">×</button></header>
-    <div class="notice-list"></div><footer><button type="button" data-notice-read>Đọc tất cả</button><button type="button" data-notice-clear>Xóa tất cả</button></footer>`;
+    <div class="notice-list"></div><p role="alert" data-notice-error hidden></p><footer><button type="button" data-notice-read>Đọc tất cả</button><button type="button" data-notice-clear>Xóa tất cả</button></footer>`;
   document.body.append(panel);
+  const errorMessage = panel.querySelector('[data-notice-error]');
   let items = [];
   function refresh() {
     const uid = read('uid',null), wallet = read('rewards',{}), now = new Date();
@@ -55,39 +65,61 @@
     events.push(...Object.values(groupHistory).reverse());
     if (changed) localStorage.setItem(prefix+'groupNotices', JSON.stringify(groupHistory));
     const flags = read('noticeFlags',{});
-    for (const item of server) if (item.read && !flags[item.id]) flags[item.id] = 'read';
-    items = [...server, ...events].filter(item => flags[item.id] !== 'deleted');
-    const unread = items.filter(item => flags[item.id] !== 'read').length;
+    const localItems = events.filter(item => flags[item.id] !== 'deleted');
+    items = [...server.filter(item => flags[item.id] !== 'deleted'), ...localItems];
+    const unread = serverUnread + localItems.filter(item => flags[item.id] !== 'read').length;
     bell.setAttribute('aria-label',`Thông báo · ${unread} chưa đọc`);
     const badge = bell.querySelector('span'); badge.hidden = !unread; badge.textContent = unread > 9 ? '9+' : unread;
     const list = panel.querySelector('.notice-list');
     list.replaceChildren();
     for (const item of items) {
       const link = document.createElement('a'); link.href = item.url; link.textContent = item.title; link.dataset.id = item.id;
-      link.classList.toggle('unread',flags[item.id] !== 'read'); list.append(link);
+      link.classList.toggle('unread',(item.serverId != null ? !item.read : flags[item.id] !== 'read')); list.append(link);
     }
     if (!items.length) list.textContent = 'Bạn chưa có thông báo.';
-    panel.querySelector('[data-notice-read]').disabled = !unread;
-    panel.querySelector('[data-notice-clear]').disabled = !items.length;
+    panel.querySelector('[data-notice-read]').disabled = !!pendingMark || !unread;
+    panel.querySelector('[data-notice-clear]').disabled = !!pendingMark || !items.length;
   }
-  function mark(ids,value) {
-    const flags = read('noticeFlags',{});
-    for (const id of ids) flags[id] = value;
-    localStorage.setItem(prefix+'noticeFlags',JSON.stringify(flags));
-    // Thông báo server: ghi "đã đọc" lên server (xóa = ẩn trên máy này và coi như đã đọc)
-    const serverIds = server.filter(i => ids.includes(i.id) && !i.read).map(i => i.serverId);
-    if (API && session && serverIds.length) {
-      server.forEach(i => { if (serverIds.includes(i.serverId)) i.read = true; });
-      API.notifications.markRead(serverIds).catch(() => {}).finally(loadServer);
+  async function mark(selected, value, all = false) {
+    if (pendingMark) return false;
+    errorMessage.hidden = true;
+    const ids = selected.filter(item => item.serverId != null && !item.read).map(item => item.serverId);
+    if (API && session && (all || ids.length)) {
+      const operation = {};
+      pendingMark = operation;
+      ++revision;
+      refresh();
+      try {
+        const result = all ? await API.notifications.markRead() : await API.notifications.markRead(ids);
+        if (pendingMark !== operation) return false;
+        applyServer(result);
+      } catch {
+        if (pendingMark === operation) {
+          errorMessage.textContent = 'Chưa lưu được trạng thái đã đọc. Bạn thử lại nhé.';
+          errorMessage.hidden = false;
+        }
+        return false;
+      } finally {
+        if (pendingMark === operation) { pendingMark = null; refresh(); }
+      }
     }
+    const flags = read('noticeFlags',{});
+    for (const item of selected) {
+      if (item.serverId == null || value === 'deleted') flags[item.id] = value;
+    }
+    localStorage.setItem(prefix+'noticeFlags',JSON.stringify(flags));
     refresh();
+    return true;
   }
   panel.querySelector('header button').onclick = () => panel.close();
-  panel.querySelector('[data-notice-read]').onclick = () => mark(items.map(i=>i.id),'read');
-  panel.querySelector('[data-notice-clear]').onclick = () => mark(items.map(i=>i.id),'deleted');
-  panel.querySelector('.notice-list').onclick = e => {
-    const a=e.target.closest('a'); if (!a) return;
-    e.preventDefault(); const url=a.href; mark([a.dataset.id],'read'); panel.close(); location.href=url;
+  panel.querySelector('[data-notice-read]').onclick = () => mark(items, 'read', true);
+  panel.querySelector('[data-notice-clear]').onclick = () => mark(items, 'deleted');
+  panel.querySelector('.notice-list').onclick = async e => {
+    const link = e.target.closest('a');
+    if (!link) return;
+    e.preventDefault();
+    const item = items.find(i => i.id === link.dataset.id);
+    if (item && await mark([item], 'read')) location.href = link.href;
   };
   bell.onclick = () => {
     if ([...document.querySelectorAll('[aria-modal="true"],dialog[open]')].some(el=>el.getClientRects().length)) return;
@@ -95,10 +127,23 @@
   };
   for (const name of ['webuy:wallet','webuy:groups']) document.addEventListener(name,refresh);
   document.addEventListener('webuy:notifications',loadServer);
-  window.addEventListener('webuy:session',e=>{ session = e.detail?.session || null; loadServer(); });
+  window.addEventListener('webuy:session', e => {
+    const next = e.detail?.session || null;
+    if (session?.user.id !== next?.user.id) {
+      ++revision;
+      pendingMark = null;
+      server = [];
+      serverUnread = 0;
+      errorMessage.hidden = true;
+    }
+    session = next;
+    refresh();
+    loadServer();
+  });
   window.addEventListener('storage',e=>{if (!e.key || ['groups','rewards','noticeFlags'].some(k=>e.key===prefix+k)) refresh();});
   window.addEventListener('focus',loadServer);
   setInterval(loadServer,60000);
   if (window.WeBuyAuthUI?.getSession) session = window.WeBuyAuthUI.getSession();
+  refresh();
   loadServer();
 })();
