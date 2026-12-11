@@ -14,10 +14,10 @@
   })[c]);
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const invitedGroup = params.get('group')?.toLowerCase();
-  const loginUrl = () => 'webuy-backend-nhi/login.html?' + new URLSearchParams({
-    next: '../' + page + location.search + location.hash
+  const loginUrl = () => 'login.html?' + new URLSearchParams({
+    next: (page || 'index.html') + location.search + location.hash
   });
-  const paymentUrl = orderId => 'webuy-backend-nhi/order-payment.html?id=' + encodeURIComponent(orderId);
+  const paymentUrl = orderId => 'order-payment.html?id=' + encodeURIComponent(orderId);
   const detailUrl = (productId, groupId) => 'product-detail.html?' + new URLSearchParams(
     groupId ? { id: productId, group: groupId } : { id: productId }
   );
@@ -53,7 +53,7 @@
       node.setAttribute('aria-label', `${cart.count} sản phẩm trong giỏ hàng`);
     });
     document.querySelectorAll('.header-avatar').forEach(link => {
-      link.href = session ? 'webuy-backend-nhi/profile.html' : loginUrl();
+      link.href = session ? 'profile.html' : loginUrl();
     });
   }
 
@@ -300,6 +300,43 @@
     displayCart();
   }
 
+  /* Bắt nút thêm vào giỏ trên danh sách sản phẩm (index.html, products.html) và đẩy lên Supabase */
+  async function catalogAddToCart(event) {
+    const btn = event.target.closest('[data-add-cart]');
+    if (!btn) return;
+    const rawId = String(btn.dataset.addCart || '').trim();
+    if (!rawId) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    if (!session) {
+      location.href = loginUrl();
+      return;
+    }
+    if (busy) return;
+
+    const productId = /^\d+$/.test(rawId) ? `prod-${rawId.padStart(2, '0')}` : rawId;
+    const quantity = Math.max(1, Math.min(99, Number(btn.dataset.qty || 1) || 1));
+
+    busy = true;
+    btn.disabled = true;
+    try {
+      cart = await API.cart.add(productId, 'retail', quantity);
+      updateHeader();
+      toast('Đã thêm vào giỏ hàng.');
+    } catch (error) {
+      if (error.status === 401) {
+        location.href = loginUrl();
+        return;
+      }
+      toast(errorText(error), true);
+    } finally {
+      busy = false;
+      btn.disabled = false;
+    }
+  }
+
   async function groupOrCartAction(event) {
     const button = event.target.closest('[data-live-action]');
     if (!button || busy) return;
@@ -409,6 +446,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
+    document.addEventListener('click', catalogAddToCart, true);
     document.addEventListener('click', groupOrCartAction);
     const form = byId('checkout-form');
     if (form) {
