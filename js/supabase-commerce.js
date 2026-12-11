@@ -316,7 +316,7 @@
     }
     if (busy) return;
 
-    const productId = /^\d+$/.test(rawId) ? `prod-${rawId.padStart(2, '0')}` : rawId;
+    const productId = rawId;
     const quantity = Math.max(1, Math.min(99, Number(btn.dataset.qty || 1) || 1));
 
     busy = true;
