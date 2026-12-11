@@ -12,9 +12,9 @@
  *   localStorage.removeItem('webuy_api_mode'); location.reload();   // quay về theo file này
  */
 window.WEBUY_API_CONFIG = {
-  mode: 'mock',
-  supabaseUrl: '',      // VD: 'https://abcdxyz.supabase.co'  (Hoa lấy ở Project Settings > API)
-  supabaseKey: '',      // VD: 'sb_publishable_...' hoặc anon key
+  mode: 'supabase',
+  supabaseUrl: 'https://exctqbouxwywidgeufaq.supabase.co',
+  supabaseKey: 'sb_publishable_UVPgQky67mZtdSTYGa4VEw_2l3oyw6i',
   storageBucket: 'store-assets',
   supabaseJsUrl: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
 };
