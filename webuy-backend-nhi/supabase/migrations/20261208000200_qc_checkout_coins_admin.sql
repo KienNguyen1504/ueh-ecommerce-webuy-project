@@ -495,7 +495,7 @@ declare
   v_extras jsonb := jsonb_build_object('voucher', nullif(upper(btrim(coalesce(p_voucher_code, ''))), ''),
                                        'coins', greatest(coalesce(p_use_coins, 0), 0));
   v_pricing jsonb;
-  v_expires timestamptz := now() + interval '15 minutes';
+  v_expires timestamptz := now() + interval '10 minutes';
 begin
   if p_client_request_id is null then
     perform public.api_error(400, 'REQUEST_ID_REQUIRED', 'Thiếu mã yêu cầu đặt hàng.');
