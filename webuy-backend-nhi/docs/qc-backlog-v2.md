@@ -25,7 +25,7 @@ Lưu cùng secret vào DB (bảng không cấp quyền cho client):
 
 ```sql
 insert into public.payment_provider_secrets(provider, secret)
-values ('sandbox', '<chuoi-ngau-nhien-dai>')
+values ('webuy_sandbox', '<chuoi-ngau-nhien-dai>')
 on conflict (provider) do update set secret = excluded.secret;
 ```
 
@@ -66,7 +66,6 @@ npm run rerun   # chạy migration 2 lần để kiểm tra idempotent
 
 ## 7. Giới hạn còn lại
 
-- Chưa deploy lên project Supabase thật và chưa chạy E2E trên staging (cần URL/anon key của nhóm).
-- Cổng thanh toán thật (VNPay/MoMo sandbox) cần GV duyệt; hiện dùng sandbox nội bộ có ký HMAC.
+- Đã deploy lên Supabase, thống nhất provider 'webuy_sandbox' (BUG-01) và tích hợp cổng thanh toán VNPAY Sandbox qua Edge Function vnpay-gateway.
 - Kiểm thử đồng thời (nhiều kết nối) chưa chạy được vì PGlite chỉ có 1 kết nối; đã dùng khóa hàng, advisory lock và unique key để chặn race.
 - Rate limit nên đặt ở gateway (Supabase/Cloudflare), vì giới hạn trong transaction bị rollback cùng lỗi.
