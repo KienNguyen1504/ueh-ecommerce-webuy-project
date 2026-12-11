@@ -127,29 +127,66 @@
     lis.forEach((li, i) => li.style.setProperty('--o', (i - mid).toFixed(1)));
   }
 
-  /* ---------- 3. Nhóm sắp đủ người ---------- */
+  /* ---------- 3. Nhóm sắp đủ người ----------
+   * Chế độ Supabase (BUG-07): đọc nhóm đang mở từ RPC list_open_groups, cùng nguồn với Group Hub
+   * (groups.html), nên số người trong nhóm khớp nhau. Chế độ demo/LAN: đọc localStorage như trước. */
+  const api = window.WeBuyAPI && window.WeBuyAPI.mode === 'supabase' && !window.WeBuyLan ? window.WeBuyAPI : null;
   function readGroups() {
     try {
       const v = JSON.parse(localStorage.getItem('webuy_demo_v2_groups') || 'null');
       return Array.isArray(v) ? v : [];
     } catch { return []; }
   }
+  const currentRegion = () => { try { return JSON.parse(localStorage.getItem('webuy_demo_v2_location') || '{}').code || 'all'; } catch { return 'all'; } };
   const hoursLeft = ends => {
     if (!ends) return '';
     const h = Math.ceil((ends - Date.now()) / 3600000);
     return h > 0 ? `Còn khoảng ${h} giờ` : 'Đã hết hạn';
   };
-  function initNearGroups() {
-    const box = document.getElementById('near-groups');
-    if (!box) return;
-    const stored = readGroups();
-    const region = JSON.parse(localStorage.getItem('webuy_demo_v2_location') || '{}').code || 'all';
-    const rows = stored.filter(g => region === 'all' || g.regionCode === region).map(g => {
-      const p = products.find(product => product.id === g.productId);
+  function localRows(region) {
+    return readGroups().filter(g => region === 'all' || g.regionCode === region).map(g => {
+      const p = products.find(product => String(product.id) === String(g.productId));
       const need = Number(g.need);
       const count = (Number(g.demoCount) || 0) + (g.members || []).length;
-      return { p, id:g.id, need, count, left:need-count, ends:g.endsAt };
-    }).filter(r => r.p && r.left > 0 && r.ends > Date.now())
+      return { p, id: g.id, need, count, left: need - count, ends: Number(g.endsAt) };
+    });
+  }
+  // Giống fromApi() trong js/groups-hub.js: giá/ảnh lấy từ server, thiếu thì dùng catalog cục bộ.
+  function cloudRow(item) {
+    const g = item.group || {}, sp = item.product || {};
+    const local = products.find(x => String(x.id) === String(sp.id ?? g.productId)) || {};
+    const p = { ...local, id: String(sp.id ?? g.productId), name: sp.name || local.name,
+      image: api.imageUrl(sp.image || local.image), retail: sp.retail ?? local.retail, group: sp.group ?? local.group,
+      category: local.category || sp.category || sp.categoryId || '', minMembers: sp.minMembers ?? local.minMembers };
+    const need = Number(g.capacity) || 0, count = Number(g.occupied) || 0;
+    return { p, id: g.id, need, count, left: need - count, ends: Date.parse(g.endsAt), status: g.status };
+  }
+  let nearSeq = 0, nearCloudOk = false;
+  async function initNearGroups() {
+    const box = document.getElementById('near-groups');
+    if (!box) return;
+    const region = currentRegion();
+    const seq = ++nearSeq;
+    let source;
+    if (api) {
+      if (!nearCloudOk) box.setAttribute('aria-busy', 'true');
+      try {
+        const res = await api.groups.listOpen({ region, scope: 'open', pageSize: 48 });
+        source = (res?.items || []).map(cloudRow).filter(r => r.status === 'OPEN');
+        nearCloudOk = true;
+      } catch (err) {
+        if (seq !== nearSeq) return;
+        box.removeAttribute('aria-busy');
+        if (nearCloudOk) return; // giữ danh sách đang có, lần sau tải lại
+        box.innerHTML = `<li class="near-empty" role="alert">Chưa tải được nhóm mua: ${esc(api.ui.errorMessage(err))} <a class="section-link-light" href="groups.html">Mở Group Hub →</a></li>`;
+        return;
+      }
+      if (seq !== nearSeq) return;
+      box.removeAttribute('aria-busy');
+    } else {
+      source = localRows(region);
+    }
+    const rows = source.filter(r => r.p && r.p.name && r.need > 0 && r.left > 0 && r.ends > Date.now())
       .sort((a, b) => a.left - b.left || b.count / b.need - a.count / a.need || a.p.group - b.p.group)
       .slice(0, 4);
 
@@ -402,8 +439,13 @@
 
   fillStats();
   renderCategories();
-  initNearGroups();
+  void initNearGroups();
   document.addEventListener('webuy:location',initNearGroups);
+  if (api) {
+    // Nhóm thay đổi theo người tham gia / hết hạn: tải lại định kỳ và khi quay lại tab
+    setInterval(() => { if (!document.hidden) void initNearGroups(); }, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) void initNearGroups(); });
+  }
   document.addEventListener('webuy:lan-state',initNearGroups);
   window.addEventListener('storage',e => { if (['webuy_demo_v2_location','webuy_demo_v2_groups'].includes(e.key)) initNearGroups(); });
   document.querySelectorAll('[data-carousel="products"]').forEach(initProducts);
