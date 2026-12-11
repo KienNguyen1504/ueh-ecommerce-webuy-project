@@ -785,6 +785,22 @@
       })
     },
 
+    // Trợ lý WeBuy (AI): Edge Function "weby-chat" giữ API key Gemini, trình duyệt chỉ gửi lịch sử chat ngắn.
+    assistant: {
+      chat: messages => run('assistant.chat', async () => {
+        if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Trợ lý AI cần chế độ Supabase.');
+        const client = await impl.client();
+        const { data, error } = await client.functions.invoke('weby-chat', { body: { messages } });
+        if (error) {
+          const res = error.context;
+          let body = null;
+          try { body = res && typeof res.json === 'function' ? await res.json() : null; } catch { /* không phải JSON */ }
+          throw new ApiError(res?.status || 0, body?.code || 'AI_UNAVAILABLE', body?.message || 'Trợ lý AI chưa phản hồi.');
+        }
+        return data;
+      })
+    },
+
     fulfillment: {
       update: (orderId, status) => v2('fulfillment.update', 'update_order_fulfillment', { p_order_id: orderId, p_status: status }),
       sellerOrders: (limit = 30) => v2('fulfillment.sellerOrders', 'seller_list_orders', { p_limit: limit }, true)

@@ -1,5 +1,11 @@
-/* WeBuy | Trợ lý mua chung (chạy hoàn toàn trên trình duyệt, không gọi AI bên ngoài).
+/* WeBuy | Trợ lý mua chung.
  *
+ * Bản AI (mặc định khi chạy Supabase): gửi câu hỏi tới Edge Function "weby-chat", nơi Gemini đọc dữ liệu thật
+ * (catalog, nhóm đang mở, voucher, phí ship, đơn/Xu của người hỏi) rồi trả lời. API key chỉ nằm trên server.
+ * Nếu function chưa deploy, chưa có key hoặc lỗi, trợ lý tự quay về bộ trả lời theo quy tắc bên dưới.
+ * Tắt AI: đặt assistantAI: false trong js/api-config.js.
+ *
+ * Bộ trả lời theo quy tắc (chạy trên trình duyệt, dùng khi không có AI):
  * Cách hoạt động: 1) chuẩn hóa câu hỏi (bỏ dấu, chữ thường) → 2) nhận diện Ý ĐỊNH (intent)
  * → 3) trích THAM SỐ (danh mục, ngân sách, khu vực, từ khóa sản phẩm, kiểu sắp xếp)
  * → 4) truy vấn dữ liệu thật của site (WEBUY_PRODUCTS, nhóm trong localStorage hoặc Supabase)
@@ -190,7 +196,7 @@
   /* ------------------------------------------------------------------ Giao diện */
   const root = document.createElement('div');
   root.id = 'weby-assistant';
-  root.innerHTML = `<button class="assistant-launch" type="button" aria-label="Mở trợ lý mua chung" aria-expanded="false"><span aria-hidden="true">✦</span><b>Trợ lý WeBuy</b></button><section class="assistant-panel" hidden aria-label="Trợ lý mua chung"><header><div><strong>Trợ lý mua chung WeBuy</strong><small>Gợi ý theo catalog & nhóm đang mở</small></div><button type="button" class="assistant-close" aria-label="Đóng">×</button></header><div class="assistant-messages" aria-live="polite"></div><form class="assistant-form"><input name="question" placeholder="Hỏi về sản phẩm, nhóm, phí ship, Xu..." autocomplete="off" maxlength="200" required><button type="submit">Gửi</button></form><p class="assistant-disclaimer">Trợ lý trả lời theo quy tắc dựa trên dữ liệu sản phẩm và nhóm của WeBuy; không dùng AI bên ngoài, không tự xác nhận tồn kho.</p></section>`;
+  root.innerHTML = `<button class="assistant-launch" type="button" aria-label="Mở trợ lý mua chung" aria-expanded="false"><span aria-hidden="true">✦</span><b>Trợ lý WeBuy</b></button><section class="assistant-panel" hidden aria-label="Trợ lý mua chung"><header><div><strong>Trợ lý mua chung WeBuy</strong><small>Gợi ý theo catalog & nhóm đang mở</small></div><button type="button" class="assistant-close" aria-label="Đóng">×</button></header><div class="assistant-messages" aria-live="polite"></div><form class="assistant-form"><input name="question" placeholder="Hỏi về sản phẩm, nhóm, phí ship, Xu..." autocomplete="off" maxlength="200" required><button type="submit">Gửi</button></form><p class="assistant-disclaimer"></p></section>`;
   document.body.append(root);
   const style = document.createElement('style');
   style.textContent = `.assistant-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.assistant-chip{border:1px solid var(--wb-line,#dfe7dc);background:#fff;color:var(--wb-green-700,#0d6b47);border-radius:20px;padding:5px 10px;font:inherit;font-size:11px;font-weight:700;cursor:pointer}.assistant-chip:hover{background:var(--wb-green-700,#0d6b47);color:#fff}.assistant-message ul{margin:6px 0 0;padding-left:18px}.assistant-message li{margin:2px 0}.assistant-product .ap-tag{display:inline-block;margin-top:3px;font-size:9px;font-weight:800;color:#b44b00;background:#fff1e4;border-radius:10px;padding:1px 7px}.assistant-more{display:inline-block;margin-top:8px;font-weight:800;color:var(--wb-green-700,#0d6b47)}`;
@@ -376,13 +382,70 @@
   /* ------------------------------------------------------------------ Sự kiện */
   let greeted = false;
   function open() {
-    panel.hidden = false; launch.setAttribute('aria-expanded', 'true');
+    panel.hidden = false; launch.setAttribute('aria-expanded', 'true'); showMode();
     if (!greeted) { greeted = true; append('Chào bạn! Bạn cần tìm món gì, ngân sách bao nhiêu, hay muốn xem nhóm nào sắp đủ người? Ví dụ: <b>có 300k mua balo</b>.' + chips(DEFAULT_CHIPS)); }
     panel.querySelector('input').focus();
   }
   launch.addEventListener('click', () => { if (panel.hidden) open(); else { panel.hidden = true; launch.setAttribute('aria-expanded', 'false'); } });
   root.querySelector('.assistant-close').addEventListener('click', () => { panel.hidden = true; launch.setAttribute('aria-expanded', 'false'); });
-  const ask = text => { append(esc(text), 'assistant-user'); Promise.resolve(respond(text)).catch(() => append('Có lỗi khi tra cứu, bạn thử lại nhé.')); };
+  /* ------------------------------------------------------------------ Trả lời bằng AI (Edge Function weby-chat) */
+  const DISCLAIMER_AI = 'Trợ lý dùng AI (Gemini) trên dữ liệu sản phẩm, nhóm và chính sách WeBuy. AI có thể nhầm, hãy kiểm tra lại giá ở trang sản phẩm.';
+  const DISCLAIMER_RULES = 'Trợ lý trả lời theo quy tắc dựa trên dữ liệu sản phẩm và nhóm của WeBuy; không tự xác nhận tồn kho.';
+  let aiOff = window.WEBUY_API_CONFIG?.assistantAI === false;
+  const aiEnabled = () => !aiOff && !!(api() && api().assistant);
+  const disclaimer = root.querySelector('.assistant-disclaimer');
+  const showMode = () => { disclaimer.textContent = aiEnabled() ? DISCLAIMER_AI : DISCLAIMER_RULES; };
+  showMode();
+  const history = []; // [{ role: 'user' | 'assistant', content }] gửi kèm để AI hiểu ngữ cảnh
+  /* Markdown tối giản và an toàn: **đậm**, gạch đầu dòng, link tương đối trong site */
+  function renderAnswer(md) {
+    const inline = t => esc(t)
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, href) => {
+        const h = href.replace(/&amp;/g, '&');
+        return /^[a-z0-9-]+\.html([?#][^"'<>\s]*)?$/i.test(h) ? `<a href="${esc(h)}">${label}</a>` : label;
+      });
+    let html = '', list = false;
+    String(md).split('\n').forEach(line => {
+      const m = line.match(/^\s*(?:[-*•]|\d+\.)\s+(.*)$/);
+      if (m) { if (!list) { html += '<ul>'; list = true; } html += `<li>${inline(m[1])}</li>`; return; }
+      if (list) { html += '</ul>'; list = false; }
+      if (line.trim()) html += `<p style="margin:0 0 6px">${inline(line)}</p>`;
+    });
+    return html + (list ? '</ul>' : '');
+  }
+  async function respondAI(text) {
+    history.push({ role: 'user', content: text });
+    const typing = document.createElement('div');
+    typing.className = 'assistant-message assistant-bot';
+    typing.textContent = 'Đang tra cứu…';
+    messages.append(typing); messages.scrollTop = messages.scrollHeight;
+    try {
+      const res = await api().assistant.chat(history.slice(-12));
+      typing.remove();
+      const cards = (res.products || []).slice(0, 3).map(p0 => {
+        const p = products().find(x => String(x.id) === String(p0.id)) || p0;
+        return productCard(p, `Giá nhóm ${money(p.group)} · lẻ ${money(p.retail)} · tiết kiệm ${savingPct(p)}%`, `Nhóm từ ${p.minMembers} người`);
+      }).join('');
+      append(renderAnswer(res.answer) + cards);
+      history.push({ role: 'assistant', content: String(res.answer).slice(0, 800) });
+      return true;
+    } catch (e) {
+      typing.remove();
+      history.pop();
+      if (e && e.status === 429) { append(esc(e.message || 'Bạn hỏi hơi nhanh, đợi vài phút rồi hỏi tiếp nhé.')); return true; }
+      /* Function chưa deploy / chưa có key / lỗi AI: dùng bộ quy tắc cho phần còn lại của phiên */
+      aiOff = true; showMode();
+      return false;
+    }
+  }
+
+  const ask = text => {
+    append(esc(text), 'assistant-user');
+    Promise.resolve(aiEnabled() ? respondAI(text) : false)
+      .then(done => done || respond(text))
+      .catch(() => append('Có lỗi khi tra cứu, bạn thử lại nhé.'));
+  };
   root.querySelector('form').addEventListener('submit', e => {
     e.preventDefault();
     const input = e.currentTarget.elements.question, text = input.value.trim();
@@ -393,5 +456,5 @@
   messages.addEventListener('click', e => { const c = e.target.closest('[data-ask]'); if (c) ask(c.dataset.ask); });
 
   /* Cho phép kiểm thử tự động: window.WeBuyAssistant.ask('...') */
-  window.WeBuyAssistant = { ask, respond, _parse: { words, findBudget, findCategoryTerm, findRegion, matchProducts, narrow, stripRegions } };
+  window.WeBuyAssistant = { ask, respond, respondAI, renderAnswer, isAI: aiEnabled, _parse: { words, findBudget, findCategoryTerm, findRegion, matchProducts, narrow, stripRegions } };
 })();
