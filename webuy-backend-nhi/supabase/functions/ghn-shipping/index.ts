@@ -1,6 +1,6 @@
-// WeBuy | Edge Function "ghn-shipping" (SH02): trung gian gọi API GHN Staging an toàn.
-// Hỗ trợ 4 action: provinces | districts | wards | calculate_fee
-// GHN_TOKEN và GHN_SHOP_ID chỉ đọc từ Supabase Secrets, tuyệt đối không trả về trình duyệt.
+// WeBuy | Edge Function "ghn-shipping"
+// Actions: provinces | districts | wards | calculate_fee | quote_shipping | sync_status
+import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -13,6 +13,37 @@ const json = (status: number, body: unknown) =>
     status,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
+
+const REGION_BY_PROVINCE_ID: Record<number, string> = {
+  202: 'hcm', // TP.HCM
+  201: 'hn',  // Hà Nội
+  203: 'dn',  // Đà Nẵng
+  205: 'dna', // Đồng Nai
+  224: 'hp',  // Hải Phòng
+  220: 'ct',  // Cần Thơ
+  223: 'hue', // Thừa Thiên Huế
+};
+
+const GHN_TO_FULFILLMENT: Record<string, string> = {
+  ready_to_pick: 'WAITING_PICKUP',
+  picking: 'WAITING_PICKUP',
+  money_collect_picking: 'WAITING_PICKUP',
+  picked: 'SHIPPING',
+  storing: 'SHIPPING',
+  transporting: 'SHIPPING',
+  sorting: 'SHIPPING',
+  delivering: 'SHIPPING',
+  money_collect_delivering: 'SHIPPING',
+  delivered: 'DELIVERED',
+  delivery_fail: 'RETURNED',
+  waiting_to_return: 'RETURNED',
+  return: 'RETURNED',
+  return_transporting: 'RETURNED',
+  return_sorting: 'RETURNED',
+  returning: 'RETURNED',
+  returned: 'RETURNED',
+  cancel: 'RETURNED',
+};
 
 async function ghnFetch(
   url: string,
@@ -29,7 +60,7 @@ async function ghnFetch(
     method: options.method ?? 'POST',
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-    signal: AbortSignal.timeout(6000),
+    signal: AbortSignal.timeout(5000),
   });
 
   const payload = await res.json().catch(() => ({}));
@@ -39,17 +70,100 @@ async function ghnFetch(
   return payload.data;
 }
 
+async function calcGhnFeeAndLead(
+  base: string,
+  token: string,
+  shopId: string,
+  params: {
+    fromDistrictId: number;
+    fromWardCode: string;
+    toDistrictId: number;
+    toWardCode: string;
+    weight: number;
+    length: number;
+    width: number;
+    height: number;
+    insuranceValue: number;
+  },
+) {
+  let serviceId: number | null = null;
+  try {
+    const services = await ghnFetch(`${base}/v2/shipping-order/available-services`, token, {
+      method: 'POST',
+      body: {
+        shop_id: Number(shopId),
+        from_district: params.fromDistrictId,
+        to_district: params.toDistrictId,
+      },
+    });
+    if (Array.isArray(services) && services.length > 0) {
+      const light = services.find((s: Record<string, unknown>) => s.service_type_id === 2) || services[0];
+      serviceId = Number(light.service_id) || null;
+    }
+  } catch {
+    serviceId = null;
+  }
+
+  const feeBody: Record<string, unknown> = {
+    from_district_id: params.fromDistrictId,
+    from_ward_code: params.fromWardCode,
+    to_district_id: params.toDistrictId,
+    to_ward_code: params.toWardCode,
+    weight: params.weight,
+    length: params.length,
+    width: params.width,
+    height: params.height,
+    insurance_value: params.insuranceValue,
+    service_type_id: 2,
+  };
+  if (serviceId) feeBody.service_id = serviceId;
+
+  const feePromise = ghnFetch(`${base}/v2/shipping-order/fee`, token, {
+    method: 'POST',
+    shopId,
+    body: feeBody,
+  });
+
+  const leadPromise = serviceId
+    ? ghnFetch(`${base}/v2/shipping-order/leadtime`, token, {
+        method: 'POST',
+        shopId,
+        body: {
+          from_district_id: params.fromDistrictId,
+          from_ward_code: params.fromWardCode,
+          to_district_id: params.toDistrictId,
+          to_ward_code: params.toWardCode,
+          service_id: serviceId,
+        },
+      }).catch(() => null)
+    : Promise.resolve(null);
+
+  const [feeData, leadData] = await Promise.all([feePromise, leadPromise]);
+  const leadtime = leadData?.leadtime ? Number(leadData.leadtime) : null;
+  const expectedDeliveryAt = leadtime ? new Date(leadtime * 1000).toISOString() : null;
+  const etaDays = leadtime ? Math.max(1, Math.ceil((leadtime * 1000 - Date.now()) / 86400000)) : 3;
+
+  return {
+    rawFee: Number(feeData?.total ?? 0),
+    serviceFee: Number(feeData?.service_fee ?? 0),
+    insuranceFee: Number(feeData?.insurance_fee ?? 0),
+    serviceId,
+    leadtime,
+    expectedDeliveryAt,
+    etaDays,
+  };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return json(200, { ok: true });
   if (req.method !== 'POST') return json(405, { ok: false, code: 'METHOD_NOT_ALLOWED' });
 
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
   const base = (Deno.env.get('GHN_API_BASE') || 'https://dev-online-gateway.ghn.vn/shiip/public-api').replace(/\/+$/, '');
   const token = Deno.env.get('GHN_TOKEN') || '';
   const shopId = Deno.env.get('GHN_SHOP_ID') || '';
-
-  if (!token || !shopId) {
-    return json(500, { ok: false, code: 'GHN_NOT_CONFIGURED', message: 'Thiếu GHN_TOKEN hoặc GHN_SHOP_ID trên server.' });
-  }
 
   let body: Record<string, unknown>;
   try {
@@ -59,10 +173,12 @@ Deno.serve(async (req) => {
   }
 
   const action = String(body.action || '').trim();
+  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
   try {
-    // 1) Lấy danh sách Tỉnh / Thành phố
+    // 1) Provinces
     if (action === 'provinces') {
+      if (!token) return json(500, { ok: false, code: 'GHN_NOT_CONFIGURED' });
       const data = await ghnFetch(`${base}/master-data/province`, token, { method: 'GET' });
       const items = (Array.isArray(data) ? data : []).map((p: Record<string, unknown>) => ({
         provinceId: p.ProvinceID,
@@ -72,11 +188,11 @@ Deno.serve(async (req) => {
       return json(200, { ok: true, action, data: items });
     }
 
-    // 2) Lấy danh sách Quận / Huyện theo province_id
+    // 2) Districts
     if (action === 'districts') {
       const provinceId = Number(body.province_id);
       if (!Number.isInteger(provinceId) || provinceId <= 0) {
-        return json(400, { ok: false, code: 'INVALID_PROVINCE_ID', message: 'Cần truyền province_id hợp lệ.' });
+        return json(400, { ok: false, code: 'INVALID_PROVINCE_ID' });
       }
       const data = await ghnFetch(`${base}/master-data/district`, token, {
         method: 'POST',
@@ -90,11 +206,11 @@ Deno.serve(async (req) => {
       return json(200, { ok: true, action, data: items });
     }
 
-    // 3) Lấy danh sách Phường / Xã theo district_id
+    // 3) Wards
     if (action === 'wards') {
       const districtId = Number(body.district_id);
       if (!Number.isInteger(districtId) || districtId <= 0) {
-        return json(400, { ok: false, code: 'INVALID_DISTRICT_ID', message: 'Cần truyền district_id hợp lệ.' });
+        return json(400, { ok: false, code: 'INVALID_DISTRICT_ID' });
       }
       const data = await ghnFetch(`${base}/master-data/ward`, token, {
         method: 'POST',
@@ -108,103 +224,166 @@ Deno.serve(async (req) => {
       return json(200, { ok: true, action, data: items });
     }
 
-    // 4) Tính phí vận chuyển gốc + thời gian giao dự kiến (leadtime)
+    // 4) Calculate Fee gốc (SH02)
     if (action === 'calculate_fee') {
+      if (!token || !shopId) return json(500, { ok: false, code: 'GHN_NOT_CONFIGURED' });
       const toDistrictId = Number(body.to_district_id);
       const toWardCode = String(body.to_ward_code || '').trim();
       if (!Number.isInteger(toDistrictId) || toDistrictId <= 0 || !toWardCode) {
-        return json(400, {
-          ok: false,
-          code: 'INVALID_DESTINATION',
-          message: 'Cần truyền to_district_id (số) và to_ward_code (chuỗi).',
-        });
+        return json(400, { ok: false, code: 'INVALID_DESTINATION' });
       }
+      const res = await calcGhnFeeAndLead(base, token, shopId, {
+        fromDistrictId: Number(body.from_district_id || Deno.env.get('GHN_FROM_DISTRICT_ID') || 1452),
+        fromWardCode: String(body.from_ward_code || Deno.env.get('GHN_FROM_WARD_CODE') || '21012'),
+        toDistrictId,
+        toWardCode,
+        weight: Math.min(30000, Math.max(100, Number(body.weight) || 500)),
+        length: Math.max(1, Number(body.length) || 20),
+        width: Math.max(1, Number(body.width) || 15),
+        height: Math.max(1, Number(body.height) || 10),
+        insuranceValue: Math.max(0, Number(body.insurance_value) || 0),
+      });
+      return json(200, { ok: true, action, carrier: 'GHN', ...res });
+    }
 
-      // Kho gửi mặc định: Quận 10, TP.HCM (có thể đổi bằng tham số hoặc Secret)
-      const fromDistrictId = Number(body.from_district_id || Deno.env.get('GHN_FROM_DISTRICT_ID') || 1452);
-      const fromWardCode = String(body.from_ward_code || Deno.env.get('GHN_FROM_WARD_CODE') || '21012');
+    // 5) SH04: Báo giá vận chuyển chuẩn WeBuy (GHN ưu tiên + Fallback bảng khu vực + Freeship)
+    if (action === 'quote_shipping') {
+      const provinceId = Number(body.province_id) || 0;
+      const toDistrictId = Number(body.to_district_id) || 0;
+      const toWardCode = String(body.to_ward_code || '').trim();
+      const regionCode = String(body.region_code || REGION_BY_PROVINCE_ID[provinceId] || 'all').toLowerCase();
+      const netGoods = Math.max(0, Number(body.net_goods ?? body.subtotal) || 0);
       const weight = Math.min(30000, Math.max(100, Number(body.weight) || 500));
-      const length = Math.max(1, Number(body.length) || 20);
-      const width = Math.max(1, Number(body.width) || 15);
-      const height = Math.max(1, Number(body.height) || 10);
-      const insuranceValue = Math.max(0, Number(body.insurance_value) || 0);
 
-      // Tra gói dịch vụ khả dụng trên tuyến (ưu tiên service_type_id = 2: Hàng nhẹ < 20kg)
-      let serviceId: number | null = null;
-      try {
-        const services = await ghnFetch(`${base}/v2/shipping-order/available-services`, token, {
-          method: 'POST',
-          body: { shop_id: Number(shopId), from_district: fromDistrictId, to_district: toDistrictId },
-        });
-        if (Array.isArray(services) && services.length > 0) {
-          const light = services.find((s: Record<string, unknown>) => s.service_type_id === 2) || services[0];
-          serviceId = Number(light.service_id) || null;
-        }
-      } catch {
-        serviceId = null;
-      }
-
-      // Gọi song song API tính cước (/fee) và API thời gian dự kiến (/leadtime)
-      const feeBody: Record<string, unknown> = {
-        from_district_id: fromDistrictId,
-        from_ward_code: fromWardCode,
-        to_district_id: toDistrictId,
-        to_ward_code: toWardCode,
-        weight,
-        length,
-        width,
-        height,
-        insurance_value: insuranceValue,
-        service_type_id: 2,
-      };
-      if (serviceId) feeBody.service_id = serviceId;
-
-      const feePromise = ghnFetch(`${base}/v2/shipping-order/fee`, token, {
-        method: 'POST',
-        shopId,
-        body: feeBody,
+      // Lấy cấu hình ngưỡng freeship & giá fallback từ bảng shipping_zones
+      const { data: zoneQuote } = await admin.rpc('shipping_quote', {
+        p_region: regionCode,
+        p_subtotal: netGoods,
       });
 
-      const leadPromise = serviceId
-        ? ghnFetch(`${base}/v2/shipping-order/leadtime`, token, {
-            method: 'POST',
-            shopId,
-            body: {
-              from_district_id: fromDistrictId,
-              from_ward_code: fromWardCode,
-              to_district_id: toDistrictId,
-              to_ward_code: toWardCode,
-              service_id: serviceId,
-            },
-          }).catch(() => null)
-        : Promise.resolve(null);
+      const freeThreshold = zoneQuote?.freeThreshold ? Number(zoneQuote.freeThreshold) : 499000;
+      const fallbackRawFee = Number(zoneQuote?.baseFee ?? 32000);
+      const fallbackEtaDays = Number(zoneQuote?.etaDays ?? 5);
 
-      const [feeData, leadData] = await Promise.all([feePromise, leadPromise]);
-      const leadtime = leadData?.leadtime ? Number(leadData.leadtime) : null;
-      const expectedDeliveryAt = leadtime ? new Date(leadtime * 1000).toISOString() : null;
-      const etaDays = leadtime
-        ? Math.max(1, Math.ceil((leadtime * 1000 - Date.now()) / 86400000))
-        : 3;
+      let carrier = 'GHN';
+      let fallbackUsed = false;
+      let fallbackReason: string | null = null;
+      let rawShippingFee = fallbackRawFee;
+      let etaDays = fallbackEtaDays;
+      let expectedDeliveryAt: string | null = null;
+      let leadtime: number | null = null;
+
+      if (token && shopId && toDistrictId > 0 && toWardCode) {
+        try {
+          const ghn = await calcGhnFeeAndLead(base, token, shopId, {
+            fromDistrictId: Number(body.from_district_id || Deno.env.get('GHN_FROM_DISTRICT_ID') || 1452),
+            fromWardCode: String(body.from_ward_code || Deno.env.get('GHN_FROM_WARD_CODE') || '21012'),
+            toDistrictId,
+            toWardCode,
+            weight,
+            length: Math.max(1, Number(body.length) || 20),
+            width: Math.max(1, Number(body.width) || 15),
+            height: Math.max(1, Number(body.height) || 10),
+            insuranceValue: netGoods,
+          });
+          if (ghn.rawFee > 0) {
+            rawShippingFee = ghn.rawFee;
+            etaDays = ghn.etaDays;
+            expectedDeliveryAt = ghn.expectedDeliveryAt;
+            leadtime = ghn.leadtime;
+          } else {
+            throw new Error('GHN returned 0 fee');
+          }
+        } catch (err) {
+          carrier = 'WEBUY_FALLBACK';
+          fallbackUsed = true;
+          fallbackReason = err instanceof Error ? err.message : 'GHN unavailable';
+        }
+      } else {
+        carrier = 'WEBUY_FALLBACK';
+        fallbackUsed = true;
+        fallbackReason = 'Thiếu district_id/ward_code hoặc chưa cấu hình GHN';
+      }
+
+      const qualifiesFree = netGoods > 0 && netGoods >= freeThreshold;
+      const shippingDiscount = qualifiesFree ? rawShippingFee : 0;
+      const shippingFee = Math.max(0, rawShippingFee - shippingDiscount);
 
       return json(200, {
         ok: true,
         action,
-        carrier: 'GHN',
-        rawFee: Number(feeData?.total ?? 0),
-        serviceFee: Number(feeData?.service_fee ?? 0),
-        insuranceFee: Number(feeData?.insurance_fee ?? 0),
-        serviceId,
+        carrier,
+        fallbackUsed,
+        fallbackReason,
+        regionCode: zoneQuote?.regionCode || regionCode,
+        zone: zoneQuote?.zone || 'Toàn quốc',
+        netGoods,
+        freeThreshold,
+        rawShippingFee,
+        shippingDiscount,
+        shippingFee,
+        etaDays,
         leadtime,
         expectedDeliveryAt,
-        etaDays,
+        total: netGoods + shippingFee,
       });
     }
 
-    return json(400, {
-      ok: false,
-      code: 'INVALID_ACTION',
-      message: 'action phải là 1 trong: provinces, districts, wards, calculate_fee.',
-    });
+    // 6) SH07: Đồng bộ trạng thái vận đơn từ GHN về DB
+    if (action === 'sync_status') {
+      const authHeader = req.headers.get('Authorization') || '';
+      const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
+      const { data: authData } = await userClient.auth.getUser();
+      if (!authData?.user) return json(401, { ok: false, code: 'UNAUTHORIZED', message: 'Cần đăng nhập.' });
+
+      const orderId = String(body.orderId || '').trim();
+      if (!orderId) return json(400, { ok: false, code: 'ORDER_ID_REQUIRED' });
+
+      const { data: order, error: orderErr } = await admin
+        .from('orders')
+        .select('id, user_id, tracking_code, fulfillment_status, ghn_status')
+        .eq('id', orderId)
+        .single();
+      if (orderErr || !order) return json(404, { ok: false, code: 'ORDER_NOT_FOUND' });
+      if (!order.tracking_code) {
+        return json(409, { ok: false, code: 'NO_TRACKING_CODE', message: 'Đơn chưa có mã vận đơn GHN.' });
+      }
+
+      const detail = await ghnFetch(`${base}/v2/shipping-order/detail`, token, {
+        method: 'POST',
+        body: { order_code: order.tracking_code },
+      });
+      const ghnStatus = String(detail?.status || 'ready_to_pick').toLowerCase();
+      const mapped = GHN_TO_FULFILLMENT[ghnStatus] || order.fulfillment_status;
+
+      const patch: Record<string, unknown> = { ghn_status: ghnStatus, fulfillment_status: mapped };
+      if (mapped === 'SHIPPING') patch.shipped_at = new Date().toISOString();
+      if (mapped === 'DELIVERED') patch.delivered_at = new Date().toISOString();
+
+      await admin.from('orders').update(patch).eq('id', order.id);
+
+      if (mapped !== order.fulfillment_status && ['SHIPPING', 'DELIVERED'].includes(mapped)) {
+        await admin.rpc('notify', {
+          p_user: order.user_id,
+          p_event: `order:${order.id}:ghn:${mapped}`,
+          p_type: 'order',
+          p_title: mapped === 'SHIPPING' ? `Đơn ${order.id} đang được GHN giao` : `Đơn ${order.id} đã giao thành công`,
+          p_body: `Mã vận đơn GHN: ${order.tracking_code}`,
+          p_link: 'profile.html',
+        });
+      }
+
+      return json(200, {
+        ok: true,
+        action,
+        orderId: order.id,
+        trackingCode: order.tracking_code,
+        ghnStatus,
+        fulfillmentStatus: mapped,
+      });
+    }
+
+    return json(400, { ok: false, code: 'INVALID_ACTION' });
   } catch (err) {
     return json(502, {
       ok: false,
