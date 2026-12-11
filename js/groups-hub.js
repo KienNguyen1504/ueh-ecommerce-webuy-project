@@ -37,7 +37,10 @@
   function fromApi(item) {
     const g = item.group, p = item.product || {};
     const local = products.find(x => String(x.id) === String(p.id)) || {};
-    const state = g.status === 'OPEN' ? 'open' : g.status === 'FULL' || g.status === 'COMPLETED' ? 'full' : 'expired';
+    // Nhóm còn OPEN trên DB nhưng đã quá hạn (chưa được dọn) thì không hiện như đang mở (P1-07)
+    const ended = Date.parse(g.endsAt) <= Date.now();
+    const state = g.status === 'OPEN' ? (ended ? 'expired' : g.occupied >= g.capacity ? 'full' : 'open')
+      : g.status === 'FULL' || g.status === 'COMPLETED' ? 'full' : 'expired';
     return {
       id: g.id, need: g.capacity, count: g.occupied, missing: Math.max(0, g.capacity - g.occupied),
       endsAt: Date.parse(g.endsAt), regionCode: g.regionCode, state, mine: !!item.myReservation, isDemo: false,
@@ -109,7 +112,8 @@
 
   function paint(list) {
     latest = list;
-    const shown = api ? list : applyFilters(list);
+    // Server đã lọc; tab "Đang mở" vẫn bỏ nhóm quá hạn/đủ người mà DB chưa kịp đổi trạng thái
+    const shown = api ? list.filter(g => filters.scope !== 'open' || g.state === 'open') : applyFilters(list);
     document.getElementById('groups-count').textContent = `${shown.length} nhóm ${filters.scope === 'open' ? 'đang mở phù hợp' : 'trong lịch sử'}`;
     grid.removeAttribute('aria-busy');
     grid.innerHTML = shown.length ? shown.map(g => card(g)).join('')

@@ -3,20 +3,37 @@
   'use strict';
   const band = document.querySelector('.num-band');
   if (!band) return;
-  const products = (window.WEBUY_PRODUCTS || []).filter(p => p && p.id);
-  let groups = [];
-  try { groups = JSON.parse(localStorage.getItem('webuy_demo_v2_groups') || '[]'); } catch { groups = []; }
-  const open = groups.map(g => {
-    const p = products.find(x => String(x.id) === String(g.productId));
-    const count = (Number(g.demoCount) || 0) + (g.members || []).length, need = Number(g.need) || (p && p.minMembers) || 2;
-    return { open: p && Date.now() < g.endsAt && count < need, missing: need - count };
-  }).filter(g => g.open);
-  const values = {
-    products: products.length,
-    cats: new Set(products.map(p => p.category)).size,
-    one: open.filter(g => g.missing === 1).length,
-    save: Math.max(0, ...products.filter(p => p.retail > 0).map(p => Math.round((1 - p.group / p.retail) * 100)))
-  };
+  // Chế độ demo: sản phẩm từ catalog-data.js, nhóm từ localStorage.
+  // Chế độ Supabase (P1-07): dùng window.WeBuyHomeData do js/home.js tạo (search_products + list_open_groups).
+  const values = { products: 0, cats: 0, one: 0, save: 0 };
+  function compute(products, open) {
+    values.products = products.length;
+    values.cats = new Set(products.map(p => p.category)).size;
+    values.one = open.filter(g => g.missing === 1).length;
+    values.save = Math.max(0, ...products.filter(p => p.retail > 0).map(p => Math.round((1 - p.group / p.retail) * 100)));
+  }
+  const cloud = window.WeBuyHomeData && window.WeBuyHomeData.products ? window.WeBuyHomeData : null;
+  if (!cloud) {
+    const products = (window.WEBUY_PRODUCTS || []).filter(p => p && p.id);
+    let groups = [];
+    try { groups = JSON.parse(localStorage.getItem('webuy_demo_v2_groups') || '[]'); } catch { groups = []; }
+    const open = groups.map(g => {
+      const p = products.find(x => String(x.id) === String(g.productId));
+      const count = (Number(g.demoCount) || 0) + (g.members || []).length, need = Number(g.need) || (p && p.minMembers) || 2;
+      return { open: p && Date.now() < g.endsAt && count < need, missing: need - count };
+    }).filter(g => g.open);
+    compute(products, open);
+  } else {
+    Promise.all([
+      cloud.products.then(r => r.items),
+      cloud.openGroups().then(r => (r?.items || []).map(it => it.group || {})
+        .filter(g => g.status === 'OPEN' && Date.parse(g.endsAt) > Date.now())
+        .map(g => ({ missing: (Number(g.capacity) || 0) - (Number(g.occupied) || 0) })).filter(g => g.missing > 0))
+    ]).then(([products, open]) => {
+      compute(products, open);
+      if (band.classList.contains('is-in')) run();
+    }).catch(err => console.error('[home-stats]', err));
+  }
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fmt = n => new Intl.NumberFormat('vi-VN').format(n);
   function count(el) {

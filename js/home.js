@@ -10,10 +10,12 @@
   'use strict';
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const products = window.WEBUY_PRODUCTS || [];
+  // Chế độ Supabase (P1-07): thay bằng danh sách sản phẩm đang bán trên DB khi tải xong.
+  let products = window.WEBUY_PRODUCTS || [];
   const categories = window.WEBUY_CATEGORIES || [];
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const money = n => new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + 'đ';
+  const api = window.WeBuyAPI && window.WeBuyAPI.mode === 'supabase' && !window.WeBuyLan ? window.WeBuyAPI : null;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const motionScale = () => reduceMotion.matches ? 0 : (window.innerWidth < 768 ? 0.45 : 1);
   const detailURL = p => `product-detail.html?id=${encodeURIComponent(String(p.id))}`;
@@ -130,7 +132,6 @@
   /* ---------- 3. Nhóm sắp đủ người ----------
    * Chế độ Supabase (BUG-07): đọc nhóm đang mở từ RPC list_open_groups, cùng nguồn với Group Hub
    * (groups.html), nên số người trong nhóm khớp nhau. Chế độ demo/LAN: đọc localStorage như trước. */
-  const api = window.WeBuyAPI && window.WeBuyAPI.mode === 'supabase' && !window.WeBuyLan ? window.WeBuyAPI : null;
   function readGroups() {
     try {
       const v = JSON.parse(localStorage.getItem('webuy_demo_v2_groups') || 'null');
@@ -261,14 +262,16 @@
       </article>`;
   };
 
+  const featuredList = () => {
+    const featured = products.filter(p => FEATURED_BADGES.includes(p.badge));
+    return (featured.length >= 5 ? featured : products).slice(0, 12);
+  };
   function initProducts(root) {
     const viewport = root.querySelector('.fp-viewport');
     const track = root.querySelector('.fp-track');
     if (!viewport || !track || !products.length) return;
-    const featured = products.filter(p => FEATURED_BADGES.includes(p.badge));
-    const list = (featured.length >= 5 ? featured : products).slice(0, 12);
-
-    track.insertAdjacentHTML('beforeend', list.map(productCard).join(''));
+    track.querySelectorAll('.fp-card, .fp-skeleton-card').forEach(el => el.remove());
+    track.insertAdjacentHTML('beforeend', featuredList().map(productCard).join(''));
     const cards = Array.from(track.querySelectorAll('.fp-card'));
     const prev = root.querySelector('.car-prev');
     const next = root.querySelector('.car-next');
@@ -437,8 +440,49 @@
     go(0); restart();
   }
 
+  /* ---------- Dữ liệu cloud cho trang chủ (P1-07) ----------
+   * Sản phẩm nổi bật, số liệu và số SP mỗi danh mục lấy từ search_products (chỉ SP published),
+   * giá/ảnh/nhãn theo DB. Nhóm sắp đủ người lấy từ list_open_groups (xem initNearGroups).
+   * js/home-stats.js dùng chung kết quả qua window.WeBuyHomeData. */
+  const cloudProducts = api
+    ? api.products.search({ sort: 'newest', page: 1, pageSize: 48 }).then(res => {
+        const items = (res?.items || []).filter(p => p && p.id != null && (!p.status || p.status === 'published')).map(p => {
+          const local = (window.WEBUY_PRODUCTS || []).find(x => String(x.id) === String(p.id)) || {};
+          return { ...local, ...p, id: String(p.id), image: api.imageUrl(p.image || local.image), category: p.category || local.category };
+        });
+        return { items, total: Number(res?.total) || items.length };
+      })
+    : null;
+  window.WeBuyHomeData = {
+    products: cloudProducts,
+    openGroups: api ? () => api.groups.listOpen({ scope: 'open', pageSize: 48 }) : null
+  };
+  const carousels = document.querySelectorAll('[data-carousel="products"]');
   fillStats();
   renderCategories();
+  if (cloudProducts) {
+    carousels.forEach(root => {
+      const track = root.querySelector('.fp-track');
+      if (track) { track.setAttribute('aria-busy', 'true'); track.insertAdjacentHTML('beforeend', '<div class="fp-card fp-skeleton-card fx-skeleton" aria-hidden="true"></div>'.repeat(4)); }
+    });
+    cloudProducts.then(({ items }) => {
+      products = items;
+      fillStats();
+      renderCategories();
+      carousels.forEach(root => { root.querySelector('.fp-track')?.removeAttribute('aria-busy'); initProducts(root); });
+    }).catch(err => {
+      // Không tải được: dùng catalog mẫu để trang không trống, kèm thông báo
+      console.error('[home] search_products:', err);
+      carousels.forEach(root => {
+        const track = root.querySelector('.fp-track');
+        track?.removeAttribute('aria-busy');
+        initProducts(root);
+        root.insertAdjacentHTML('afterbegin', `<p class="near-empty" role="status">Chưa tải được dữ liệu mới nhất: ${esc(api.ui.errorMessage(err))}</p>`);
+      });
+    });
+  } else {
+    carousels.forEach(initProducts);
+  }
   void initNearGroups();
   document.addEventListener('webuy:location',initNearGroups);
   if (api) {
@@ -448,7 +492,6 @@
   }
   document.addEventListener('webuy:lan-state',initNearGroups);
   window.addEventListener('storage',e => { if (['webuy_demo_v2_location','webuy_demo_v2_groups'].includes(e.key)) initNearGroups(); });
-  document.querySelectorAll('[data-carousel="products"]').forEach(initProducts);
   initHero3D();
   document.querySelectorAll('[data-promo]').forEach(initPromo);
   initScroll3D();
