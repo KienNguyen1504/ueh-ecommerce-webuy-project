@@ -144,7 +144,7 @@
     root.innerHTML = '<div class="fx-skeleton reviews-skeleton" aria-hidden="true"></div>';
     try { root.innerHTML = await views[tab](); }
     catch (err) {
-      root.innerHTML = `<p role="alert" class="form-error">${esc(errText(err))}</p>${err.status === 401 ? '<a class="btn btn-primary" href="webuy-backend-nhi/login.html?next=admin.html">Đăng nhập</a>' : ''}`;
+      root.innerHTML = `<p role="alert" class="form-error">${esc(errText(err))}</p>${err.status === 401 ? '<a class="btn btn-primary" href="login.html?next=admin.html">Đăng nhập</a>' : ''}`;
     }
   }
   const act = async (fn, okText) => {
@@ -204,7 +204,7 @@
       render();
     } catch (err) {
       note.textContent = errText(err);
-      root.innerHTML = '<a class="btn btn-primary" href="webuy-backend-nhi/login.html?next=../admin.html">Đăng nhập tài khoản admin</a>';
+      root.innerHTML = '<a class="btn btn-primary" href="login.html?next=admin.html">Đăng nhập tài khoản admin</a>';
     }
   })();
 })();

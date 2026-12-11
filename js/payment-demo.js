@@ -56,7 +56,11 @@
 
   function orderHtml(o) {
     const actions = {
-      PENDING: `<button type="button" class="wb-btn wb-btn-primary" data-action="pay">Thanh toán mô phỏng ${money(o.total)}</button>
+      // Supabase: thanh toán qua cổng sandbox có chữ ký server (payment-sandbox.html), giống luồng checkout.
+      // Chế độ mock (không có server): giữ nút thanh toán mô phỏng tại chỗ.
+      PENDING: `${API.mode === 'supabase'
+                  ? `<a class="wb-btn wb-btn-primary" href="payment-sandbox.html?order=${encodeURIComponent(o.id)}">Thanh toán ${money(o.total)}</a>`
+                  : `<button type="button" class="wb-btn wb-btn-primary" data-action="pay">Thanh toán mô phỏng ${money(o.total)}</button>`}
                 <button type="button" class="wb-btn wb-btn-danger" data-action="cancel">Hủy đơn</button>`,
       PAID_DEMO: '<button type="button" class="wb-btn wb-btn-ghost" data-action="refund">Hoàn tiền mô phỏng</button>'
     }[o.status] || '';
@@ -70,7 +74,7 @@
           ${o.status === 'PENDING' ? `<p>Giữ hàng cho bạn trong <span class="wb-countdown" data-countdown>--:--</span>. Quá thời gian này đơn sẽ tự hủy và trả hàng về kho.</p>` : ''}
           ${o.status === 'CANCELLED' && o.cancelReason ? `<p>Lý do hủy: ${esc(o.cancelReason)}</p>` : ''}
           <ul class="wb-items">${o.items.map(i => `
-            <li><img src="${esc(i.image?.startsWith('images/') || !i.image ? '../' + API.imageUrl(i.image) : API.imageUrl(i.image))}" alt="">
+            <li><img src="${esc(API.imageUrl(i.image))}" alt="">
               <div><strong>${esc(i.name)}</strong>
                 <small>${i.kind === 'group' ? 'Mua chung · Giá lúc giữ suất' : 'Mua lẻ · Giá lúc đặt'} · ${i.quantity} × ${money(i.unitPrice)}</small></div>
               <strong>${money(i.lineTotal)}</strong></li>`).join('')}</ul>

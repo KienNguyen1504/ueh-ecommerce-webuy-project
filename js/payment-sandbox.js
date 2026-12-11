@@ -32,7 +32,7 @@
   async function start() {
     try {
       const session = await API.auth.getSession();
-      if (!session) { location.href = 'webuy-backend-nhi/login.html?next=' + encodeURIComponent(location.pathname.split('/').pop() + location.search); return; }
+      if (!session) { location.href = 'login.html?next=' + encodeURIComponent(location.pathname.split('/').pop() + location.search); return; }
       let payment;
       if (params.get('payment')) payment = await API.payments.get(params.get('payment'));
       else if (params.get('order')) {

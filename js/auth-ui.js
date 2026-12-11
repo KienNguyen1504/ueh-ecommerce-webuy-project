@@ -23,6 +23,9 @@
 
   let session = null;
   let profile = null;
+  // Trang có chuông thông báo (js/notifications.js) thì chuông là nơi duy nhất hiện thông báo server,
+  // menu tài khoản chỉ có nút mở chuông, không hiện danh sách và huy hiệu thứ hai.
+  const hasBell = () => !!document.querySelector('script[src$="js/notifications.js"]');
 
   /* ---------------------------------------------------------------- Header */
   function renderHeader() {
@@ -50,6 +53,7 @@
       if (caption) caption.textContent = (profile?.name || session.user.email).split(/\s+/).slice(-1)[0];
 
       const isSeller = ['seller', 'admin'].includes(profile?.role);
+      const isAdmin = profile?.role === 'admin';
       const menu = document.createElement('div');
       menu.className = 'wb-account-menu';
       menu.hidden = true;
@@ -60,13 +64,15 @@
           <span>${esc(session.user.email)}</span>
           <em class="wb-role wb-role-${esc(profile?.role || 'buyer')}">${ROLE_LABEL[profile?.role] || 'Người mua'}</em>
         </div>
+        ${hasBell() ? '<button type="button" role="menuitem" data-wb-open-notices>Thông báo</button>' : `
         <div class="wb-notify">
           <div class="wb-notify-head"><span>Thông báo</span><button type="button" data-wb-read-all>Đánh dấu đã đọc</button></div>
           <ul class="wb-notify-list" data-wb-notify-list><li class="wb-notify-empty">Đang tải…</li></ul>
-        </div>
+        </div>`}
         <a role="menuitem" href="profile.html">Hồ sơ của tôi</a>
         <a role="menuitem" href="order-payment.html">Đơn hàng trên tài khoản</a>
         <a role="menuitem" href="seller-center.html">${isSeller ? 'Seller Center' : 'Đăng ký bán hàng'}</a>
+        ${isAdmin ? '<a role="menuitem" href="admin.html">Quản trị</a>' : ''}
         <button type="button" role="menuitem" data-wb-logout>Đăng xuất</button>`;
       wrap.appendChild(menu);
     });
@@ -92,12 +98,12 @@
     if (!menu) return;
     menu.hidden = !open;
     link.setAttribute('aria-expanded', String(open));
-    if (open) loadNotifications(menu);
+    if (open && menu.querySelector('[data-wb-notify-list]')) loadNotifications(menu);
   }
 
   async function refreshBadge() {
     const badges = document.querySelectorAll('[data-wb-badge]');
-    if (!session) { badges.forEach(b => { b.hidden = true; }); return; }
+    if (!session || hasBell()) { badges.forEach(b => { b.hidden = true; }); return; }
     try {
       const n = await API.notifications.list(1);
       badges.forEach(b => { b.hidden = !n.unread; b.textContent = n.unread > 9 ? '9+' : n.unread; b.setAttribute('aria-label', `${n.unread} thông báo chưa đọc`); });
@@ -232,6 +238,13 @@
       const menu = e.target.closest('.wb-account-menu');
       try { await API.notifications.markRead(); } catch { /* thử lại sau */ }
       loadNotifications(menu); refreshBadge();
+      document.dispatchEvent(new CustomEvent('webuy:notifications'));
+      return;
+    }
+    if (e.target.closest('[data-wb-open-notices]')) {
+      const wrap = e.target.closest('.wb-account');
+      toggleMenu(wrap, false);
+      document.querySelector('.notice-bell')?.click();
       return;
     }
     if (e.target.closest('[data-wb-retry]')) { loadNotifications(e.target.closest('.wb-account-menu')); return; }
