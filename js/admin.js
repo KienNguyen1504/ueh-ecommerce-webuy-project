@@ -67,11 +67,62 @@
     <tbody>${rows.length ? rows.join('') : `<tr><td colspan="${head.length}" class="muted">Chưa có dữ liệu.</td></tr>`}</tbody></table></div>`;
   const kpi = (label, value, sub = '') => `<div class="admin-kpi"><span>${label}</span><strong>${value}</strong>${sub ? `<small>${sub}</small>` : ''}</div>`;
 
+  /* ---------------- P1-03: bộ lọc thời gian cho Tổng quan (giờ Việt Nam) ---------------- */
+  const DASH_PRESETS = { today: 'Hôm nay', '7d': '7 ngày qua', '30d': '30 ngày qua', '90d': '90 ngày qua', month: 'Tháng này', custom: 'Tùy chọn' };
+  const dashFilter = { preset: '30d', from: '', to: '' };
+  const vnDay = ms => new Date(ms + 7 * 3600000).toISOString().slice(0, 10);          // YYYY-MM-DD theo giờ VN
+  const vnMidnight = day => Date.parse(day + 'T00:00:00+07:00');
+  const shortDay = day => day.slice(8, 10) + '/' + day.slice(5, 7);
+  function dashRange() {
+    const now = Date.now(), today = vnDay(now), D = 86400000;
+    let from, to = now, label = DASH_PRESETS[dashFilter.preset];
+    switch (dashFilter.preset) {
+      case 'today': from = vnMidnight(today); break;
+      case '7d': from = vnMidnight(today) - 6 * D; break;
+      case '90d': from = vnMidnight(today) - 89 * D; break;
+      case 'month': from = vnMidnight(today.slice(0, 8) + '01'); break;
+      case 'custom':
+        from = vnMidnight(dashFilter.from); to = Math.min(vnMidnight(dashFilter.to) + D, now);
+        label = `${shortDay(dashFilter.from)} – ${shortDay(dashFilter.to)}`; break;
+      default: from = vnMidnight(today) - 29 * D;
+    }
+    return { from: new Date(from).toISOString(), to: new Date(to).toISOString(), fromMs: from, toMs: to, label };
+  }
+  function dashFilterForm(range) {
+    const custom = dashFilter.preset === 'custom', today = vnDay(Date.now());
+    return `<form class="admin-filter" data-dash-filter aria-label="Khoảng thời gian">
+      <label>Khoảng thời gian<select name="preset">${options(DASH_PRESETS, dashFilter.preset)}</select></label>
+      <label ${custom ? '' : 'hidden'}>Từ ngày<input type="date" name="from" max="${today}" value="${esc(dashFilter.from || vnDay(range.fromMs))}"></label>
+      <label ${custom ? '' : 'hidden'}>Đến ngày<input type="date" name="to" max="${today}" value="${esc(dashFilter.to || today)}"></label>
+      <button type="submit" class="btn btn-primary btn-sm">Xem</button>
+      <span class="muted" role="status">${esc(range.label)}: ${date(range.from)} – ${date(range.to)}</span></form>`;
+  }
+  // Một chuỗi số liệu (doanh thu/ngày) → cột đơn sắc, có bảng xem chi tiết để không phụ thuộc màu hay rê chuột.
+  function revenueChart(series) {
+    const max = Math.max(...series.map(s => Number(s.revenue) || 0));
+    const total = series.reduce((sum, s) => sum + (Number(s.revenue) || 0), 0);
+    const step = Math.ceil(series.length / 6), last = series.length - 1;
+    const showLabel = i => i === last || (i % step === 0 && last - i >= step / 2);
+    const bars = series.map((s, i) => {
+      const v = Number(s.revenue) || 0, day = String(s.date).slice(0, 10);
+      const tip = `${shortDay(day)}: ${money(v)} · ${s.orders} đơn mới`;
+      return `<div class="admin-bar" title="${esc(tip)}" aria-label="${esc(tip)}" role="img">
+        <span class="admin-bar-fill" style="height:${max ? Math.max(v ? 3 : 0, Math.round(v * 100 / max)) : 0}%"></span>
+        <small aria-hidden="true">${showLabel(i) ? shortDay(day) : ''}</small></div>`;
+    }).join('');
+    return `<section class="admin-chart" aria-label="Doanh thu theo ngày"><h2>Doanh thu theo ngày</h2>
+      ${total ? `<div class="admin-bars" style="--bars:${series.length}">${bars}</div><p class="muted">Cao nhất ${money(max)}/ngày · rê chuột lên cột để xem chi tiết.</p>`
+        : '<p class="muted">Chưa có đơn đã thanh toán trong khoảng này.</p>'}
+      <details><summary>Xem bảng số liệu</summary>${table(['Ngày', 'Doanh thu', 'Đơn mới'],
+        series.map(s => `<tr><td>${shortDay(String(s.date).slice(0, 10))}</td><td>${money(s.revenue)}</td><td>${s.orders}</td></tr>`))}</details></section>`;
+  }
+
   /* ---------------- Nguồn dữ liệu demo (mock) ---------------- */
   const local = {
     orders: () => get('orders', []).map(o => ({ ...o, status: o.status === 'cancelled' ? 'CANCELLED' : 'PAID_DEMO', fulfillmentStatus: o.status === 'cancelled' ? 'UNFULFILLED' : (o.fulfillmentStatus || 'WAITING_PICKUP'), createdAt: o.createdAt || null })),
-    dashboard() {
-      const orders = this.orders(), paid = orders.filter(o => o.status === 'PAID_DEMO');
+    dashboard(range) {
+      const inRange = o => !range || (Date.parse(o.createdAt) >= range.fromMs && Date.parse(o.createdAt) < range.toMs);
+      const orders = this.orders().filter(inRange), paid = orders.filter(o => o.status === 'PAID_DEMO');
       const qty = {};
       paid.forEach(o => (o.items || []).forEach(it => { qty[it.productId] = (qty[it.productId] || 0) + Number(it.quantity || 1); }));
       const groups = get('groups', []);
@@ -175,14 +226,26 @@
       }
       return request===revision ? shippingPanel(f,res) : '';
     },
-    async dashboard() {
-      const d = cloud ? await API.admin.dashboard() : local.dashboard();
-      return `${cloud ? '<p class="muted">Đơn hàng và doanh thu trong 30 ngày qua</p>' : ''}
-        <div class="admin-kpis">${cloud ? kpi('Người dùng', d.users.total, `${d.users.buyers} người mua · ${d.users.sellers} người bán · ${d.users.admins} quản trị`) : ''}${kpi('Doanh thu đã thanh toán', money(d.revenue), cloud ? '30 ngày gần nhất' : 'Đơn chưa hủy')}
-        ${kpi('Số đơn', d.orders.total, `${d.orders.paid} đã thanh toán · ${d.orders.cancelled} đã hủy`)}
-        ${kpi('Chờ giao', d.orders.waitingPickup, `${d.orders.shipping} đang giao · ${d.orders.delivered} đã giao`)}
-        ${kpi('Khách đặt hàng', d.customers)}${kpi('Nhóm đang mở', d.groups.open, cloud ? `${d.groups.full} đã đủ · ${d.groups.completed} hoàn tất` : '')}
+    async dashboard(request) {
+      // P1-03: số liệu theo khoảng thời gian, tính trên server từ đơn thật.
+      const range = dashRange();
+      const d = cloud ? await API.admin.dashboard(range.from, range.to) : local.dashboard(range);
+      if (request !== revision) return '';
+      const o = d.orders, prev = d.previousRevenue;
+      const delta = prev == null ? '' : prev > 0
+        ? `${d.revenue >= prev ? '▲' : '▼'} ${Math.abs(Math.round((d.revenue - prev) * 100 / prev))}% so với kỳ trước (${money(prev)})`
+        : (d.revenue > 0 ? 'Kỳ trước chưa có doanh thu' : 'Kỳ trước cũng chưa có doanh thu');
+      return `${dashFilterForm(range)}
+        <div class="admin-kpis">${kpi('Doanh thu đã thanh toán', money(d.revenue), delta || range.label)}
+        ${kpi('Số đơn', o.total, `${o.paid} đã thanh toán · ${o.pending || 0} chờ thanh toán · ${o.cancelled} đã hủy${o.refunded ? ` · ${o.refunded} hoàn tiền` : ''}`)}
+        ${d.avgOrderValue != null ? kpi('Giá trị đơn trung bình', money(d.avgOrderValue), `${d.paidOrders} đơn đã thanh toán`) : ''}
+        ${kpi('Chờ giao', o.waitingPickup, `${o.shipping} đang giao · ${o.delivered} đã giao`)}
+        ${kpi('Khách đặt hàng', d.customers, 'Tài khoản có đơn trong kỳ')}
+        ${cloud ? kpi('Người dùng', d.users.total, `${d.users.buyers} người mua · ${d.users.sellers} người bán · ${d.users.admins} quản trị`) : ''}
+        ${kpi('Nhóm đang mở', d.groups.open, cloud ? `${d.groups.full} đã đủ · ${d.groups.completed} hoàn tất` : '')}
         ${kpi('Voucher đang chạy', d.vouchers.active, `${d.vouchers.redemptions} lượt dùng`)}${kpi('Sản phẩm đang bán', d.products.published, cloud ? `${d.products.outOfStock} hết hàng` : '')}</div>
+        <p class="muted admin-kpi-note">Người dùng, nhóm, voucher và sản phẩm là số hiện tại, không phụ thuộc khoảng thời gian.</p>
+        ${Array.isArray(d.series) && d.series.length ? revenueChart(d.series) : ''}
         <h2>Bán chạy</h2>${table(['Sản phẩm', 'Số lượng', 'Doanh thu'], d.bestSellers.map(b => `<tr><td>${esc(b.name)}</td><td>${b.quantity}</td><td>${b.revenue == null ? '–' : money(b.revenue)}</td></tr>`))}`;
     },
     async orders(request) {
@@ -427,6 +490,12 @@
   const flash = (msg, error) => { const el = document.getElementById('app-toast'); if (!el) return; el.textContent = msg; el.className = 'app-toast show' + (error ? ' is-error' : ''); setTimeout(() => el.classList.remove('show'), 3200); };
 
   root.addEventListener('change', e => {
+    if (e.target.name === 'preset' && e.target.closest('[data-dash-filter]')) {
+      const form = e.target.form, custom = e.target.value === 'custom';
+      form.querySelectorAll('input[type=date]').forEach(el => { el.closest('label').hidden = !custom; });
+      if (!custom) form.requestSubmit();
+      return;
+    }
     const id = e.target.dataset.roleUser;
     if (id && id !== currentUser && users.has(id)) {
       e.target.closest('tr').querySelector('[data-save-role]').disabled = users.get(id).role === e.target.value;
@@ -546,6 +615,18 @@
     if (!root.contains(e.target)) return;
     e.preventDefault();
     if (!currentUser || saving) return;
+    if (e.target.hasAttribute('data-dash-filter')) {
+      const fd = Object.fromEntries(new FormData(e.target));
+      if (fd.preset === 'custom') {
+        const D = 86400000, a = vnMidnight(fd.from), b = vnMidnight(fd.to);
+        if (!fd.from || !fd.to || Number.isNaN(a) || Number.isNaN(b)) return flash('Chọn đủ ngày bắt đầu và ngày kết thúc.', true);
+        if (a > b) return flash('Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.', true);
+        if (a > Date.now()) return flash('Ngày bắt đầu không được ở tương lai.', true);
+        if ((b - a) / D + 1 > 366) return flash('Chỉ xem tối đa 366 ngày mỗi lần.', true);
+      }
+      Object.assign(dashFilter, { preset: DASH_PRESETS[fd.preset] ? fd.preset : '30d', from: fd.from || '', to: fd.to || '' });
+      render(); return;
+    }
     if (e.target.dataset.adminFilter) {
       const form = Object.fromEntries(new FormData(e.target));
       filters[tab] = {...form,q:form.q.trim(),offset:0};
