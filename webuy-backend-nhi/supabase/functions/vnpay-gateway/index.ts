@@ -20,6 +20,21 @@ function stamp(milliseconds: number) {
   return new Date(milliseconds + 7 * 3600000).toISOString().replace(/\D/g, '').slice(0, 14);
 }
 
+
+// SH06: the transaction is committed before notifying the sandbox carrier.
+// Do not report a payment failure when the carrier is unavailable.
+async function afterPayment(client:Pick<ReturnType<typeof createClient>,'functions'>, orderId:string) {
+  const task = (async () => {
+    try {
+      const {error} = await client.functions.invoke('create-shipment',{body:{orderId}});
+      if (error && error.context?.status !== 409) console.warn('Shipment pending, retry from order details.');
+    } catch { console.warn('Shipment pending, retry from order details.'); }
+  })();
+  const runtime = (globalThis as {EdgeRuntime?:{waitUntil:(p:Promise<void>)=>void}}).EdgeRuntime;
+  if (runtime) runtime.waitUntil(task);
+  else await task;
+}
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return json({ ok: true });
   const url = Deno.env.get('SUPABASE_URL')!;
@@ -84,5 +99,6 @@ Deno.serve(async req => {
     p_event_id: 'vnp_' + ref[2] + '_' + (p.vnp_TransactionNo || '0') + '_' + p.vnp_ResponseCode,
   });
   if (error || data?.paymentStatus !== status) return json({ RspCode: '99', Message: 'Payment not applied' });
+  if (status === 'SUCCEEDED') await afterPayment(admin, ref[1]);
   return json({ RspCode: '00', Message: 'Confirm Success' });
 });
