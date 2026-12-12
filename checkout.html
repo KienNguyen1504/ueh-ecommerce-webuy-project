@@ -254,12 +254,104 @@
   <script defer="" src="js/motion.js"></script>
 
   <!-- SH04 + SH05: Đồng bộ tính phí vận chuyển phía Server (GHN + Freeship >= 500k + Fallback) -->
+ <!-- SH04 + SH05 + Checkout Summary: Tự đổ giỏ hàng từ WeBuyAPI & tính phí ship phía Server -->
   <script>
    (function () {
     const fmt = (n) => new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + 'đ';
     let timer = null;
+    let currentSubtotal = 0;
+
+    function getSelectedIdsFromUrl() {
+      const params = new URLSearchParams(location.search);
+      const raw = params.get('itemIds') || params.get('items') || '';
+      return raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : [];
+    }
+
+    function normalizeCartItems(rawItems) {
+      const list = Array.isArray(rawItems) ? rawItems : [];
+      return list.map((it, idx) => {
+        const unitPrice = Number(it.unitPrice ?? it.unit_price ?? it.price ?? it.retail ?? it.group ?? 0);
+        const quantity = Math.max(1, Number(it.quantity ?? 1));
+        const lineTotal = Number(it.lineTotal ?? it.line_total ?? unitPrice * quantity);
+        return {
+          id: it.id ?? `item-${idx}`,
+          productId: String(it.productId ?? it.product_id ?? it.id ?? idx),
+          name: it.name || `Sản phẩm #${it.productId ?? idx + 1}`,
+          image: it.image || 'images/logo-mark.png',
+          kind: it.kind || 'retail',
+          groupId: it.groupId ?? it.group_id ?? null,
+          quantity,
+          unitPrice,
+          lineTotal
+        };
+      });
+    }
+
+    function renderSummaryItems(items) {
+      const summaryEl = document.getElementById('checkout-summary');
+      if (!summaryEl) return 0;
+
+      if (!items.length) {
+        summaryEl.innerHTML = '<p class="muted" style="margin:0 0 8px;">Chưa có sản phẩm nào được chọn để thanh toán.</p>';
+        return 0;
+      }
+
+      const subtotal = items.reduce((sum, item) => sum + Number(item.lineTotal || (item.unitPrice * item.quantity) || 0), 0);
+      summaryEl.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:10px;">
+          ${items.map((item) => `
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding-bottom:8px;border-bottom:1px solid #eef2f0;">
+              <div>
+                <div style="font-weight:600;color:#1b3626;">${item.name}</div>
+                <div style="font-size:12px;color:#64748b;">
+                  ${item.kind === 'group' ? 'Mua chung' : 'Mua lẻ'} &times; ${item.quantity} &middot; ${fmt(item.unitPrice)}
+                </div>
+              </div>
+              <strong style="white-space:nowrap;color:#1b3626;">${fmt(item.lineTotal)}</strong>
+            </div>
+          `).join('')}
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:14px;padding-top:2px;">
+          <span>Tạm tính (${items.reduce((s, i) => s + i.quantity, 0)} sản phẩm):</span>
+          <strong>${fmt(subtotal)}</strong>
+        </div>
+      `;
+      return subtotal;
+    }
+
+    async function hydrateCheckoutSummary() {
+      const selectedIds = getSelectedIdsFromUrl();
+      let items = [];
+
+      if (typeof window.WeBuyAPI?.cart?.get === 'function') {
+        try {
+          const cartRes = await window.WeBuyAPI.cart.get();
+          items = normalizeCartItems(cartRes?.items);
+        } catch (err) {
+          console.warn('[Checkout] Không tải được giỏ hàng từ WeBuyAPI.cart.get():', err);
+        }
+      }
+
+      if (!items.length) {
+        try {
+          const rawDemo = JSON.parse(localStorage.getItem('webuy_demo_v2_cart') || '[]');
+          items = normalizeCartItems(rawDemo);
+        } catch (err) {
+          console.warn('[Checkout] Lỗi đọc giỏ demo:', err);
+        }
+      }
+
+      if (selectedIds.length) {
+        const filtered = items.filter((i) => selectedIds.includes(String(i.id)) || selectedIds.includes(String(i.productId)));
+        if (filtered.length) items = filtered;
+      }
+
+      currentSubtotal = renderSummaryItems(items);
+      return currentSubtotal;
+    }
 
     function getCartSubtotal() {
+      if (currentSubtotal > 0) return currentSubtotal;
       const box = document.getElementById('checkout-summary');
       if (!box) return 0;
       const matches = (box.textContent || '').match(/\d{1,3}(?:[.,]\d{3})+/g) || [];
@@ -273,7 +365,6 @@
       const ghnDist = document.getElementById('ghn-district');
       const ghnWard = document.getElementById('ghn-ward');
 
-      // Ưu tiên lấy địa chỉ từ SH05 nếu người dùng đang tick "Tra phí GHN"
       if (useGhn && useGhn.checked && ghnDist?.value) {
         return {
           provinceName: ghnProv?.selectedOptions?.[0]?.textContent?.trim() || '',
@@ -282,7 +373,6 @@
         };
       }
 
-      // Mặc định lấy từ bộ chọn nhanh SH04
       const provinceEl = document.getElementById('shipping-province');
       const areaEl = document.getElementById('shipping-area');
       const opt = areaEl?.selectedOptions?.[0];
@@ -350,14 +440,13 @@
       timer = setTimeout(recalcShippingSH04, 150);
     }
 
-    window.addEventListener('load', () => {
+    window.addEventListener('load', async () => {
       const useGhn = document.getElementById('use-ghn');
       const sh04Box = document.getElementById('sh04-area-box');
       const provinceEl = document.getElementById('shipping-province');
       const areaEl = document.getElementById('shipping-area');
       const summaryEl = document.getElementById('checkout-summary');
 
-      // Ẩn/hiện bộ chọn nhanh SH04 khi bật/tắt SH05 để không trùng giao diện
       if (useGhn && sh04Box) {
         const syncVisibility = () => {
           sh04Box.hidden = Boolean(useGhn.checked);
@@ -367,13 +456,11 @@
         syncVisibility();
       }
 
-      // Lắng nghe thay đổi từ dropdown SH05
       ['ghn-province', 'ghn-district', 'ghn-ward'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('change', scheduleRecalc);
       });
 
-      // Lắng nghe thay đổi từ dropdown SH04
       if (provinceEl && areaEl) {
         provinceEl.addEventListener('change', () => {
           const match = [...areaEl.options].find((o) => o.dataset.province === provinceEl.value);
@@ -383,13 +470,19 @@
         areaEl.addEventListener('change', scheduleRecalc);
       }
 
-      // Tự động tính lại khi giỏ hàng trong #checkout-summary thay đổi
+      await hydrateCheckoutSummary();
+      await recalcShippingSH04();
+
       if (summaryEl) {
-        const obs = new MutationObserver(scheduleRecalc);
+        const obs = new MutationObserver(() => {
+          const text = summaryEl.textContent || '';
+          const matches = text.match(/\d{1,3}(?:[.,]\d{3})+/g) || [];
+          const nums = matches.map((s) => Number(s.replace(/[^\d]/g, '')) || 0);
+          if (nums.length) currentSubtotal = Math.max(...nums);
+          scheduleRecalc();
+        });
         obs.observe(summaryEl, { childList: true, subtree: true });
       }
-
-      setTimeout(recalcShippingSH04, 400);
     });
    })();
   </script>
