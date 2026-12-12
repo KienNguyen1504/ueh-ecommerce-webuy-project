@@ -24,7 +24,13 @@
   <link rel="stylesheet" href="css/cards.css">
   <link rel="stylesheet" href="css/motion.css">
   <link href="css/auth.css?v=20261212-img" rel="stylesheet"/>
-</head>
+<style>
+  #shipping-options[hidden], #ghn-destination[hidden] { display: none; }
+  #shipping-options select { width: 100%; min-width: 0; padding: 12px; font: inherit; color: #224833; background: white; border: 1px solid #d7e6dd; border-radius: 9px; }
+  #shipping-options select:disabled { background: #f5f8f6; }
+  #ghn-note { font-size: 14px; }
+ </style>
+ </head>
  <body>
   <a class="skip-link" href="#main">
    Bỏ qua &dstrok;iều hướng
@@ -181,6 +187,15 @@
         </label>
         <textarea autocomplete="street-address" id="checkout-address" maxlength="350" name="address" placeholder="Số nh&agrave;, &dstrok;ường, phường/x&atilde;, tỉnh/th&agrave;nh" required="" rows="3"></textarea>
        </div>
+       <div hidden id="shipping-options">
+        <label class="voucher-coins"><input type="checkbox" id="use-ghn"> Tra phí GHN theo địa chỉ nhận hàng</label>
+        <div id="ghn-destination" hidden>
+         <div class="form-field"><label for="ghn-province">Tỉnh / Thành phố</label><select id="ghn-province"></select></div>
+         <div class="form-field"><label for="ghn-district">Quận / Huyện</label><select id="ghn-district"></select></div>
+         <div class="form-field"><label for="ghn-ward">Phường / Xã</label><select id="ghn-ward"></select></div>
+         <p id="ghn-note" class="muted" role="status"></p>
+        </div>
+       </div>
        <div class="method-note">
         <strong>
          Phương thức
@@ -289,9 +304,9 @@
   <script defer src="js/compare.js"></script>
   <script defer src="js/fx.js"></script>
   <script defer src="js/api-config.js"></script>
-  <script defer src="js/api-client.js?v=20261212-img"></script>
+  <script defer src="js/api-client.js?v=20261212-sh05"></script>
   <script defer src="js/auth-ui.js?v=20261212-img"></script>
-  <script defer src="js/supabase-commerce.js?v=20261212-img"></script>
+  <script defer src="js/supabase-commerce.js?v=20261212-sh05"></script>
   <script defer src="js/commerce-extras.js"></script>
   <script defer="" src="js/app.js?v=20261212-img">
   </script>
