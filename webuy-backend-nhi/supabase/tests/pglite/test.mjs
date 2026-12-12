@@ -226,6 +226,45 @@ for (const fn of ['admin_list_orders', 'admin_list_users', 'admin_list_products'
 r = await rpc(db, ADM, 'admin_set_review_status', { p_review_id: 1, p_status: 'hidden' });
 r = await rpc(db, null, 'list_product_reviews', { p_product_id: '3' });
 ok(r.body.count === 0, 'hidden review not public');
+// P1-02. Test the admin endpoints using the same roles and RLS as the UI.
+for (const [fn, args] of [
+  ['admin_search_users', {}], ['admin_search_orders', {}],
+  ['admin_manage_voucher', { p_action: 'toggle', p_voucher: { code: 'WEBUY10' } }],
+  ['admin_resolve_order', { p_order_id: O2, p_expected_status: 'PAID_DEMO' }],
+  ['admin_set_user_role', { p_user_id: A, p_role: 'admin' }]
+]) {
+  for (const actor of [null, A]) {
+    const denied = await rpc(db, actor, fn, args);
+    ok([401,403].includes(denied.status), fn + ' denied to ' + (actor ? 'buyer' : 'guest'), denied);
+  }
+}
+r = await rpc(db, ADM, 'admin_search_users', { p_q: 'NGUYEN AN', p_role: 'buyer', p_limit: 1 });
+ok(r.status === 200 && r.body.items[0]?.id === A && r.body.total === 1, 'admin user filters',r.body);
+const first = await rpc(db, ADM, 'admin_search_users', { p_limit: 1 });
+const second = await rpc(db, ADM, 'admin_search_users', { p_limit: 1, p_offset: 1 });
+ok(first.body.total >= 4 && first.body.items[0].id !== second.body.items[0].id, 'admin user paging');
+r = await rpc(db, ADM, 'admin_search_orders', {p_q: O2.toLowerCase(),p_status:'PAID_DEMO',p_fulfillment:'DELIVERED'});
+ok(r.status===200 && r.body.total===1 && r.body.items[0].id===O2, 'admin order filters',r.body);
+r = await rpc(db, ADM, 'admin_resolve_order', { p_order_id: O2, p_expected_status:'PENDING' });
+ok(r.status===409 && (await q('select status from orders where id=$1',[O2]))[0].status==='PAID_DEMO','stale cancel cannot refund',r.body);
+const testVoucher = {code:'ADMINQA',kind:'percent',value:10,endsAt:new Date(Date.now()+86400000).toISOString()};
+const manage = (a,v,expected) => rpc(db,ADM,'admin_manage_voucher',{p_action:a,p_voucher:v,...(expected?{p_expected:expected}:{})});
+const fresh=await manage('create',testVoucher);
+ok(fresh.status===200 && fresh.body.active,'admin voucher creation',fresh.body);
+ok((await manage('create',testVoucher)).status===409,'duplicate code rejected');
+const changed=await manage('edit',{...fresh.body,value:12},fresh.body);
+ok(changed.status===200 && changed.body.value===12,'edit voucher',changed.body);
+ok((await manage('toggle',testVoucher,fresh.body)).status===409,'concurrent edit detected');
+const disabled=await manage('toggle',testVoucher,changed.body);
+ok(disabled.status===200 && !disabled.body.active && disabled.body.value===12,'toggle retains terms',disabled.body);
+ok((await manage('toggle',testVoucher,disabled.body)).body.active,'reactivate voucher');
+ok((await manage('create',{...testVoucher,code:'PERCENT101',value:101})).status===400,'invalid voucher rejected');
+r=await rpc(db,ADM,'admin_set_user_role',{p_user_id:C,p_role:'admin'});
+ok(r.status===200 && (await rpc(db,C,'admin_search_users',{})).status===200,'grant role effective');
+await rpc(db,ADM,'admin_set_user_role',{p_user_id:C,p_role:'seller'});
+ok((await rpc(db,C,'admin_search_users',{})).status===403,'revoked role effective, seller denied');
+await rpc(db,ADM,'admin_set_user_role',{p_user_id:C,p_role:'buyer'});
+
 // refund paid order -> coins none, ok; admin cancel paid -> refund
 r = await rpc(db, ADM, 'admin_cancel_order', { p_order_id: O2 });
 ok(r.body.status === 'REFUNDED_DEMO' && r.body.fulfillmentStatus === 'RETURNED', 'admin refund', r.body);
