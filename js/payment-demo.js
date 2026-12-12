@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const API = window.WeBuyAPI;
-  const VNPAY_GATEWAY_URL = 'https://exctqbouxwywidgeufaq.supabase.co/functions/v1/vnpay-gateway';
+  const VNPAY_GATEWAY_URL = window.WEBUY_API_CONFIG?.supabaseUrl + '/functions/v1/vnpay-gateway';
   const root = document.getElementById('pay-root');
   const params = new URLSearchParams(location.search);
   // Lấy id đơn hàng từ ?id=WB... hoặc tách từ ?vnp_TxnRef=WB..._123456 khi VNPAY redirect về
@@ -14,7 +14,7 @@
   const STATUS = {
     DRAFT: 'Nháp',
     PENDING: 'Chờ thanh toán',
-    PAID_DEMO: 'Đã thanh toán qua VNPAY',
+    PAID_DEMO: 'Đã thanh toán (sandbox)',
     CANCELLED: 'Đã hủy',
     REFUNDED_DEMO: 'Đã hoàn tiền (mô phỏng)'
   };
@@ -54,15 +54,20 @@
     const tick = () => {
       const left = Math.max(0, new Date(expiresAt).getTime() - Date.now());
       el.textContent = `${String(Math.floor(left / 60000)).padStart(2, '0')}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`;
-      if (left <= 0) { clearInterval(timer); renderOrder(); }
+      if (left <= 0) {
+        clearInterval(timer);
+        const pay = root.querySelector('[data-action="pay"]');
+        if (pay) pay.disabled = true;
+        el.textContent = '00:00 · Tải lại để kiểm tra trạng thái';
+      }
     };
-    tick();
     timer = setInterval(tick, 1000);
+    tick();
   }
 
   function orderHtml(o) {
     const actions = {
-      PENDING: `<button type="button" class="wb-btn wb-btn-primary" data-action="pay">Thanh toán VNPAY ${money(o.total)}</button>
+      PENDING: `<button type="button" class="wb-btn wb-btn-primary" data-action="pay">Thanh toán ${money(o.total)}</button>
                 <button type="button" class="wb-btn wb-btn-danger" data-action="cancel">Hủy đơn</button>`,
       PAID_DEMO: '<button type="button" class="wb-btn wb-btn-ghost" data-action="refund">Hoàn tiền mô phỏng</button>'
     }[o.status] || '';
@@ -84,6 +89,7 @@
         <aside class="wb-card">
           <div class="wb-sum">
             <div class="wb-sum-row"><span>Tạm tính</span><strong>${money(o.subtotal)}</strong></div>
+            <div class="wb-sum-row"><span>Phí vận chuyển</span><strong>${money(o.shippingFee)}</strong></div>
             ${o.discount ? `<div class="wb-sum-row"><span>Giảm giá</span><strong>−${money(o.discount)}</strong></div>` : ''}
             <div class="wb-sum-row wb-sum-total"><span>Tổng</span><span>${money(o.total)}</span></div>
             <div><strong>Giao tới</strong><br>${esc(o.shipping?.name)} · ${esc(o.shipping?.phone)}<br>${esc(o.shipping?.address)}</div>
@@ -110,10 +116,12 @@
     if (id) {
       history.replaceState(null, '', `order-payment.html?id=${encodeURIComponent(id)}`);
     }
+    params.delete('vnp_ResponseCode');
     return rspCode;
   }
 
   async function renderOrder() {
+    clearInterval(timer);
     try {
       const vnpRspCode = await handleVnpayReturn();
       const o = await API.orders.get(id);
@@ -123,11 +131,19 @@
 
       if (vnpRspCode !== null) {
         const msg = root.querySelector('#pay-message');
-        if (vnpRspCode === '00') {
-          msg.textContent = 'Thanh toán VNPAY thành công! Đơn hàng đã được xác nhận tự động.';
+        if (o.status === 'PAID_DEMO') {
+          msg.textContent = 'Máy chủ đã xác nhận thanh toán thành công.';
           msg.className = 'wb-alert wb-alert-ok';
         } else {
-          msg.textContent = `Giao dịch VNPAY chưa hoàn tất (Mã phản hồi: ${vnpRspCode}). Bạn có thể thử thanh toán lại.`;
+          if (o.status === 'PENDING' && vnpRspCode === '00') {
+            const pay = root.querySelector('[data-action="pay"]');
+            pay.dataset.retry = '';
+            delete pay.dataset.action;
+            pay.textContent = 'Kiểm tra lại trạng thái';
+          }
+          msg.textContent = o.status === 'PENDING' && vnpRspCode === '00'
+            ? 'Đang chờ máy chủ xác nhận thanh toán. Vui lòng kiểm tra lại đơn trước khi trả tiền lần nữa.'
+            : 'Giao dịch chưa hoàn tất. Hãy kiểm tra trạng thái đơn hàng.';
           msg.className = 'wb-alert wb-alert-error';
         }
         msg.hidden = false;
@@ -143,30 +159,8 @@
     if (!btn) return;
     const action = btn.dataset.action;
 
-    // Nhánh thanh toán qua cổng VNPAY Sandbox
     if (action === 'pay') {
-      root.querySelectorAll('[data-action]').forEach(b => { b.disabled = true; });
-      const msg = root.querySelector('#pay-message');
-      try {
-        await API.ui.withLoading(btn, async () => {
-          const res = await fetch(VNPAY_GATEWAY_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ orderId: id })
-          });
-          const data = await res.json();
-          if (!res.ok || !data.paymentUrl) {
-            throw new Error(data.error || 'Không tạo được liên kết thanh toán VNPAY');
-          }
-          // Chuyển hướng sang cổng thanh toán VNPAY Sandbox
-          location.href = data.paymentUrl;
-        });
-      } catch (err) {
-        msg.textContent = err.message || API.ui.errorMessage(err);
-        msg.className = 'wb-alert wb-alert-error';
-        msg.hidden = false;
-        root.querySelectorAll('[data-action]').forEach(b => { b.disabled = false; });
-      }
+      location.href = 'payment-sandbox.html?order=' + encodeURIComponent(id);
       return;
     }
 
@@ -178,6 +172,7 @@
       await API.ui.withLoading(btn, () => ({ cancel: API.orders.cancel, refund: API.orders.refundDemo }[action])(id));
       await renderOrder();
       const done = root.querySelector('#pay-message');
+      if (!done) return;
       done.textContent = { cancel: 'Đã hủy đơn và trả hàng về kho.', refund: 'Đã hoàn tiền mô phỏng.' }[action];
       done.className = 'wb-alert wb-alert-ok';
       done.hidden = false;

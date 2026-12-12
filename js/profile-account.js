@@ -22,10 +22,10 @@
   const detail = id => `product-detail.html?id=${encodeURIComponent(id)}`;
 
   const GROUP_STATE = {
-    OPEN: ['open', 'Đang chờ thêm người'], FULL: ['success', 'Đã đủ thành viên'], COMPLETED: ['success', 'Đã chốt đơn nhóm'],
+    OPEN: ['open', 'Đang chờ thêm người'], FULL: ['open', 'Đủ chỗ · Chờ thanh toán'], COMPLETED: ['success', 'Đã chốt đơn nhóm'],
     EXPIRED: ['expired', 'Nhóm hết hạn'], CANCELLED: ['expired', 'Nhóm đã hủy']
   };
-  const MY_SLOT = { HOLD: 'Đang giữ suất', CONFIRMED: 'Đã xác nhận suất', ORDERED: 'Đã đặt hàng', CANCELLED: 'Đã hủy suất', EXPIRED: 'Suất đã hết hạn' };
+  const MY_SLOT = { HOLD: 'Giữ tạm · Chưa thanh toán', CONFIRMED: 'Chưa thanh toán', ORDERED: 'Đã đặt hàng', CANCELLED: 'Đã hủy suất', EXPIRED: 'Suất đã hết hạn' };
   const PAID = new Set(['PAID_DEMO', 'PAID']);
 
   let session = null;
@@ -61,11 +61,12 @@
     const name = sp.name || lp.name || 'Sản phẩm';
     const ended = g.status === 'OPEN' && Date.parse(g.endsAt) <= Date.now();
     const [cls, label] = ended ? GROUP_STATE.EXPIRED : (GROUP_STATE[g.status] || ['open', g.status || '']);
-    const slot = item.myReservation ? MY_SLOT[item.myReservation.status] || '' : '';
+    const slot = item.myReservation?.paid ? 'Đã thanh toán · Đã xác nhận suất'
+      : MY_SLOT[item.myReservation?.status] || (g.isCreator ? 'Bạn tạo nhóm · Chưa giữ suất' : '');
     const href = `${detail(pid)}&group=${encodeURIComponent(g.id)}#group-${encodeURIComponent(g.id)}`;
     return `<div class="activity-line"><img src="${esc(API.imageUrl(sp.image || lp.image))}" alt="">
       <div><a href="${detail(pid)}"><strong>${esc(name)}</strong></a>
-      <small>Nhóm ${esc(String(g.id).slice(-6).toUpperCase())} · ${Number(g.occupied) || 0}/${Number(g.capacity) || 0} thành viên · ${money(sp.group ?? lp.group)}</small>
+      <small>Nhóm ${esc(String(g.id).slice(-6).toUpperCase())} · ${Number(g.confirmedCount) || 0}/${Number(g.capacity) || 0} đã thanh toán · ${money(sp.group ?? lp.group)}</small>
       <span class="group-state state-${cls}">${esc(label)}</span>${slot ? ` <small>${esc(slot)}</small>` : ''}</div>
       <a href="${href}">Chi tiết →</a></div>`;
   }

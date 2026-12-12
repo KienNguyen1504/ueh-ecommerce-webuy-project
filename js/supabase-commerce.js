@@ -13,11 +13,17 @@
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[c]);
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const invitedGroup = params.get('group')?.toLowerCase();
+  let invitedGroup = params.get('group')?.toLowerCase();
   const loginUrl = () => 'login.html?' + new URLSearchParams({
     next: (page || 'index.html') + location.search + location.hash
   });
   const paymentUrl = orderId => 'order-payment.html?id=' + encodeURIComponent(orderId);
+  const gatewayUrl = orderId => 'payment-sandbox.html?order=' + encodeURIComponent(orderId);
+  const active = slot => ['HOLD', 'CONFIRMED', 'ORDERED'].includes(slot?.status);
+  const canPay = (group, slot) => slot?.status === 'HOLD'
+    ? ['OPEN', 'FULL'].includes(group.status)
+    : group.status === 'OPEN' && !active(slot);
+  const payLabel = slot => slot?.orderId && slot.status === 'HOLD' ? 'Tiếp tục thanh toán' : 'Xác nhận suất';
   const detailUrl = (productId, groupId) => 'product-detail.html?' + new URLSearchParams(
     groupId ? { id: productId, group: groupId } : { id: productId }
   );
@@ -25,7 +31,6 @@
   const errorText = error => error?.status === 0
     ? 'Chưa nhận được kết quả từ máy chủ. Hãy thử lại.'
     : API.ui.errorMessage(error);
-  const active = slot => ['HOLD', 'CONFIRMED', 'ORDERED'].includes(slot?.status);
 
   let session;
   let product;
@@ -61,7 +66,12 @@
     document.querySelectorAll('[data-live-deadline]').forEach(node => {
       const remaining = Math.max(0, Math.ceil((Date.parse(node.dataset.liveDeadline) - Date.now() - clockOffset) / 1000));
       const minutes = Math.floor(remaining / 60);
-      node.textContent = remaining ? `${minutes}:${String(remaining % 60).padStart(2, '0')}` : 'Hết giờ';
+      if (!remaining && page === 'checkout.html' && !checkoutRequest && promo.quote) {
+        promo.quote = null;
+        byId('checkout-form').querySelector('[type="submit"]').disabled = true;
+        byId('live-order-status').textContent = 'Đã hết thời gian giữ suất. Hãy quay lại sản phẩm để chọn nhóm còn chỗ.';
+      }
+      node.textContent = minutes >= 60 ? Math.floor(minutes / 60) + ' giờ ' + (minutes % 60) + ' phút' : remaining ? `${minutes}:${String(remaining % 60).padStart(2, '0')}` : 'Hết giờ';
     });
   }
 
@@ -81,40 +91,34 @@
       Number(b.group.id === requested) - Number(a.group.id === requested)
       || Number(b.group.regionCode === area) - Number(a.group.regionCode === area));
     const joinable = sorted.find(({ group, myReservation }) =>
-      (!requested || group.id === requested) && group.status === 'OPEN' && !active(myReservation));
+      (!requested || group.id === requested) && canPay(group, myReservation));
     const join = byId('join-group-btn');
-    join.dataset.liveAction = 'join';
+    join.dataset.liveAction = 'groupCheckout';
     join.dataset.target = joinable?.group.id || '';
     join.disabled = busy || !joinable;
-    join.textContent = joinable ? 'Tham gia nhóm' : 'Chọn một nhóm bên dưới';
+    join.textContent = joinable ? payLabel(joinable.myReservation) : 'Chọn một nhóm bên dưới';
     byId('create-group-btn').disabled = busy;
     byId('missing-group').hidden = !requested || sorted.some(({ group }) => group.id === requested);
 
     const html = sorted.map(({ group: g, myReservation: r }) => {
       const label = ({
-        OPEN: 'Đang ghép nhóm', FULL: g.lockedAt ? 'Đã chốt' : 'Đã đầy · Chờ xác nhận',
-        COMPLETED: 'Đã tạo đủ đơn', EXPIRED: 'Đã hết hạn', CANCELLED: 'Đã hủy'
+        OPEN: 'Đang ghép nhóm', FULL: 'Đã đủ chỗ · Chờ thanh toán',
+        COMPLETED: 'Đã chốt nhóm', EXPIRED: 'Đã hết hạn', CANCELLED: 'Đã hủy'
       })[g.status];
       const actions = [];
-      if (g.status === 'OPEN' && !active(r)) actions.push(groupAction('join', g.id, 'Tham gia nhóm'));
-      if (r?.status === 'HOLD') actions.push(groupAction('confirm', r.id, 'Xác nhận suất'));
-      if (!g.lockedAt && ['HOLD', 'CONFIRMED'].includes(r?.status)) {
-        actions.push(groupAction('cancelReservation', r.id, 'Hủy suất'));
-      }
+      if (canPay(g, r)) actions.push(groupAction('groupCheckout', g.id, payLabel(r)));
+      if (r?.status === 'HOLD' && !r.orderId) actions.push(groupAction('cancelReservation', r.id, 'Hủy suất'));
       if (g.canCancel) actions.push(groupAction('cancel', g.id, 'Hủy nhóm'));
-      if (r?.status === 'CONFIRMED' && !r?.orderId) {
-        actions.push(groupAction('groupCheckout', g.id, 'Thanh toán ngay'));
-      }
       if (r?.orderId) actions.push(`<a class="group-action-link" href="${esc(paymentUrl(r.orderId))}">Xem đơn ${esc(r.orderId)}</a>`);
       const regionName = window.WeBuyRegions?.find(item => item.code === g.regionCode)?.name || g.regionCode;
       const end = ['OPEN', 'FULL'].includes(g.status) ? ` · Hạn nhóm <span data-live-deadline="${esc(g.endsAt)}"></span>` : '';
       const slot = r ? `<p>Suất của bạn · ${money(r.unitPriceSnapshot)} · ${({
-        HOLD: 'Đang giữ', CONFIRMED: 'Đã xác nhận', ORDERED: 'Đã đặt đơn', CANCELLED: 'Đã hủy', EXPIRED: 'Đã hết hạn'
+        HOLD: 'Giữ tạm · Chưa thanh toán', CONFIRMED: 'Chưa thanh toán', ORDERED: r.paid ? 'Đã thanh toán · Đã xác nhận suất' : 'Đã tạo đơn', CANCELLED: 'Đã hủy', EXPIRED: 'Đã hết hạn'
       })[r.status]}${['HOLD', 'CONFIRMED'].includes(r.status) ? ` · Còn <span data-live-deadline="${esc(r.expiresAt)}"></span>` : ''}</p>` : '';
       return `<article class="available-group" id="group-${esc(g.id)}">
-        <div class="group-row"><strong>Nhóm ${esc(g.id.slice(-6).toUpperCase())} · ${label}</strong><b>${g.occupied}/${g.capacity}</b></div>
+        <div class="group-row"><strong>Nhóm ${esc(g.id.slice(-6).toUpperCase())} · ${label}</strong><b>${g.occupied}/${g.capacity} chỗ</b></div>
         <div class="mini-track"><span style="width:${100 * g.occupied / g.capacity}%"></span></div>
-        <small>${esc(regionName)} · ${g.confirmedCount}/${g.capacity} đã xác nhận${end}</small>${slot}
+        <small>${esc(regionName)} · ${g.confirmedCount}/${g.capacity} đã thanh toán${end}</small>${slot}
         <div class="group-tools">${actions.join('')}${groupAction('share', g.id, 'Sao chép liên kết')}</div>
       </article>`;
     }).join('') || '<p class="muted">Chưa có nhóm mua đang hoạt động.</p>';
@@ -209,7 +213,7 @@
     if (!product) return;
     document.querySelector('.available-groups-section h3').textContent = 'Nhóm mua';
     document.querySelector('.group-deadline').firstChild.textContent = 'Hạn nhóm ';
-    document.querySelector('.demo-action-notice').textContent = 'Giá nhóm của bạn được lưu khi giữ suất. Xác nhận suất để chuyển sang thanh toán toàn bộ giá trị đơn.';
+    document.querySelector('.demo-action-notice').textContent = 'Tạo nhóm chưa giữ chỗ. Bấm “Xác nhận suất” để vào thanh toán. Suất được giữ tạm tối đa 10 phút và chỉ xác nhận khi thanh toán thành công.';
     byId('create-group-btn').dataset.liveAction = 'create';
     byId('buy-retail-btn').dataset.liveAction = 'retailCheckout';
     byId('detail-add-cart').dataset.liveAction = 'retailCart';
@@ -246,17 +250,30 @@
     const form = byId('checkout-form');
     const summary = byId('checkout-summary');
     const ready = selectedItems();
+    ++quoteSeq;
+    promo.quote = null;
+    const groupItems = ready.filter(item => item.kind === 'group');
+    const submit = form.querySelector('[type="submit"]');
+    submit.disabled = true;
+    submit.textContent = groupItems.length ? 'Tiếp tục thanh toán' : 'Đặt hàng';
     form.hidden = !ready.length || !session;
     if (!session || !ready.length) {
       summary.innerHTML = session ? '<p>Chưa có sản phẩm có thể đặt đơn.</p>' : loginLink();
       return;
     }
-    summary.innerHTML = ready.map(item => `<div class="checkout-line"><span>${esc(item.name)} <small>× ${item.quantity}</small></span>
+    if (groupItems.length) {
+      document.querySelector('.page-title-row h1').textContent = 'Thanh toán mua chung';
+      document.querySelector('.page-title-row h1 + p').textContent = 'Điền thông tin nhận hàng và kiểm tra tổng tiền trước khi thanh toán.';
+      form.querySelector('.method-note p').textContent = 'Thanh toán qua cổng thử nghiệm. Suất chỉ được xác nhận sau khi máy chủ ghi nhận thanh toán thành công.';
+    }
+    const deadline = groupItems.map(i => i.holdExpiresAt).filter(Boolean).sort((a, b) => Date.parse(a) - Date.parse(b))[0];
+    summary.innerHTML = (deadline ? `<p>Giữ tạm · Chưa thanh toán · Còn <strong data-live-deadline="${esc(deadline)}"></strong></p>` : '') + ready.map(item => `<div class="checkout-line"><span>${esc(item.name)} <small>× ${item.quantity}</small></span>
       <strong>${money(item.lineTotal)}</strong></div>`).join('') +
       `<div class="checkout-total"><span>Tạm tính</span><strong>${money(ready.reduce((sum, item) => sum + item.lineTotal, 0))}</strong></div>
       <div class="voucher-box"><label for="voucher-code">Mã giảm giá</label><div class="voucher-row"><input id="voucher-code" autocomplete="off" maxlength="30" placeholder="VD: WEBUY10" value="${esc(promo.voucher)}"><button type="button" class="btn btn-outline" id="voucher-apply">Áp dụng</button></div>
         <label class="voucher-coins"><input type="checkbox" id="use-coins" ${promo.coins ? 'checked' : ''}> Dùng Xu (1 Xu = 100đ, tối đa 10% tiền hàng, tối thiểu 10 Xu)</label></div>
       <div id="checkout-quote" aria-live="polite"><p class="muted">Đang tính phí ship và giảm giá trên máy chủ…</p></div>`;
+    updateClocks();
     void refreshQuote();
   }
 
@@ -267,12 +284,20 @@
     const box = byId('checkout-quote');
     const ready = selectedItems();
     if (!box || !ready.length || !session) return;
+    if (checkoutRequest) return;
     const seq = ++quoteSeq;
+    promo.quote = null;
+    const submit = byId('checkout-form').querySelector('[type="submit"]');
+    submit.disabled = true;
     try {
       const q = await API.checkout.quote(ready.map(item => item.id), region(), promo.voucher || null, promo.coins ? 1000000 : 0);
       if (seq !== quoteSeq) return;
-      promo.quote = q;
       const err = q.voucherError || q.coinError;
+      if (!err) {
+        promo.quote = q;
+        submit.disabled = false;
+        updateClocks();
+      }
       const zoneText = q.shipping?.zone ? q.shipping.zone : '';
       const freeText = q.shipping?.freeThreshold ? ` · miễn phí từ ${money(q.shipping.freeThreshold)}` : '';
       const errHtml = err ? `<p class="form-error" role="alert">${esc(err.message || err.code)}</p>` : '';
@@ -303,6 +328,7 @@
     const result = userId ? await API.cart.get() : { items: [], count: 0 };
     if (session?.user.id !== userId) return;
     cart = result;
+    if (cart.serverNow) clockOffset = Date.parse(cart.serverNow) - Date.now();
     displayCart();
   }
 
@@ -358,31 +384,26 @@
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');
     let full = false;
+    let createdGroup;
     try {
-      if (action === 'create' || action === 'join') {
-        const args = action === 'create' ? [product.id, region(), Number(byId('group-hours').value)] : [target];
-        const { status } = await groupRequest(action, args);
-        toast(status === 201 ? (action === 'create' ? 'Đã tạo nhóm và giữ suất.' : 'Đã giữ suất cho bạn.') : 'Bạn đã có suất trong nhóm.');
-      } else if (['confirm', 'cancelReservation', 'cancel'].includes(action)) {
-        const { group } = await API.groups[action](target);
-        if (action === 'confirm') {
-          toast(group.lockedAt ? 'Nhóm đã chốt! Đang chuyển sang trang thanh toán...' : 'Đã xác nhận suất! Đang chuyển sang trang thanh toán...');
-          const result = await API.cart.add(product.id, 'group', 1, group.id);
-          const line = result.items.find(item => item.kind === 'group' && item.groupId === group.id);
-          if (line) {
-            setTimeout(() => {
-              location.href = 'checkout.html?' + new URLSearchParams({ item: line.id });
-            }, 500);
-            return;
-          }
-        } else {
-          toast('Đã hủy.');
-        }
+      if (action === 'create') {
+        const { data } = await groupRequest('create', [product.id, region(), Number(byId('group-hours').value)]);
+        createdGroup = data.group.id;
+        invitedGroup = createdGroup;
+        history.replaceState(null, '', detailUrl(product.id, invitedGroup));
+        toast('Đã tạo nhóm. Bấm “Xác nhận suất” để thanh toán.');
+      } else if (action === 'cancelReservation' || action === 'cancel') {
+        await API.groups[action](target);
+        toast('Đã hủy.');
       } else if (action === 'groupCheckout') {
-        const result = await API.cart.add(product.id, 'group', 1, target);
-        const line = result.items.find(item => item.kind === 'group' && item.groupId === target);
-        if (!line) throw new API.ApiError(500, 'CART_ITEM_MISSING', 'Chưa tìm thấy dòng mua chung trong giỏ.');
-        location.href = 'checkout.html?' + new URLSearchParams({ item: line.id });
+        const result = await API.groups.startCheckout(target);
+        if (result.orderId) {
+          location.href = result.paid ? paymentUrl(result.orderId) : gatewayUrl(result.orderId);
+        } else if (result.itemId && result.groupId === target) {
+          location.href = 'checkout.html?' + new URLSearchParams({ item: result.itemId });
+        } else {
+          throw new API.ApiError(500, 'CART_ITEM_MISSING', 'Chưa tìm thấy dòng mua chung trong giỏ.');
+        }
       } else if (action === 'retailCart' || action === 'retailCheckout') {
         const quantity = Number(byId('detail-qty').value);
         if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
@@ -410,11 +431,15 @@
         await refreshGroups();
       } else displayCart();
       if (full) showGroupFull(target);
+      if (createdGroup) byId('group-' + createdGroup)?.scrollIntoView({ block: 'center' });
     }
   }
 
   function lockCheckoutShipping(form, locked) {
     for (const field of ['name', 'phone', 'address']) form.elements.namedItem(field).readOnly = locked;
+    for (const id of ['voucher-code', 'voucher-apply', 'use-coins']) {
+      if (byId(id)) byId(id).disabled = locked;
+    }
   }
 
   async function submitOrder(event) {
@@ -422,6 +447,11 @@
     if (busy || !event.target.reportValidity()) return;
     const form = event.target;
     if (!checkoutRequest) {
+      if (!promo.quote) return;
+      if (byId('voucher-code').value.trim().toUpperCase() !== promo.voucher) {
+        byId('live-order-status').textContent = 'Hãy bấm Áp dụng để cập nhật mã giảm giá trước khi đặt hàng.';
+        return;
+      }
       const itemIds = selectedItems().map(item => item.id);
       if (!itemIds.length) return;
       const input = new FormData(form);
@@ -442,6 +472,10 @@
       if (!order?.id) throw new API.ApiError(500, 'ORDER_ID_MISSING', 'Máy chủ chưa trả mã đơn. Hãy thử lại.');
       checkoutRequest = null;
       form.hidden = true;
+      if (order.items?.some(item => item.kind === 'group')) {
+        location.replace(order.status === 'PENDING' ? gatewayUrl(order.id) : paymentUrl(order.id));
+        return;
+      }
       cart.items = cart.items.filter(item => !items.includes(item.id));
       cart.count = cart.items.reduce((total, item) => total + item.quantity, 0);
       updateHeader();
@@ -469,11 +503,12 @@
     const form = byId('checkout-form');
     if (form) {
       form.hidden = true;
+      setInterval(updateClocks, 1000);
       form.querySelector('[name="address"]').maxLength = 200;
       form.insertAdjacentHTML('beforeend', '<p id="live-order-status" role="alert"></p>');
       form.addEventListener('submit', submitOrder);
       document.addEventListener('click', e => {
-        if (e.target.closest('#voucher-apply')) { promo.voucher = (byId('voucher-code')?.value || '').trim().toUpperCase(); void refreshQuote(); }
+        if (e.target.closest('#voucher-apply')) { byId('live-order-status').textContent = ''; promo.voucher = (byId('voucher-code')?.value || '').trim().toUpperCase(); void refreshQuote(); }
       });
       document.addEventListener('change', e => { if (e.target.id === 'use-coins') { promo.coins = e.target.checked; void refreshQuote(); } });
       document.addEventListener('webuy:location', () => { if (!checkoutRequest) void refreshQuote(); });
@@ -494,6 +529,10 @@
       window.addEventListener('online', () => { if (product === undefined) void loadDetail(); else onVisible(); });
     }
     loadCart().catch(error => toast(errorText(error), true));
+    // Khôi phục bằng nút Quay lại có thể mang theo trạng thái trước thanh toán.
+    window.addEventListener('pageshow', e => {
+      if (e.persisted && (product || form)) location.reload();
+    });
     API.auth.onChange(next => {
       const changed = next?.user.id !== session?.user.id;
       session = next;
@@ -501,6 +540,7 @@
       checkoutRequest = null;
       if (form) lockCheckoutShipping(form, false);
       snapshots = [];
+      promo.voucher = ''; promo.coins = false; promo.quote = null;
       cart = { items: [], count: 0 };
       displayCart();
       renderGroups();
