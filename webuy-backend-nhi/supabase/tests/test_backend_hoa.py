@@ -1,6 +1,8 @@
 """Integration tests on an empty, dedicated local PostgreSQL database named webuy_hoa_test."""
 
 import json
+import hmac
+import secrets
 import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -15,6 +17,7 @@ from psycopg.types.json import Jsonb
 
 SUPABASE = Path(__file__).resolve().parents[1]
 DSN = os.environ.get("WEBUY_HOA_TEST_DSN", "postgresql://postgres@127.0.0.1/webuy_hoa_test")
+SECRET = secrets.token_hex(32)
 SHIPPING = {"name": "Nguyễn Văn A", "phone": "0912345678", "address": "59C Nguyễn Đình Chiểu, Q3"}
 
 
@@ -92,6 +95,7 @@ class GroupIntegration(unittest.TestCase):
                 if migration.name.endswith("_hoa_group_schema.sql"):
                     conn.execute((SUPABASE / "seed.sql").read_text(encoding="utf-8"))
                 conn.execute(migration.read_text(encoding="utf-8"))
+            conn.execute("insert into payment_provider_secrets values ('webuy_sandbox', %s)", (SECRET,))
             cls.users = [row[0] for row in conn.execute("""
                 insert into auth.users (email)
                 select 'hoa-' || i || '@webuy.test' from generate_series(1, 25) as i returning id
@@ -100,25 +104,35 @@ class GroupIntegration(unittest.TestCase):
     def create(self, product, owner=None):
         status, body = request(owner or self.users[0], "create_buying_group", product, "hn", Jsonb(1), uuid4())
         self.assertEqual(status, 201, body)
-        return UUID(body["group"]["id"]), UUID(body["myReservation"]["id"])
+        self.assertEqual((body["group"]["occupied"], body["group"]["confirmedCount"], body["myReservation"]), (0, 0, None))
+        group = UUID(body["group"]["id"])
+        return group, self.join(owner or self.users[0], group)
 
     def join(self, user, group, key=None):
         status, body = request(user, "join_buying_group", group, key or uuid4())
         self.assertEqual(status, 201, body)
         return UUID(body["myReservation"]["id"])
 
-    def confirm(self, user, slot):
-        status, body = request(user, "confirm_group_reservation", slot)
-        self.assertEqual(status, 200, body)
-        return body
+    def callback(self, payment, outcome='SUCCEEDED', event=None, amount=None):
+        event = event or uuid4().hex
+        amount = payment["amount"] if amount is None else amount
+        pid = payment["paymentId"]
+        message = f"{event}|{pid}|{amount}|{outcome}"
+        signature = hmac.digest(SECRET.encode(), message.encode(), "sha256").hex()
+        with admin() as conn:
+            conn.execute("set role service_role")
+            return conn.execute("select payment_callback('webuy_sandbox',%s,%s,%s,%s,%s)",
+                                (event, UUID(pid), amount, outcome, signature)).fetchone()[0]
 
-    def lock(self, product):
-        group, owner_slot = self.create(product)
-        joiner_slot = self.join(self.users[1], group)
-        self.confirm(self.users[0], owner_slot)
-        result = self.confirm(self.users[1], joiner_slot)
-        self.assertIsNotNone(result["group"]["lockedAt"])
-        return group, owner_slot, joiner_slot
+    def payment(self, user, order):
+        status, data = request(user, "create_payment", order["id"])
+        self.assertEqual(status, 200, data)
+        return data
+
+    def start(self, user, group):
+        status, data = request(user, "start_group_checkout", group)
+        self.assertEqual(status, 200, data)
+        return data["itemId"]
 
     def assert_error(self, expected, result):
         self.assertEqual((result[0], result[1]["message"]), expected, result)
@@ -146,7 +160,7 @@ class GroupIntegration(unittest.TestCase):
                 select id, %s, 'group', %s, %s from carts where user_id = %s returning id
             """, (product, str(group), quantity, user)).fetchone()[0])
 
-    def test_concurrent_create_has_one_group_and_one_slot(self):
+    def test_concurrent_create_has_one_group_and_no_slot(self):
         product = product_fixture()
         results = parallel([
             lambda user=user: request(user, "create_buying_group", product, "hn", Jsonb(1), uuid4())
@@ -158,7 +172,7 @@ class GroupIntegration(unittest.TestCase):
             self.assertEqual(conn.execute("""
                 select count(distinct g.id), count(r.id) from buying_groups g
                 left join group_reservations r on r.group_id = g.id where g.product_id = %s
-            """, (product,)).fetchone(), (1, 1))
+            """, (product,)).fetchone(), (1, 0))
         self.assertEqual(stock(product), (10, 0, 0, 0))
 
     def test_create_validates_duration_before_cast_and_insert(self):
@@ -178,7 +192,7 @@ class GroupIntegration(unittest.TestCase):
                  where g.product_id = %s
             """, (product,)).fetchone()[0], 0)
         status, result = request(user, "create_buying_group", product, "hn", Jsonb(6), uuid4())
-        self.assertEqual((status, result["group"]["occupied"], result["myReservation"]["status"]), (201, 1, "HOLD"))
+        self.assertEqual((status, result["group"]["occupied"], result["myReservation"]), (201, 0, None))
         self.assertEqual(stock(product), (10, 0, 0, 0))
 
     def test_order_key_replay_matches_normalized_items_and_shipping(self):
@@ -292,7 +306,7 @@ class GroupIntegration(unittest.TestCase):
         group, _ = self.create(product)
         user = self.users[1]
         old = self.join(user, group)
-        self.confirm(user, old)
+        self.assert_error((409, "PAYMENT_REQUIRED"), request(user, "confirm_group_reservation", old))
         self.backdate_hold(old)
         pending = request(user, "get_buying_group", group)[1]
         self.assertEqual((pending["group"]["status"], pending["group"]["occupied"], pending["myReservation"]["status"]),
@@ -315,44 +329,89 @@ class GroupIntegration(unittest.TestCase):
         self.assert_error((409, "GROUP_CLOSED"), request(self.users[2], "join_buying_group", group, uuid4()))
         self.assertEqual(stock(product), (10, 0, 0, 0))
 
-    def test_locked_group_survives_hold_ttl_and_uses_each_slot_price(self):
+    def test_pay_while_open_and_lock_only_when_everyone_paid(self):
         product = product_fixture()
+        owner, buyer = self.users[:2]
         group, owner_slot = self.create(product)
         with admin() as conn:
             conn.execute("update products set group_price = 159000 where id = %s", (product,))
-        joiner_slot = self.join(self.users[1], group)
-        self.assertIsNone(self.confirm(self.users[0], owner_slot)["group"]["lockedAt"])
-        result = self.confirm(self.users[1], joiner_slot)
-        self.assertIsNotNone(result["group"]["lockedAt"])
-        self.assertFalse(result["group"]["canCancel"])
-        self.backdate_hold(owner_slot)
-        self.assert_error((409, "GROUP_NOT_CANCELLABLE"), request(self.users[0], "cancel_buying_group", group))
-        self.assert_error((409, "RESERVATION_NOT_EDITABLE"), request(self.users[0], "cancel_group_reservation", owner_slot))
-        self.assertEqual(stock(product), (10, 0, 0, 0))
-        for user, price in zip(self.users[:2], (149000, 159000)):
-            line = self.add_group_cart(user, product, group)
-            self.assertEqual((line["unitPrice"], line["lineTotal"], line["quantity"]), (price, price, 1))
-            self.assertEqual(self.add_group_cart(user, product, group)["id"], line["id"])
+        for index, (user, price) in enumerate(zip((owner, buyer), (149000, 159000))):
+            line = self.start(user, group)
+            self.assertEqual(self.start(user, group), line)
+            self.assertEqual(self.add_group_cart(user, product, group)["id"], line)
+            quote = request(user, 'quote_checkout', [UUID(line)])[1]
+            self.assertEqual(quote["total"], price + 32000)
             key = uuid4()
-            status, order = self.place(user, line["id"], key)
+            status, order = self.place(user, line, key)
             self.assertEqual(status, 200, order)
-            self.assertEqual((order["status"], order["total"], order["items"][0]["unitPrice"], order["items"][0]["lineTotal"]),
-                             ("PENDING", price, price, price))
-            self.assertEqual(self.place(user, line["id"], key)[1]["id"], order["id"])
+            self.assertEqual((order["status"], order["total"], order["items"][0]["unitPrice"]),
+                             ("PENDING", price + 32000, price))
+            self.assertEqual(self.place(user, line, key)[1]["id"], order["id"])
+            self.assertEqual(request(user, "start_group_checkout", group)[1]["orderId"], order["id"])
             self.assert_error((409, "RESERVATION_ALREADY_ORDERED"),
                               request(user, "add_to_cart", product, "group", 1, str(group)))
-        summary = request(None, "get_buying_group", group)[1]["group"]
-        self.assertEqual(summary["status"], "COMPLETED")
-        self.assertEqual(stock(product), (8, 2, 0, 2))
+            self.assert_error((409, "PAYMENT_REQUIRED"), request(user, "pay_order_demo", order["id"]))
+            snap = request(user, "get_buying_group", group)[1]
+            self.assertEqual((snap["group"]["confirmedCount"], snap["group"]["lockedAt"],
+                              snap["myReservation"]["status"], snap["myReservation"]["paid"]), (index, None, "HOLD", False))
+            self.assertFalse(request(owner, "get_buying_group", group)[1]["group"]["canCancel"])
+            self.assert_error((409, "GROUP_NOT_CANCELLABLE"), request(owner, "cancel_buying_group", group))
+            pay = self.payment(user, order)
+            event = uuid4().hex
+            self.assertEqual(self.callback(pay, event=event)["paymentStatus"], "SUCCEEDED")
+            self.assertTrue(self.callback(pay, event=event)["replayed"])
+            self.assertTrue(self.callback(pay)["ignored"])
+            snap = request(user, "get_buying_group", group)[1]
+            self.assertEqual((snap["group"]["confirmedCount"], snap["myReservation"]["status"],
+                              snap["myReservation"]["paid"]), (index + 1, "ORDERED", True))
+            self.assertEqual(snap["group"]["status"], "OPEN" if index == 0 else "COMPLETED")
+            self.assertEqual(bool(snap["group"]["lockedAt"]), index == 1)
+            self.backdate_hold(owner_slot)
+        self.assert_error((409, "RESERVATION_NOT_EDITABLE"), request(owner, "cancel_group_reservation", owner_slot))
+        self.assertEqual(stock(product), (8, 0, 2, 2))
 
-    def test_group_order_denies_wrong_owner_product_quantity_and_unlocked_state(self):
+    def test_failed_then_cancel_releases_and_late_callback_cannot_steal_slot(self):
+        product = product_fixture()
+        group, _ = self.create(product)
+        user, other = self.users[2:4]
+        line = self.start(user, group)
+        order = self.place(user, line)[1]
+        self.assert_error((409, "FULL"), request(other, "start_group_checkout", group))
+        payment = self.payment(user, order)
+        self.assertEqual(self.callback(payment, "FAILED")["paymentStatus"], "FAILED")
+        self.assertEqual(request(user, "get_buying_group", group)[1]["group"]["confirmedCount"], 0)
+        retry = self.payment(user, order)
+        self.assertNotEqual(retry["paymentId"], payment["paymentId"])
+        self.assertEqual(self.callback(retry, "CANCELLED")["orderStatus"], "CANCELLED")
+        self.assertEqual(stock(product), (10, 0, 0, 1))
+        self.start(other, group)
+        self.assertTrue(self.callback(retry)["ignored"])
+        snap = request(user, "get_buying_group", group)[1]
+        self.assertEqual((snap["myReservation"]["status"], snap["group"]["confirmedCount"]), ("CANCELLED", 0))
+
+    def test_two_order_keys_and_parallel_callbacks(self):
+        product = product_fixture()
+        group, _ = self.create(product)
+        users = [self.users[4], self.users[0]]
+        payments = []
+        for buyer in users:
+            line = self.start(buyer, group)
+            results = parallel([lambda: self.place(buyer, line)] * 2)
+            self.assertEqual(sorted(status for status, _ in results), [200, 400], results)
+            order = next(body for status, body in results if status == 200)
+            self.assertEqual(len(order["items"]), 1)
+            payments.append(self.payment(buyer, order))
+        results = parallel([lambda pay=pay: self.callback(pay) for pay in payments])
+        self.assertTrue(all(r["paymentStatus"] == "SUCCEEDED" for r in results))
+        snap = request(None, "get_buying_group", group)[1]["group"]
+        self.assertEqual((snap["status"], snap["confirmedCount"]), ("COMPLETED", 2))
+        self.assertEqual(stock(product), (8, 0, 2, 2))
+
+    def test_group_order_denies_wrong_owner_product_and_quantity(self):
         product = product_fixture()
         group, _ = self.create(product)
         first, second, outsider = self.users[:3]
-        line = self.legacy_cart_line(first, product, group)
-        self.assert_error((409, "GROUP_NOT_READY"), self.place(first, line))
-        self.confirm(first, UUID(request(first, "get_buying_group", group)[1]["myReservation"]["id"]))
-        self.confirm(second, self.join(second, group))
+        self.join(second, group)
         outsider_line = self.legacy_cart_line(outsider, product, group)
         self.assert_error((403, "RESERVATION_REQUIRED"), self.place(outsider, outsider_line))
         other_product = product_fixture()
@@ -365,7 +424,7 @@ class GroupIntegration(unittest.TestCase):
 
     def test_out_of_stock_rolls_back_order_and_reservation(self):
         product = product_fixture()
-        group, slot, _ = self.lock(product)
+        group, slot = self.create(product)
         user = self.users[0]
         line = self.add_group_cart(user, product, group)
         with admin() as conn:
@@ -375,31 +434,73 @@ class GroupIntegration(unittest.TestCase):
         with admin() as conn:
             self.assertEqual(conn.execute("select count(*) from orders where user_id = %s", (user,)).fetchone()[0], orders_before)
             self.assertEqual(conn.execute("select status, order_id from group_reservations where id = %s", (slot,)).fetchone(),
-                             ("CONFIRMED", None))
+                             ("HOLD", None))
         self.assertEqual(stock(product), (0, 0, 0, 0))
         self.assertTrue(any(item["id"] == line["id"] for item in request(user, "get_cart")[1]["items"]))
 
-    def test_group_deadline_invalidates_unused_slot_and_preserves_existing_order(self):
+    def test_group_deadline_invalidates_slots_and_rejects_late_payment(self):
         product = product_fixture()
-        group, _, joiner_slot = self.lock(product)
+        group, _ = self.create(product)
+        joiner_slot = self.join(self.users[1], group)
         first, second = self.users[:2]
         line = self.add_group_cart(first, product, group)
         order = self.place(first, line["id"])[1]
+        payment = self.payment(first, order)
         unused = self.add_group_cart(second, product, group)
         with admin() as conn:
             conn.execute("""
                 update buying_groups set created_at = now() - interval '2 hours',
-                  locked_at = now() - interval '1 hour', ends_at = now() - interval '1 minute' where id = %s
+                  ends_at = now() - interval '1 minute' where id = %s
             """, (group,))
-            before = stock(product)
             conn.execute("select expire_buying_groups()")
             self.assertEqual(conn.execute("select status from group_reservations where id = %s", (joiner_slot,)).fetchone()[0], "EXPIRED")
             self.assertEqual(conn.execute("select expire_buying_groups()").fetchone()[0],
                              {"expiredGroups": 0, "expiredReservations": 0})
         self.assert_error((409, "RESERVATION_EXPIRED"), self.place(second, unused["id"]))
         self.assert_error((409, "GROUP_EXPIRED"), request(self.users[2], "join_buying_group", group, uuid4()))
-        self.assertEqual(request(first, "get_order", order["id"])[1]["status"], "PENDING")
-        self.assertEqual(stock(product), before)
+        self.assertEqual(self.callback(payment)["paymentStatus"], "FAILED")
+        self.assertEqual(request(None, "get_buying_group", group)[1]["group"]["confirmedCount"], 0)
+        self.assertEqual(request(first, "get_order", order["id"])[1]["status"], "CANCELLED")
+        self.assertEqual(stock(product), (10, 0, 0, 1))
+
+    def test_expired_pending_order_releases_last_stock_and_slot(self):
+        product = product_fixture()
+        owner, buyer = self.users[6:8]
+        group, slot = self.create(product, owner)
+        with admin() as conn:
+            conn.execute("update products set stock_available = 1 where id = %s", (product,))
+        order = self.place(owner, self.start(owner, group))[1]
+        pay = self.payment(owner, order)
+        self.assert_error((409, "OUT_OF_STOCK"), request(buyer, "start_group_checkout", group))
+        self.assertIsNone(request(buyer, "get_buying_group", group)[1]["myReservation"])
+        self.backdate_hold(slot)
+        with admin() as conn:
+            conn.execute("update orders set payment_expires_at = now() - interval '1 minute' where id = %s", (order["id"],))
+        self.start(buyer, group)
+        self.assertEqual(request(owner, "get_order", order["id"])[1]["status"], "CANCELLED")
+        self.assertEqual(self.callback(pay)["paymentStatus"], "CANCELLED")
+        snap = request(owner, "get_buying_group", group)[1]
+        self.assertEqual((snap["group"]["occupied"], snap["group"]["confirmedCount"]), (1, 0))
+        self.assertEqual(stock(product), (1, 0, 0, 1))
+
+    def test_trusted_gateway_and_refund_before_group_completion(self):
+        product = product_fixture()
+        owner = self.users[8]
+        group, _ = self.create(product, owner)
+        order = self.place(owner, self.start(owner, group))[1]
+        payment = self.payment(owner, order)
+        with admin() as conn:
+            conn.execute("update orders set status = 'PAID_DEMO', paid_at = now() where id = %s", (order["id"],))
+            with self.assertRaises(psycopg.Error) as err:
+                conn.execute("update orders set fulfillment_status = 'SHIPPING' where id = %s", (order["id"],))
+            self.assertEqual(err.exception.diag.message_primary, "GROUP_NOT_PAID")
+        self.assertEqual(self.callback(payment)["paymentStatus"], "SUCCEEDED")
+        self.assertEqual(request(owner, "get_buying_group", group)[1]["group"]["confirmedCount"], 1)
+        self.assertEqual(stock(product), (9, 0, 1, 1))
+        self.assertEqual(request(owner, "refund_order_demo", order["id"])[1]["status"], "REFUNDED_DEMO")
+        snap = request(owner, "get_buying_group", group)[1]
+        self.assertEqual((snap["group"]["occupied"], snap["group"]["confirmedCount"]), (0, 0))
+        self.assertEqual(stock(product), (10, 0, 0, 1))
 
     def test_summary_and_rls_across_sessions(self):
         product = product_fixture()
@@ -430,7 +531,7 @@ class GroupIntegration(unittest.TestCase):
         _, cart = request(user, "add_to_cart", product, "retail", 2)
         line = next(item for item in cart["items"] if item["productId"] == product)
         status, order = self.place(user, line["id"])
-        self.assertEqual((status, order["total"], order["items"][0]["quantity"]), (200, 378000, 2))
+        self.assertEqual((status, order["total"], order["items"][0]["quantity"]), (200, 410000, 2))
         self.assertEqual(stock(product), (8, 2, 0, 1))
 
 

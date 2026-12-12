@@ -184,10 +184,10 @@ def _():
 
 
 # ---------------------------------------------------------------- 3. Chuyển catalog lên database
-@case("Catalog lên database", "Seed chạy 2 lần vẫn 8 sản phẩm, giữ ID cũ 1..8, published")
+@case("Catalog lên database", "Seed chạy 2 lần vẫn 24 sản phẩm, ID 1..24, published")
 def _():
     rows = anon.sql("select id from public.products order by id::int")
-    assert [r[0] for r in rows] == [str(i) for i in range(1, 9)], rows
+    assert [r[0] for r in rows] == [str(i) for i in range(1, 25)], rows
     p = anon.rpc("get_product", p_id="1")
     assert p["name"] == "Balo canvas Everyday" and p["retail"] == 299000 and p["group"] == 249000 and p["image"] == "images/product-01.webp", p
 
@@ -206,34 +206,34 @@ def _():
 
 
 # ---------------------------------------------------------------- 4. Tìm/lọc/sắp xếp
-@case("API tìm/lọc/sắp xếp", "Tìm 'Balo' (và 'balo' không dấu) ra 2 sản phẩm balo")
+@case("API tìm/lọc/sắp xếp", "Tìm 'Balo' (và 'balo' không dấu) ra đủ 4 sản phẩm của danh mục")
 def _():
     r = anon.rpc("search_products", p_q="Balo")
-    assert r["total"] == 2 and {i["id"] for i in r["items"]} == {"1", "5"}, r
-    assert anon.rpc("search_products", p_q="BALÔ")["total"] == 2
+    assert r["total"] == 4 and {i["id"] for i in r["items"]} == {"1", "5", "9", "10"}, r
+    assert anon.rpc("search_products", p_q="BALÔ")["total"] == 4
 
 
 @case("API tìm/lọc/sắp xếp", "Lọc Trang sức theo tên hoặc id danh mục")
 def _():
     for cat in ("Trang sức", "trang suc", "trang-suc"):
         r = anon.rpc("search_products", p_category=cat)
-        assert r["total"] == 2 and all(i["category"] == "Trang sức" for i in r["items"]), (cat, r)
+        assert r["total"] == 4 and all(i["category"] == "Trang sức" for i in r["items"]), (cat, r)
 
 
 @case("API tìm/lọc/sắp xếp", "Sắp xếp giá tăng/giảm, lọc khoảng giá")
 def _():
     asc = [i["retail"] for i in anon.rpc("search_products", p_sort="price_asc", p_page_size=48)["items"]]
     desc = [i["retail"] for i in anon.rpc("search_products", p_sort="price_desc", p_page_size=48)["items"]]
-    assert asc == sorted(asc) and desc == sorted(desc, reverse=True) and len(asc) == 8
+    assert asc == sorted(asc) and desc == sorted(desc, reverse=True) and len(asc) == len(desc) == 24
     r = anon.rpc("search_products", p_price_min=250000, p_price_max=330000)
-    assert all(250000 <= i["retail"] <= 330000 for i in r["items"]) and r["total"] == 4, r
+    assert all(250000 <= i["retail"] <= 330000 for i in r["items"]) and r["total"] == 6, r
 
 
 @case("API tìm/lọc/sắp xếp", "Phân trang đúng, trả tổng số kết quả")
 def _():
-    p1 = anon.rpc("search_products", p_sort="price_asc", p_page=1, p_page_size=3)
-    p3 = anon.rpc("search_products", p_sort="price_asc", p_page=3, p_page_size=3)
-    assert p1["total"] == 8 and p1["totalPages"] == 3 and len(p1["items"]) == 3 and len(p3["items"]) == 2
+    p1 = anon.rpc("search_products", p_sort="price_asc", p_page=1, p_page_size=10)
+    p3 = anon.rpc("search_products", p_sort="price_asc", p_page=3, p_page_size=10)
+    assert p1["total"] == 24 and p1["totalPages"] == 3 and len(p1["items"]) == 10 and len(p3["items"]) == 4
 
 
 @case("API tìm/lọc/sắp xếp", "ID 999 trả 404; tham số sai trả 400")
@@ -364,11 +364,8 @@ def _():
     assert len(cart["items"]) == 1 and cart["items"][0]["quantity"] == 3 and cart["subtotal"] == 3 * 299000, cart
     group = A.rpc("create_buying_group", p_product_id="1", p_region_code="hn", p_duration_hours=Jsonb(1), p_request_key=uuid.uuid4())
     group_id = uuid.UUID(group["group"]["id"])
-    group_buyer = Api(new_user("group-member@webuy.test"))
-    A.rpc("confirm_group_reservation", p_reservation_id=uuid.UUID(group["myReservation"]["id"]))
-    for buyer in (B, group_buyer):
-        slot = buyer.rpc("join_buying_group", p_group_id=group_id, p_request_key=uuid.uuid4())["myReservation"]
-        buyer.rpc("confirm_group_reservation", p_reservation_id=uuid.UUID(slot["id"]))
+    assert group["myReservation"] is None and group["group"]["occupied"] == 0, group
+    A.rpc("start_group_checkout", p_group_id=group_id)
     cart = A.rpc("add_to_cart", p_product_id="1", p_kind="group", p_quantity=1, p_group_ref=str(group_id))
     assert len(cart["items"]) == 2
 

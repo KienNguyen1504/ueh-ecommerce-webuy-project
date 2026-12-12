@@ -8,7 +8,7 @@
  *   WeBuyAPI.products      search, get, categories
  *   WeBuyAPI.seller        register, myStore, updateStore, dashboard, listProducts, saveProduct, setStatus, uploadImage
  *   WeBuyAPI.stock         hold, release
- *   WeBuyAPI.groups        list, get, create, join, confirm, cancelReservation, cancel
+ *   WeBuyAPI.groups        list, get, create, join, startCheckout, cancelReservation, cancel
  *   WeBuyAPI.cart          get, add, setQuantity, remove, merge
  *   WeBuyAPI.orders        place, get, list, payDemo, cancel, refundDemo
  *   WeBuyAPI.notifications list, markRead
@@ -16,7 +16,7 @@
  *   WeBuyAPI.reviews       list, save, remove                     (QC V2, cần Supabase)
  *   WeBuyAPI.wallet        get, checkin, startGame, finishGame    (QC V2, cần Supabase)
  *   WeBuyAPI.checkout      quote, shippingZones                   (QC V2, cần Supabase)
- *   WeBuyAPI.payments      create, get, sandboxPay                (QC V2, cần Supabase + Edge Function)
+ *   WeBuyAPI.payments      create, get, vnpay, sandboxPay                (QC V2, cần Supabase + Edge Function)
  *   WeBuyAPI.fulfillment   update, sellerOrders                   (QC V2, cần Supabase)
  *   WeBuyAPI.admin         dashboard, orders, users, products, saveProduct, uploadImage, vouchers, groups, reviews... (QC V2, role admin)
  *   WeBuyAPI.ui            withLoading, errorMessage
@@ -717,7 +717,7 @@
       join: (groupId, requestKey) => groupRpc('join_buying_group', {
         p_group_id: groupId, p_request_key: requestKey
       }, { retry: true, includeStatus: true }),
-      confirm: reservationId => groupRpc('confirm_group_reservation', { p_reservation_id: reservationId }),
+      startCheckout: groupId => groupRpc('start_group_checkout', { p_group_id: groupId }, { retry: true }),
       cancelReservation: reservationId => groupRpc('cancel_group_reservation', { p_reservation_id: reservationId }),
       cancel: groupId => groupRpc('cancel_buying_group', { p_group_id: groupId })
     },
@@ -775,12 +775,19 @@
     payments: {
       create: orderId => v2('payments.create', 'create_payment', { p_order_id: orderId }, true),
       get: paymentId => v2('payments.get', 'get_payment', { p_payment_id: paymentId }, true),
+      vnpay: orderId => run('payments.vnpay', async () => {
+        if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Thanh toán VNPAY cần chế độ Supabase.');
+        const client = await impl.client();
+        const { data, error } = await client.functions.invoke('vnpay-gateway', { body: { orderId } });
+        if (error || !data?.paymentUrl) fail(error?.context?.status || 502, 'PAYMENT_GATEWAY_ERROR', 'Không tạo được liên kết thanh toán VNPAY.');
+        return data;
+      }),
       // Trang sandbox gửi lựa chọn tới Edge Function; chỉ Edge Function (giữ secret) mới ký callback.
       sandboxPay: (paymentId, outcome) => run('payments.sandboxPay', async () => {
         if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Thanh toán sandbox cần chế độ Supabase.');
         const client = await impl.client();
         const { data, error } = await client.functions.invoke('payment-sandbox', { body: { paymentId, outcome } });
-        if (error) throw new ApiError(error.context?.status || 0, 'PAYMENT_GATEWAY_ERROR', 'Cổng thanh toán sandbox chưa phản hồi. Giao dịch chưa được ghi nhận.');
+        if (error) throw new ApiError(error.context?.status || 0, 'PAYMENT_GATEWAY_ERROR', 'Chưa nhận được kết quả từ cổng thanh toán. Hãy kiểm tra lại đơn trước khi thử lại.');
         return data;
       })
     },

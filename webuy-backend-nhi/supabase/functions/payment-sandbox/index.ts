@@ -9,6 +9,7 @@
 //   -- cùng secret trong DB (SQL Editor, KHÔNG commit):
 //   insert into public.payment_provider_secrets values ('webuy_sandbox', '<cùng chuỗi>')
 //     on conflict (provider) do update set secret = excluded.secret;
+//   Chỉ bật WEBUY_ALLOW_SIMULATED_PAYMENTS=true trên môi trường thử riêng.
 //   supabase functions deploy payment-sandbox
 // Khi nhóm được GV duyệt một cổng thật (VNPay/MoMo sandbox), thay phần "outcome" bằng IPN của cổng đó
 // và giữ nguyên RPC payment_callback (kiểm chữ ký, chống replay, khớp số tiền).
@@ -36,23 +37,39 @@ Deno.serve(async req => {
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
   const secret = Deno.env.get('WEBUY_PAYMENT_SECRET');
-  if (!secret || secret.length < 32) return json(500, { code: 'PAYMENT_NOT_CONFIGURED' });
 
   let body: { paymentId?: string; outcome?: string };
   try { body = await req.json(); } catch { return json(400, { code: 'INVALID_JSON' }); }
-  const outcome = ({ success: 'SUCCEEDED', fail: 'FAILED', cancel: 'CANCELLED' } as Record<string, string>)[body.outcome ?? ''];
-  if (!body.paymentId || !outcome) return json(400, { code: 'INVALID_INPUT' });
+  if (!body || typeof body.paymentId !== 'string' || !body.paymentId ||
+      !['success', 'fail', 'cancel'].includes(body.outcome ?? '')) {
+    return json(400, { code: 'INVALID_INPUT' });
+  }
+  // Ngoài môi trường mô phỏng, chỉ cổng VNPAY được ghi nhận thành công.
+  if (body.outcome !== 'cancel' && Deno.env.get('WEBUY_ALLOW_SIMULATED_PAYMENTS') !== 'true') {
+    return json(403, { code: 'SIMULATION_DISABLED' });
+  }
+  const outcome = body.outcome === 'success' ? 'SUCCEEDED' : body.outcome === 'fail' ? 'FAILED' : 'CANCELLED';
 
   // 1) Xác thực người gọi bằng JWT của chính họ: chỉ chủ giao dịch mới mở được trang thanh toán
   const userClient = createClient(url, anonKey, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } });
   const { data: payment, error: readError } = await userClient.rpc('get_payment', { p_payment_id: body.paymentId });
-  if (readError || !payment) return json(404, { code: 'PAYMENT_NOT_FOUND' });
+  if (readError || !payment?.isOwner) return json(404, { code: 'PAYMENT_NOT_FOUND' });
   if (payment.status !== 'PENDING') return json(200, payment);
 
   // 2) "Cổng" ký callback với số tiền của giao dịch trên server (không lấy số tiền từ trình duyệt)
   const eventId = `sbx_${crypto.randomUUID()}`;
-  const signature = await hmacHex(secret, `${eventId}|${payment.paymentId}|${payment.amount}|${outcome}`);
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
+  // Trên WeBuy, chỉ cho chủ giao dịch hủy. Khóa ký nội bộ do PostgreSQL quản lý.
+  if (outcome === 'CANCELLED') {
+    const { data, error } = await admin.rpc('record_gateway_result', {
+      p_payment_id: payment.paymentId, p_order_id: payment.orderId,
+      p_amount: payment.amount, p_event_id: eventId, p_status: outcome,
+    });
+    if (error) return json(502, { code: 'CALLBACK_FAILED' });
+    return json(200, { ...data, paymentId: payment.paymentId, orderId: payment.orderId });
+  }
+  if (!secret || secret.length < 32) return json(500, { code: 'PAYMENT_NOT_CONFIGURED' });
+  const signature = await hmacHex(secret, `${eventId}|${payment.paymentId}|${payment.amount}|${outcome}`);
   const { data, error } = await admin.rpc('payment_callback', {
     p_provider: 'webuy_sandbox', p_event_id: eventId, p_payment_id: payment.paymentId,
     p_amount: payment.amount, p_status: outcome, p_signature: signature,
