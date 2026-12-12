@@ -31,6 +31,10 @@
 
   const CONFIG = window.WEBUY_API_CONFIG || { mode: 'mock' };
   const MODE = (() => {
+    // Trang quản trị đang dùng Supabase phải luôn kiểm tra phiên thật.
+    if (CONFIG.mode === 'supabase' && typeof document !== 'undefined' &&
+        (document.getElementById('admin-root') || (window.location?.pathname.endsWith('/login.html') &&
+          new URLSearchParams(window.location.search).get('next') === 'admin.html'))) return 'supabase';
     if (window.WeBuyLan) return 'mock';
     try { return localStorage.getItem('webuy_api_mode') || CONFIG.mode || 'mock'; } catch { return CONFIG.mode || 'mock'; }
   })();
@@ -826,6 +830,14 @@
     },
 
     admin: {
+      searchUsers: ({ q, role, limit, offset }) => v2('admin.searchUsers', 'admin_search_users',
+        { p_q: q || null, p_role: role || null, p_limit: limit, p_offset: offset }, true),
+      searchOrders: ({ q, status, fulfillment, limit, offset }) => v2('admin.searchOrders', 'admin_search_orders',
+        { p_q: q || null, p_status: status || null, p_fulfillment: fulfillment || null, p_limit: limit, p_offset: offset }, true),
+      resolveOrder: (id, expected, reason) => v2('admin.resolveOrder', 'admin_resolve_order',
+        { p_order_id: id, p_expected_status: expected, p_reason: reason || null }),
+      manageVoucher: (action, voucher, expected = null) => v2('admin.manageVoucher', 'admin_manage_voucher',
+        { p_action: action, p_voucher: voucher, p_expected: expected }),
       dashboard: (from = null, to = null) => v2('admin.dashboard', 'admin_dashboard', { p_from: from, p_to: to }, true),
       orders: ({ status = null, fulfillment = null, limit = 50, offset = 0 } = {}) => v2('admin.orders', 'admin_list_orders', { p_status: status, p_fulfillment: fulfillment, p_limit: limit, p_offset: offset }, true),
       cancelOrder: (id, reason) => v2('admin.cancelOrder', 'admin_cancel_order', { p_order_id: id, p_reason: reason || null }),

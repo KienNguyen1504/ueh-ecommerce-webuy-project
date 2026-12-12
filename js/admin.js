@@ -20,7 +20,41 @@
   const FUL = { UNFULFILLED: 'Chưa xử lý', WAITING_PICKUP: 'Chờ lấy hàng', SHIPPING: 'Đang giao', DELIVERED: 'Đã giao', RETURNED: 'Đã hoàn trả' };
   const ORDER = { PENDING: 'Chờ thanh toán', PAID_DEMO: 'Đã thanh toán', CANCELLED: 'Đã hủy', REFUNDED_DEMO: 'Đã hoàn tiền', demo: 'Đơn hàng', cancelled: 'Đã hủy' };
   const NEXT = { WAITING_PICKUP: 'SHIPPING', SHIPPING: 'DELIVERED' };
-  let tab = 'dashboard';
+  let tab = 'dashboard', currentUser = null, revision = 0, saving = false;
+  const tabs = document.querySelector('.admin-tabs');
+  const tools = document.getElementById('admin-tools');
+  const roles = { buyer: 'Người mua', seller: 'Người bán', admin: 'Quản trị viên' };
+  const filters = { orders: { q: '', status: '', fulfillment: '', offset: 0 }, users: { q: '', role: '', offset: 0 } };
+  const limit = 15;
+  let vouchers = new Map(), users = new Map(), orders = new Map();
+  const options = (labels, selected) => Object.entries(labels).map(([value,label]) =>
+    `<option value="${esc(value)}" ${value === selected ? 'selected' : ''}>${esc(label)}</option>`).join('');
+  const pagination = (f,total) => `<div class="admin-pagination">
+      <span>${total ? (f.offset+1) + '–' + Math.min(f.offset+limit,total) + ' trong ' : ''}${total} kết quả</span>
+      <button class="btn btn-outline btn-sm" type="button" data-page="-1" ${f.offset ? '' : 'disabled'}>Trang trước</button>
+      <button class="btn btn-outline btn-sm" type="button" data-page="1" ${f.offset+limit>=total ? 'disabled' : ''}>Trang sau</button></div>`;
+  const searchForm = (name, f) => `<form class="admin-filter" data-admin-filter="${name}" role="search">
+    <label>Tìm kiếm<input type="search" name="q" maxlength="120" value="${esc(f.q)}" placeholder="${name === 'orders' ? 'Mã đơn, tên, điện thoại' : 'Email, tên, điện thoại'}"></label>
+    ${name === 'orders' ? `<label>Thanh toán<select name="status">${options({'':'Tất cả',PENDING:ORDER.PENDING,PAID_DEMO:ORDER.PAID_DEMO,CANCELLED:ORDER.CANCELLED,REFUNDED_DEMO:ORDER.REFUNDED_DEMO},f.status)}</select></label>
+      <label>Giao hàng<select name="fulfillment">${options({'':'Tất cả', ...FUL},f.fulfillment)}</select></label>`
+      : `<label>Vai trò<select name="role">${options({'':'Tất cả', ...roles},f.role)}</select></label>`}
+    <button type="submit" class="btn btn-primary btn-sm">Tìm</button><button type="button" class="btn btn-outline btn-sm" data-reset-filter>Bỏ lọc</button></form>`;
+  const vnTime = value => value ? new Date(Date.parse(value)+7*3600000).toISOString().slice(0,16) : '';
+  const isoTime = value => new Date(value + ':00+07:00').toISOString();
+  function voucherState(v) {
+    if (!v.active) return 'Đã tắt';
+    if (Date.parse(v.endsAt) <= Date.now()) return 'Hết hạn';
+    if (Date.parse(v.startsAt) > Date.now()) return 'Sắp chạy';
+    return v.usageLimit && v.usedCount >= v.usageLimit ? 'Hết lượt' : 'Đang chạy';
+  }
+  function orderDetails(o) {
+    return `<details class="admin-order-detail"><summary>${esc(o.id)}</summary>
+      <div><p>${esc(o.shipping?.name)} · ${esc(o.shipping?.phone)}<br>${esc(o.shipping?.address)}</p>
+      ${(o.items || []).map(i=>`<div class="admin-item">${API.ui.productThumbnail(i)}<span>${esc(i.name)} × ${Number(i.quantity)}<br>${i.kind === 'group' ? 'Mua chung' : 'Mua lẻ'} · ${money(i.lineTotal)}</span></div>`).join('')}
+      <p>Tạm tính ${money(o.subtotal)}<br>Phí vận chuyển ${money(o.shippingFee)}<br>Voucher −${money(o.voucherDiscount)} · Xu −${money(o.coinDiscount)}</p>
+      ${o.cancelReason ? `<p>Lý do hủy · ${esc(o.cancelReason)}</p>` : ''}</div></details>`;
+  }
+
   const prodFilter = { q: '', status: '' };
   let productCache = new Map(), categoryCache = [];
   const BADGES = ['Nổi bật', 'Đề xuất', 'Được yêu thích', 'Được quan tâm', 'Mới', 'Tiết kiệm', 'Quà tặng', 'Tiện dụng'];
@@ -64,20 +98,27 @@
   const views = {
     async dashboard() {
       const d = cloud ? await API.admin.dashboard() : local.dashboard();
-      return `<div class="admin-kpis">${kpi('Doanh thu đã thanh toán', money(d.revenue), cloud ? '30 ngày gần nhất' : 'Đơn chưa hủy')}
+      return `${cloud ? '<p class="muted">Đơn hàng và doanh thu trong 30 ngày qua</p>' : ''}
+        <div class="admin-kpis">${cloud ? kpi('Người dùng', d.users.total, `${d.users.buyers} người mua · ${d.users.sellers} người bán · ${d.users.admins} quản trị`) : ''}${kpi('Doanh thu đã thanh toán', money(d.revenue), cloud ? '30 ngày gần nhất' : 'Đơn chưa hủy')}
         ${kpi('Số đơn', d.orders.total, `${d.orders.paid} đã thanh toán · ${d.orders.cancelled} đã hủy`)}
         ${kpi('Chờ giao', d.orders.waitingPickup, `${d.orders.shipping} đang giao · ${d.orders.delivered} đã giao`)}
         ${kpi('Khách đặt hàng', d.customers)}${kpi('Nhóm đang mở', d.groups.open, cloud ? `${d.groups.full} đã đủ · ${d.groups.completed} hoàn tất` : '')}
         ${kpi('Voucher đang chạy', d.vouchers.active, `${d.vouchers.redemptions} lượt dùng`)}${kpi('Sản phẩm đang bán', d.products.published, cloud ? `${d.products.outOfStock} hết hàng` : '')}</div>
         <h2>Bán chạy</h2>${table(['Sản phẩm', 'Số lượng', 'Doanh thu'], d.bestSellers.map(b => `<tr><td>${esc(b.name)}</td><td>${b.quantity}</td><td>${b.revenue == null ? '–' : money(b.revenue)}</td></tr>`))}`;
     },
-    async orders() {
-      const list = cloud ? (await API.admin.orders({ limit: 100 })).items : local.orders().reverse();
-      return table(['Mã đơn', 'Ngày', 'Khách', 'Tổng', 'Thanh toán', 'Giao hàng', ''], list.map(o => `<tr><td>${esc(o.id)}</td><td>${date(o.createdAt) === '–' ? esc(o.date || '–') : date(o.createdAt)}</td>
-        <td>${esc(o.shipping?.name)}</td><td>${money(o.total)}${o.voucherCode ? `<small> · ${esc(o.voucherCode)}</small>` : ''}</td><td>${esc(ORDER[o.status] || o.status)}</td>
-        <td>${esc(FUL[o.fulfillmentStatus] || o.fulfillmentStatus)}</td><td class="admin-actions">
+    async orders(request) {
+      const f = {...filters.orders};
+      const res = cloud ? await API.admin.searchOrders({...f,limit}) : {items:local.orders().reverse()};
+      const list = res.items;
+      if (request === revision && cloud) orders = new Map(list.map(o => [o.id,o]));
+      return (cloud ? searchForm('orders',f) : '') +
+        table(['Mã đơn và chi tiết', 'Ngày', 'Khách', 'Tổng', 'Thanh toán', 'Giao hàng', 'Thao tác'], list.map(o => `<tr>
+        <td>${cloud ? orderDetails(o) : esc(o.id)}</td><td>${o.createdAt ? date(o.createdAt) : esc(o.date || '–')}</td>
+        <td>${esc(o.shipping?.name)}</td><td>${money(o.total)}${o.voucherCode ? `<small> · ${esc(o.voucherCode)}</small>` : ''}</td>
+        <td>${esc(ORDER[o.status] || o.status)}</td><td>${esc(FUL[o.fulfillmentStatus] || o.fulfillmentStatus)}</td><td><div class="admin-actions">
         ${o.status === 'PAID_DEMO' && NEXT[o.fulfillmentStatus] ? `<button class="btn btn-outline btn-sm" data-ship="${esc(o.id)}" data-next="${NEXT[o.fulfillmentStatus]}">→ ${FUL[NEXT[o.fulfillmentStatus]]}</button>` : ''}
-        ${cloud && ['PENDING', 'PAID_DEMO'].includes(o.status) ? `<button class="plain-danger" data-admin-cancel="${esc(o.id)}">${o.status === 'PAID_DEMO' ? 'Hoàn tiền' : 'Hủy'}</button>` : ''}</td></tr>`));
+        ${cloud && ['PENDING', 'PAID_DEMO'].includes(o.status) ? `<button class="plain-danger" data-admin-cancel="${esc(o.id)}">${o.status === 'PAID_DEMO' ? 'Hoàn tiền mô phỏng' : 'Hủy đơn'}</button>` : ''}</div></td></tr>`)) +
+        (cloud ? pagination(f,res.total) : '');
     },
     async products() {
       if (!cloud) {
@@ -118,23 +159,29 @@
           <td class="admin-actions">${cloud ? `<button class="btn btn-outline btn-sm" type="button" data-edit-category="${esc(c.id)}" data-name="${esc(c.name)}" data-sort="${esc(c.sort ?? c.sortOrder ?? 0)}">Sửa</button>
             <button class="plain-danger" data-del-category="${esc(c.id)}" ${c.count ? 'disabled title="Còn sản phẩm"' : ''}>Xóa</button>` : ''}</td></tr>`))}`;
     },
-    async vouchers() {
+    async vouchers(request) {
       const list = cloud ? await API.admin.vouchers() : X().vouchers().map(v => ({ ...v, usedCount: X().redemptions().filter(r => r.code === v.code && r.status === 'USED').length }));
+      if (request === revision) vouchers = new Map(list.map(v => [v.code,v]));
       return `<form class="admin-form" id="voucher-form">
+          <h2 class="admin-wide">Tạo voucher</h2>
           <label>Mã<input name="code" required pattern="[A-Za-z0-9_-]{3,30}" placeholder="TET2027"></label>
           <label>Loại<select name="kind"><option value="percent">Phần trăm</option><option value="fixed">Số tiền</option></select></label>
           <label>Giá trị<input name="value" type="number" min="1" required></label><label>Giảm tối đa<input name="maxDiscount" type="number" min="1"></label>
           <label>Đơn tối thiểu<input name="minOrder" type="number" min="0" value="0"></label>
           <label>Đối tượng<select name="audience"><option value="all">Tất cả</option><option value="new_customer">Khách mới</option></select></label>
-          <label>Hết hạn<input name="endsAt" type="date" required></label><label>Tổng lượt<input name="usageLimit" type="number" min="1"></label>
-          <label>Lượt/người<input name="perUserLimit" type="number" min="1" value="1"></label>
+          <label>Bắt đầu (giờ VN)<input name="startsAt" type="datetime-local"></label>
+          <label>Kết thúc (giờ VN)<input name="endsAt" type="datetime-local" required></label><label>Tổng lượt<input name="usageLimit" type="number" min="1"></label>
+          <label>Lượt/người<input name="perUserLimit" type="number" min="1" max="100" value="1"></label>
           <label class="hub-check"><input name="active" type="checkbox" checked> Đang bật</label>
           <label class="admin-wide">Mô tả<input name="description" maxlength="200"></label>
-          <button class="btn btn-primary" type="submit">Lưu voucher</button></form>
-        ${table(['Mã', 'Ưu đãi', 'Điều kiện', 'Hạn', 'Đã dùng', 'Trạng thái'], list.map(v => `<tr><td><strong>${esc(v.code)}</strong><br><small>${esc(v.description)}</small></td>
+          <button class="btn btn-primary" type="submit">Lưu voucher</button>
+          <button class="btn btn-outline btn-sm" type="button" data-clear-voucher>Nhập mới</button></form>
+        ${table(['Mã', 'Ưu đãi', 'Điều kiện', 'Hạn', 'Đã dùng', 'Trạng thái', 'Thao tác'], list.map(v => `<tr><td><strong>${esc(v.code)}</strong><br><small>${esc(v.description)}</small></td>
           <td>${v.kind === 'percent' ? `${v.value}%${v.maxDiscount ? ` (tối đa ${money(v.maxDiscount)})` : ''}` : money(v.value)}</td>
-          <td>Từ ${money(v.minOrder)}${v.audience === 'new_customer' ? ' · khách mới' : ''}</td><td>${date(v.endsAt)}</td>
-          <td>${v.usedCount}${v.usageLimit ? `/${v.usageLimit}` : ''} · ${v.perUserLimit}/người</td><td>${v.active ? 'Bật' : 'Tắt'}</td></tr>`))}`;
+          <td>Từ ${money(v.minOrder)}${v.audience === 'new_customer' ? ' · khách mới' : ''}</td><td>${esc(vnTime(v.endsAt).replace('T',' '))} (VN)</td>
+          <td>${v.usedCount}${v.usageLimit ? `/${v.usageLimit}` : ''} · ${v.perUserLimit}/người</td><td>${voucherState(v)}</td>
+          <td><div class="admin-actions"><button type="button" class="btn btn-outline btn-sm" data-edit-voucher="${esc(v.code)}">Sửa</button>
+          <button type="button" class="btn btn-outline btn-sm" data-toggle-voucher="${esc(v.code)}">${v.active ? 'Tắt' : 'Bật'}</button></div></td></tr>`))}`;
     },
     async groups() {
       if (cloud) {
@@ -148,12 +195,18 @@
           <td>${n}/${g.need}</td><td>${Date.now() > g.endsAt ? 'EXPIRED' : n >= g.need ? 'FULL' : 'OPEN'}</td><td>${date(g.endsAt)}</td></tr>`;
       }));
     },
-    async users() {
+    async users(request) {
       if (!cloud) return '<p class="muted">Quản lý người dùng và phân quyền chỉ có ở chế độ Supabase (tài khoản thật).</p>';
-      const list = await API.admin.users();
-      return table(['Email', 'Họ tên', 'Vai trò', 'Cửa hàng', 'Đơn', 'Xu', ''], list.map(u => `<tr><td>${esc(u.email)}</td><td>${esc(u.name)}</td>
-        <td><select data-role-user="${esc(u.id)}">${['buyer', 'seller', 'admin'].map(r => `<option ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
-        <td>${esc(u.storeName || '–')}</td><td>${u.orderCount}</td><td>${u.coins ?? 0}</td><td><button class="btn btn-outline btn-sm" data-save-role="${esc(u.id)}">Lưu</button></td></tr>`));
+      const f = {...filters.users};
+      const { items, total } = await API.admin.searchUsers({...f,limit});
+      if (request === revision) users = new Map(items.map(u => [u.id,u]));
+      return searchForm('users',f) + table(['Tài khoản', 'Họ tên', 'Vai trò', 'Cửa hàng', 'Đơn', 'Xu', 'Thao tác'], items.map(u => {
+        const self = u.id === currentUser;
+        return `<tr><td>${esc(u.email)}${self ? '<br><strong>Bạn</strong>' : ''}</td><td>${esc(u.name)}<br><small>${esc(u.phone)}</small></td>
+          <td><select aria-label="Vai trò của ${esc(u.email)}" data-role-user="${esc(u.id)}" ${self?'disabled':''}>${options(roles,u.role)}</select></td>
+          <td>${esc(u.storeName || '–')}</td><td>${u.orderCount}</td><td>${u.coins ?? 0}</td>
+          <td>${self?'–':`<button class="btn btn-outline btn-sm" data-save-role="${esc(u.id)}" disabled>Lưu</button>`}</td></tr>`;
+      })) + pagination(f,total);
     },
     async reviews() {
       const list = cloud ? await API.admin.reviews() : get('reviews', []).map(r => ({ ...r, productName: products().find(p => p.id === r.productId)?.name, createdAt: r.at }));
@@ -227,26 +280,129 @@
     } catch (e) { show(errText(e)); }
   }
 
+  function lockAdmin(message, denied = false) {
+    ++revision;
+    currentUser = null;
+    orders.clear(); users.clear(); vouchers.clear(); productCache.clear();
+    filters.orders = {q:'',status:'',fulfillment:'',offset:0};
+    filters.users = {q:'',role:'',offset:0};
+    tab = 'dashboard';
+    tools.hidden = tabs.hidden = true;
+    note.textContent = message;
+    root.innerHTML = `<section class="admin-access">
+      <h2>${denied ? 'Tài khoản chưa có quyền quản trị' : 'Đăng nhập để tiếp tục'}</h2>
+      <p>${denied ? 'Chỉ quản trị viên mới được xem và thay đổi dữ liệu tại đây.' : 'Dùng tài khoản WeBuy đã được cấp vai trò quản trị viên.'}</p>
+      <a class="btn btn-primary" href="login.html?next=admin.html&stay=1">${denied ? 'Đổi tài khoản' : 'Đăng nhập Admin'}</a>
+      <a class="btn btn-outline" href="index.html">Về trang chủ</a></section>`;
+  }
+
+  function permissionError(err) {
+    if (!cloud || ![401,403].includes(err.status)) return false;
+    lockAdmin(errText(err), err.status === 403);
+    return true;
+  }
   async function render() {
-    document.querySelectorAll('[data-admin-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.adminTab === tab)));
-    root.innerHTML = '<div class="fx-skeleton reviews-skeleton" aria-hidden="true"></div>';
-    try { root.innerHTML = await views[tab](); }
-    catch (err) {
-      root.innerHTML = `<p role="alert" class="form-error">${esc(errText(err))}</p>${err.status === 401 ? '<a class="btn btn-primary" href="login.html?next=admin.html">Đăng nhập</a>' : ''}`;
+    if (!currentUser) return;
+    const request = ++revision;
+    tabs.querySelectorAll('[data-admin-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.adminTab === tab)));
+    root.innerHTML = '<p class="muted" role="status">Đang tải dữ liệu…</p>';
+    try {
+      const html = await views[tab](request);
+      if (request === revision) root.innerHTML = html;
+    } catch (err) {
+      if (request !== revision || permissionError(err)) return;
+      root.innerHTML = `<p role="alert" class="form-error">${esc(errText(err))}</p><button type="button" data-admin-refresh class="btn btn-outline">Thử lại</button>`;
     }
   }
   const act = async (fn, okText) => {
-    try { await fn(); flash(okText); await render(); }
-    catch (err) { flash(errText(err), true); }
+    if (!currentUser || saving) return;
+    const actor = currentUser;
+    saving = true;
+    root.setAttribute('aria-busy', 'true');
+    try {
+      await fn();
+      if (actor !== currentUser) return;
+      flash(okText);
+      await render();
+    } catch (err) {
+      if (actor !== currentUser || permissionError(err)) return;
+      flash(errText(err), true);
+      if (['ORDER_CHANGED','VOUCHER_CHANGED'].includes(err.code)) await render();
+    } finally {
+      saving = false;
+      root.removeAttribute('aria-busy');
+    }
   };
   const flash = (msg, error) => { const el = document.getElementById('app-toast'); if (!el) return; el.textContent = msg; el.className = 'app-toast show' + (error ? ' is-error' : ''); setTimeout(() => el.classList.remove('show'), 3200); };
 
+  root.addEventListener('change', e => {
+    const id = e.target.dataset.roleUser;
+    if (id && id !== currentUser && users.has(id)) {
+      e.target.closest('tr').querySelector('[data-save-role]').disabled = users.get(id).role === e.target.value;
+    }
+  });
+
+  function editVoucher(v) {
+    const form = document.getElementById('voucher-form');
+    form.reset();
+    form.dataset.edit = v?.code || '';
+    form.elements.code.readOnly = !!v;
+    form.querySelector('h2').textContent = v ? 'Sửa voucher ' + v.code : 'Tạo voucher';
+    if (v) {
+      for (const k of ['code','kind','value','maxDiscount','minOrder','audience','usageLimit','perUserLimit','description']) form.elements[k].value = v[k] ?? '';
+      form.elements.startsAt.value = vnTime(v.startsAt);
+      form.elements.endsAt.value = vnTime(v.endsAt);
+      form.elements.active.checked = !!v.active;
+    }
+    form.elements[v ? 'kind' : 'code'].focus();
+  }
+  function persistVoucher(action, v, expected) {
+    if (cloud) return API.admin.manageVoucher(action,v,expected || null);
+    const list = X().vouchers().filter(x => x.code !== v.code);
+    list.unshift(v);
+    X().saveVouchers(list);
+  }
+
   document.addEventListener('click', e => {
     const t = e.target.closest('button');
-    if (!t) return;
+    if (!t || !currentUser || saving) return;
     if (t.dataset.adminTab) { tab = t.dataset.adminTab; render(); return; }
-    if (t.dataset.ship) act(() => cloud ? API.fulfillment.update(t.dataset.ship, t.dataset.next) : local.setFulfillment(t.dataset.ship, t.dataset.next), 'Đã cập nhật giao hàng.');
-    if (t.dataset.adminCancel && confirm('Hủy/hoàn tiền đơn ' + t.dataset.adminCancel + '? Xu và lượt voucher sẽ được hoàn.')) act(() => API.admin.cancelOrder(t.dataset.adminCancel, 'Quản trị viên xử lý'), 'Đã xử lý đơn.');
+    if (t.hasAttribute('data-admin-refresh')) { render(); return; }
+    if (t.hasAttribute('data-reset-filter')) {
+      Object.keys(filters[tab]).forEach(k => filters[tab][k] = k === 'offset' ? 0 : '');
+      render(); return;
+    }
+    if (t.dataset.page) {
+      filters[tab].offset = Math.max(0,filters[tab].offset+Number(t.dataset.page)*limit);
+      render(); return;
+    }
+    if (t.hasAttribute('data-clear-voucher')) { editVoucher(null); return; }
+    if (t.dataset.editVoucher) { editVoucher(vouchers.get(t.dataset.editVoucher)); return; }
+    if (t.dataset.toggleVoucher) {
+      const v = vouchers.get(t.dataset.toggleVoucher);
+      if (v && confirm(`${v.active ? 'Tắt' : 'Bật'} voucher ${v.code}?`)) {
+        act(() => persistVoucher('toggle',{...v,active:!v.active},v), 'Đã cập nhật voucher.');
+      }
+      return;
+    }
+    if (t.dataset.ship) {
+      const {ship,next} = t.dataset;
+      if (confirm(`Chuyển đơn ${ship} sang “${FUL[next]}”?`)) {
+        act(() => cloud ? API.fulfillment.update(ship,next) : local.setFulfillment(ship,next), 'Đã cập nhật giao hàng.');
+      }
+      return;
+    }
+    if (t.dataset.adminCancel) {
+      const o = orders.get(t.dataset.adminCancel);
+      if (!o) return;
+      const refund = o.status === 'PAID_DEMO';
+      if (refund && !confirm(`Hoàn tiền mô phỏng đơn ${o.id} (${money(o.total)})? Xu và lượt voucher sẽ được hoàn.`)) return;
+      const reason = refund ? 'Hoàn tiền mô phỏng' : prompt(`Hủy đơn ${o.id} (${money(o.total)})? Nhập lý do hoặc bấm Hủy để quay lại.`, 'Quản trị viên xử lý');
+      if (reason === null) return;
+      if (!reason.trim() || reason.length > 200) return flash('Nhập lý do từ 1 đến 200 ký tự.',true);
+      act(() => API.admin.resolveOrder(o.id,o.status,reason.trim()),refund ? 'Đã hoàn tiền mô phỏng.' : 'Đã hủy đơn.');
+      return;
+    }
     if (t.hasAttribute('data-product-new')) { productEditor(null); return; }
     if (t.dataset.productEdit) { productEditor(productCache.get(t.dataset.productEdit)); return; }
     if (t.hasAttribute('data-product-cancel')) { const slot = document.getElementById('product-editor-slot'); if (slot) slot.innerHTML = ''; return; }
@@ -262,7 +418,17 @@
       return;
     }
     if (t.dataset.delCategory) act(() => API.admin.deleteCategory(t.dataset.delCategory), 'Đã xóa danh mục.');
-    if (t.dataset.saveRole) act(() => API.admin.setRole(t.dataset.saveRole, root.querySelector(`[data-role-user="${CSS.escape(t.dataset.saveRole)}"]`).value), 'Đã đổi vai trò.');
+    if (t.dataset.saveRole) {
+      const u = users.get(t.dataset.saveRole);
+      if (!u || u.id === currentUser) return;
+      const next = t.closest('tr').querySelector('[data-role-user]').value;
+      if (next === u.role) return;
+      const warning = next === 'admin' ? ' Tài khoản này sẽ được xem dữ liệu khách hàng, xử lý đơn và phân quyền.' : '';
+      if (confirm(`Đổi ${u.email} từ ${roles[u.role]} sang ${roles[next]}?${warning}`)) {
+        act(() => API.admin.setRole(u.id,next),'Đã đổi vai trò.');
+      }
+      return;
+    }
     if (t.dataset.review) act(async () => {
       if (cloud) return API.admin.setReviewStatus(Number(t.dataset.review), t.dataset.status);
       const list = get('reviews', []); const r = list.find(x => x.id === t.dataset.review); if (r) r.status = t.dataset.status; put('reviews', list);
@@ -270,43 +436,57 @@
   });
   document.addEventListener('submit', e => {
     // Dùng getAttribute: form có ô name="id" thì e.target.id trả về ô đó chứ không phải id của form
+    if (!root.contains(e.target)) return;
+    e.preventDefault();
+    if (!currentUser || saving) return;
+    if (e.target.dataset.adminFilter) {
+      const form = Object.fromEntries(new FormData(e.target));
+      filters[tab] = {...form,q:form.q.trim(),offset:0};
+      render(); return;
+    }
     const formId = e.target.getAttribute('id');
     if (formId === 'product-form') { e.preventDefault(); void submitProduct(e.target); return; }
     if (formId === 'product-filter') { e.preventDefault(); const f = new FormData(e.target); prodFilter.q = String(f.get('q') || '').trim(); prodFilter.status = String(f.get('status') || ''); render(); return; }
     const fd = Object.fromEntries(new FormData(e.target));
     if (formId === 'category-form') { e.preventDefault(); act(() => API.admin.saveCategory(fd.id, fd.name, Number(fd.sort) || 0), 'Đã lưu danh mục.'); }
     if (formId === 'voucher-form') {
-      e.preventDefault();
-      const v = { code: fd.code.toUpperCase(), kind: fd.kind, value: Number(fd.value), maxDiscount: fd.maxDiscount ? Number(fd.maxDiscount) : null,
-        minOrder: Number(fd.minOrder) || 0, audience: fd.audience, endsAt: new Date(fd.endsAt + 'T23:59:59').toISOString(),
-        usageLimit: fd.usageLimit ? Number(fd.usageLimit) : null, perUserLimit: Number(fd.perUserLimit) || 1, active: !!fd.active, description: fd.description || '' };
-      act(async () => {
-        if (cloud) return API.admin.saveVoucher(v);
-        if (v.kind === 'percent' && (v.value < 1 || v.value > 100)) throw new Error('Phần trăm giảm từ 1 đến 100.');
-        if (Date.parse(v.endsAt) <= Date.now()) throw new Error('Ngày hết hạn phải ở tương lai.');
-        const list = X().vouchers().filter(x => x.code !== v.code); list.unshift({ ...v, usedCount: 0 }); X().saveVouchers(list);
-      }, 'Đã lưu voucher.');
+      const current = vouchers.get(e.target.dataset.edit);
+      const code = fd.code.toUpperCase();
+      if (!current && vouchers.has(code)) return flash('Mã đã tồn tại. Hãy dùng nút Sửa.',true);
+      const time = k => current && vnTime(current[k]) === fd[k] ? current[k] : fd[k] ? isoTime(fd[k]) : new Date().toISOString();
+      const v = { code, kind:fd.kind, value:Number(fd.value), maxDiscount:fd.maxDiscount ? Number(fd.maxDiscount) : null,
+        minOrder:Number(fd.minOrder)||0, audience:fd.audience, startsAt:time('startsAt'), endsAt:time('endsAt'),
+        usageLimit:fd.usageLimit ? Number(fd.usageLimit) : null, perUserLimit:Number(fd.perUserLimit)||1,
+        active:!!fd.active, description:fd.description.trim() };
+      if (v.kind === 'percent' && v.value > 100) return flash('Phần trăm giảm từ 1 đến 100.',true);
+      if (Date.parse(v.endsAt) <= Math.max(Date.now(),Date.parse(v.startsAt))) return flash('Thời điểm kết thúc phải sau lúc bắt đầu và sau hiện tại.',true);
+      if (v.usageLimit && v.usageLimit < current?.usedCount) return flash('Giới hạn không thể thấp hơn số lượt đã dùng.',true);
+      act(() => persistVoucher(current?'edit':'create',v,current),'Đã lưu voucher ' + code + '.');
     }
   });
 
-  (async () => {
-    if (!cloud) {
-      note.innerHTML = '<strong>Lưu ý:</strong> số liệu tính từ dữ liệu lưu trong trình duyệt này, không phải quyền admin thật. Bật Supabase để dùng Admin Center có kiểm tra role trên server.';
-      return render();
+  function access({session,profile}) {
+    if (!session) return lockAdmin('Bạn chưa đăng nhập.');
+    if (!profile || profile.id !== session.user.id || profile.role !== 'admin') {
+      return lockAdmin('403 · Chỉ quản trị viên được truy cập.',true);
     }
-    try {
-      const profile = await API.profile.get();
-      if (profile.role !== 'admin') {
-        note.textContent = 'Tài khoản của bạn không có quyền quản trị. Máy chủ sẽ từ chối mọi thao tác admin.';
-        root.innerHTML = '<p class="form-error" role="alert">403 · Chỉ quản trị viên mới dùng được trang này.</p>';
-        document.querySelector('.admin-tabs').hidden = true;
-        return;
-      }
-      note.textContent = `Đăng nhập: ${profile.email} · Vai trò admin được kiểm tra trên máy chủ cho từng thao tác.`;
-      render();
-    } catch (err) {
-      note.textContent = errText(err);
-      root.innerHTML = '<a class="btn btn-primary" href="login.html?next=admin.html">Đăng nhập tài khoản admin</a>';
-    }
-  })();
+    if (currentUser === profile.id) return;
+    if (currentUser) lockAdmin('');
+    currentUser = profile.id;
+    tabs.hidden = tools.hidden = false;
+    note.textContent = `${profile.email} · Quản trị viên`;
+    render();
+  }
+  if (cloud) {
+    window.addEventListener('webuy:session', e => access(e.detail));
+    if (window.WeBuyAuthUI?.getSession()) access({session:WeBuyAuthUI.getSession(),profile:WeBuyAuthUI.getProfile()});
+    window.addEventListener('pageshow', e => {
+      if (e.persisted) { lockAdmin('Đang kiểm tra lại quyền…'); window.WeBuyAuthUI.refresh(); }
+    });
+  } else if (API && window.WEBUY_API_CONFIG?.mode === 'mock') {
+    currentUser = 'demo';
+    tabs.hidden = tools.hidden = false;
+    note.textContent = 'Bản thử trên trình duyệt. Không kết nối dữ liệu quản trị WeBuy.';
+    render();
+  } else lockAdmin('Không thể kết nối với máy chủ. Hãy tải lại trang.');
 })();

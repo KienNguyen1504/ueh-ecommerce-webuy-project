@@ -27,6 +27,7 @@
 
   const reason = q('#auth-reason');
   if (/^seller-center/.test(next)) { reason.textContent = 'Đăng nhập để vào Seller Center và quản lý cửa hàng của bạn.'; reason.hidden = false; }
+  else if (/^admin\.html/.test(next)) { reason.textContent = 'Đăng nhập bằng tài khoản WeBuy đã được cấp quyền quản trị.'; reason.hidden = false; }
   else if (/^order-payment/.test(next)) { reason.textContent = 'Đăng nhập để xem và thanh toán đơn hàng của bạn.'; reason.hidden = false; }
 
   q('#auth-mode-note').textContent = API.mode === 'mock'
