@@ -16,9 +16,10 @@ const json = (status: number, body: unknown) =>
 
 const REGION_BY_PROVINCE_ID: Record<number, string> = {
   202: 'hcm', // TP.HCM
+  2002: 'hn', // GHN staging: Hà Nội 02
   201: 'hn',  // Hà Nội
   203: 'dn',  // Đà Nẵng
-  205: 'dna', // Đồng Nai
+  204: 'dna', // Đồng Nai
   224: 'hp',  // Hải Phòng
   220: 'ct',  // Cần Thơ
   223: 'hue', // Thừa Thiên Huế
