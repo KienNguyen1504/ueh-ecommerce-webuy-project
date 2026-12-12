@@ -13,8 +13,10 @@
   <link rel="stylesheet" href="css/seller-center.css">
   <script defer src="js/api-config.js"></script>
   <script defer src="js/image-fallback.js"></script>
-  <script defer src="js/api-client.js?v=20261212-shipping-fix"></script>
-  <script defer src="js/seller-center.js?v=20261212-shipping-fix"></script>
+  <script defer src="js/api-client.js?v=20261212-sh79"></script>
+  <script defer src="js/shipping-ui.js?v=20261212-sh79"></script>
+  <script defer src="js/seller-center.js?v=20261212-sh79"></script>
+  <link rel="stylesheet" href="css/shipping.css?v=20261212-sh79">
 </head>
 <body>
   <a class="sc-skip" href="#sc-main">Đi đến nội dung chính</a>
@@ -147,7 +149,7 @@
 
         <section id="sc-view-orders" class="sc-view" hidden aria-labelledby="sc-orders-title">
           <div class="sc-heading"><div><span class="sc-eyebrow">THEO DÕI ĐƠN HÀNG</span><h1 id="sc-orders-title">Đơn hàng &amp; giao hàng</h1><p>Đơn có sản phẩm của cửa hàng. Đơn đã thanh toán có thể chuyển Chờ lấy hàng → Đang giao → Đã giao.</p></div><button type="button" class="sc-btn sc-btn-secondary" id="sc-refresh-orders">↻ Làm mới</button></div>
-          <div class="sc-products-tools"><select id="sc-order-filter" aria-label="Lọc đơn hàng"><option value="all">Tất cả đơn</option><option value="todo">Cần xử lý giao hàng</option><option value="PENDING">Chờ thanh toán</option><option value="DELIVERED">Đã giao</option><option value="CANCELLED">Đã hủy / hoàn tiền</option></select></div>
+          <div class="sc-products-tools"><select id="sc-order-filter" aria-label="Lọc đơn hàng"><option value="all">Tất cả đơn</option><option value="todo">Cần xử lý giao hàng</option><option value="PENDING">Chờ thanh toán</option><option value="WAITING_GROUP">Chờ đủ người thanh toán</option><option value="WAITING_PICKUP">Chờ lấy hàng</option><option value="SHIPPING">Đang giao</option><option value="DELIVERY_FAILED">Giao chưa thành công</option><option value="DELIVERED">Đã giao</option><option value="RETURNING">Đang chuyển hoàn</option><option value="RETURNED">Đã hoàn trả</option><option value="EXCEPTION">Cần kiểm tra</option><option value="CARRIER_CANCELLED">Vận đơn đã hủy</option><option value="CANCELLED">Đã hủy / hoàn tiền</option></select></div>
           <div id="sc-orders-list" class="sc-group-list" aria-live="polite"></div>
         </section>
 
