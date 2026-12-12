@@ -1,0 +1,48 @@
+/* SH07 / SH09 — scoped to the order panels. */
+.delivery-info { display:grid; justify-items:start; align-content:start; gap:5px; min-width:0; font-size:.9rem; line-height:1.45; overflow-wrap:anywhere; color:#263c36; }
+.delivery-info small,.ship-panel small { font-size:.82rem; color:#526660; }
+.delivery-info .delivery-tag { background:#edf2f0; color:#384d44; padding:4px 10px; border-radius:9px; font-size:.84rem; font-weight:750; }
+[data-delivery-state=WAITING_PICKUP] .delivery-tag,[data-delivery-state=WAITING_GROUP] .delivery-tag { background:#fff1d9; color:#8d4500; }
+[data-delivery-state=SHIPPING] .delivery-tag { background:#e7f1ff; color:#165791; }
+[data-delivery-state=DELIVERED] .delivery-tag { background:#ddf6e9; color:#075a40; }
+:is([data-delivery-state=DELIVERY_FAILED],[data-delivery-state=EXCEPTION],[data-delivery-state=CARRIER_CANCELLED],[data-delivery-state=RETURNING]) .delivery-tag { background:#fff0ea; color:#a43416; }
+.delivery-actions,.ship-toolbar,.ship-heading,.account-delivery { display:flex; flex-wrap:wrap; align-items:center; gap:9px; }
+.delivery-actions:empty { display:none; }
+button.delivery-action { display:inline-flex; align-items:center; justify-content:center; min-height:38px; border:1px solid #b5d3c7; border-radius:12px; background:white; color:#075b44; font:inherit; font-size:.865rem; font-weight:700; padding:8px 14px; line-height:1.3; cursor:pointer; }
+button.delivery-action.is-next,button.delivery-action:hover { background:#08674d; color:white; border-color:#08674d; }
+button.delivery-action.is-return:not(:hover) { color:#91451d; border-color:#edcdbb; }
+button.delivery-action:disabled { cursor:wait; opacity:.6; }
+.delivery-action:focus-visible { outline:3px solid #dc6806; outline-offset:2px; }
+.account-delivery { padding:4px 0 14px; justify-content:space-between; }
+.account-delivery [role=status]:not(:empty) { flex-basis:100%; font-size:.875rem; }
+#wb-account-orders .wb-order-list li, #pay-root .wb-order-list li { display:block; min-width:0; }
+.sc-order-card .delivery-info,.sc-order-card .delivery-actions { margin-top:12px; }
+.ship-panel { display:grid; grid-template-columns:minmax(0,1fr); gap:15px; }
+.ship-heading { justify-content:space-between; }
+.ship-heading h2 { margin:0; font-size:1.45rem; color:#113b30; }
+.ship-heading p { margin:5px 0; color:#526660; font-size:.94rem; }
+.ship-grid { display:grid; gap:14px; }
+.ship-row { display:grid; grid-template-columns:1fr 1.05fr 1.12fr; background:white; border:1px solid #d6e6df; border-radius:18px; padding:20px; gap:18px; min-width:0; box-shadow:0 3px 10px #203d3006; }
+.ship-row > * { min-width:0; overflow-wrap:anywhere; }
+.ship-row h3 { margin:0 0 5px; font-size:1.05rem; color:#063f32; }
+.ship-row p { font-size:.9rem; margin:5px 0; }
+.ship-prices { display:grid; gap:4px; margin:0; align-content:start; font-size:.9rem; font-variant-numeric:tabular-nums; }
+.ship-prices div { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+.ship-prices dd { margin:0; font-weight:650; }
+.ship-prices div:nth-child(3) { color:#065c43; font-weight:700; }
+.ship-footer { display:flex; align-items:center; justify-content:space-between; grid-column:1/-1; flex-wrap:wrap; padding-top:12px; gap:10px; border-top:1px solid #e2eee7; }
+.ship-panel .admin-filter { margin:0; }
+.ship-panel .admin-filter label:first-child { flex:1 1 240px; min-width:0; }
+.ship-panel .admin-filter input { width:100%; }
+.ship-empty { background:white; border:1px dashed #b8d1c5; padding:26px; border-radius:15px; text-align:center; color:#39574c; }
+@media(max-width:820px) {
+  .ship-row { grid-template-columns:1fr 1fr; padding:16px; }
+  .ship-prices { grid-column:1/-1; }
+}
+@media(max-width:540px) {
+  .ship-row { grid-template-columns:minmax(0,1fr); gap:13px; padding:14px; }
+  .ship-panel .admin-filter label:first-child { flex-basis:auto; }
+  .ship-panel .admin-filter :is(label,input,select) { min-width:0; max-width:100%; width:100%; }
+  .delivery-actions .delivery-action { flex:1 1 auto; min-height:42px; }
+  .ship-row .delivery-actions { width:100%; }
+}
