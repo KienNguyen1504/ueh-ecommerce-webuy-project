@@ -103,6 +103,7 @@ const ship = { name: 'Nguyễn An', phone: '0912345678', address: '59C Nguyễn 
 const key = randomUUID();
 r = await rpc(db, A, 'place_order', { p_cart_item_ids: items, p_shipping: ship, p_client_request_id: key, p_voucher_code: 'WEBUY10', p_use_coins: 500 });
 ok(r.status === 200 && r.body.total === 239200 && r.body.coinUsed === 299 && r.body.voucherDiscount === 29900 && r.body.shippingFee === 0, 'place order totals (client total ignored)', r.body);
+ok(r.body.rawShippingFee===18000 && r.body.shippingDiscount===18000 && !r.body.shippingFeeEstimated, 'SH05 free delivery keeps the full subsidy');
 const O1 = r.body.id;
 let w = await rpc(db, A, 'get_my_wallet', {});
 ok(w.body.balance === 201 && w.body.ledgerTotal === 201, 'wallet debited', w.body);
@@ -149,6 +150,7 @@ const OC = rc.body.id;
 await q(`update shipping_zones set base_fee = 99000 where region_code='all'`);
 r = await rpc(db, C, 'get_order', { p_order_id: OC });
 ok(r.body.shippingFee === 32000, 'old order keeps ship fee');
+ok(r.body.rawShippingFee===32000 && r.body.shippingDiscount===0 && !r.body.trackingCode && !r.body.ghnStatus, 'SH05 no repricing or invented waybill');
 
 // payment sandbox
 r = await rpc(db, A, 'create_payment', { p_order_id: O2 });
@@ -195,6 +197,12 @@ ok(r.body.items[0].rating.count === 1, 'rating in product_json');
 r = await rpc(db, A, 'save_my_review', { p_product_id: '3', p_rating: 9 });
 ok(r.status === 400, 'rating range');
 
+await q(`update orders set carrier='GHN',tracking_code='GHN-TEST',ghn_status='ready_to_pick',raw_shipping_fee=51500,
+  expected_delivery_at='2030-02-02' where id=$1`,[O2]);
+const stored=(await q('select * from orders where id=$1',[O2]))[0];
+ok(stored.carrier_shipping_fee===51500 && stored.raw_shipping_fee===18000 && stored.shipping_fee===0 &&
+  stored.shipping_discount===18000 && stored.total===379000,'SH05 waybill cost cannot overwrite buyer price',stored.id);
+
 // fulfillment & admin
 r = await rpc(db, A, 'update_order_fulfillment', { p_order_id: O2, p_status: 'SHIPPING' });
 ok(r.status === 403, 'buyer cannot ship');
@@ -206,6 +214,11 @@ r = await rpc(db, ADM, 'update_order_fulfillment', { p_order_id: O2, p_status: '
 ok(r.body.fulfillmentStatus === 'SHIPPING', 'ship');
 r = await rpc(db, ADM, 'update_order_fulfillment', { p_order_id: O2, p_status: 'DELIVERED' });
 ok(r.body.fulfillmentStatus === 'DELIVERED', 'delivered');
+await q("update orders set ghn_status='delivered' where id=$1",[O2]);
+const tracking=await rpc(db,A,'get_order',{p_order_id:O2});
+ok(tracking.body.trackingCode==='GHN-TEST' && tracking.body.ghnStatus==='delivered' && tracking.body.expectedDeliveryAt &&
+  tracking.body.carrier==='GHN' && tracking.body.carrierShippingFee==null,'SH05 buyer gets stored waybill state');
+
 r = await rpc(db, ADM, 'admin_dashboard', {});
 ok(r.status === 200 && r.body.revenue === 379000 && r.body.orders.paid === 1 && r.body.bestSellers[0].productId === '3', 'admin kpi', r.body);
 r = await rpc(db, ADM, 'admin_save_voucher', { p_voucher: { code: 'tet2027', kind: 'percent', value: 15, maxDiscount: 50000, endsAt: '2027-02-28T00:00:00Z' } });
@@ -245,6 +258,7 @@ const second = await rpc(db, ADM, 'admin_search_users', { p_limit: 1, p_offset: 
 ok(first.body.total >= 4 && first.body.items[0].id !== second.body.items[0].id, 'admin user paging');
 r = await rpc(db, ADM, 'admin_search_orders', {p_q: O2.toLowerCase(),p_status:'PAID_DEMO',p_fulfillment:'DELIVERED'});
 ok(r.status===200 && r.body.total===1 && r.body.items[0].id===O2, 'admin order filters',r.body);
+ok(r.body.items[0].carrierShippingFee===51500 && r.body.items[0].trackingCode==='GHN-TEST','SH05 admin can reconcile carrier invoice');
 r = await rpc(db, ADM, 'admin_resolve_order', { p_order_id: O2, p_expected_status:'PENDING' });
 ok(r.status===409 && (await q('select status from orders where id=$1',[O2]))[0].status==='PAID_DEMO','stale cancel cannot refund',r.body);
 const testVoucher = {code:'ADMINQA',kind:'percent',value:10,endsAt:new Date(Date.now()+86400000).toISOString()};
@@ -307,6 +321,43 @@ ok(rls.w === 0 && rls.l === 2 && rls.v === 0, 'RLS own rows only', rls);
 let secretRead = 'blocked';
 try { await db.transaction(async tx => { await tx.exec('set local role authenticated'); await tx.query('select * from payment_provider_secrets'); secretRead = 'READ'; }); } catch {}
 ok(secretRead === 'blocked', 'secrets not readable');
+
+// SH05. Simulate the trusted writes of ghn-shipping and create-shipment locally.
+const shipBuyer = await mk('shipper@example.test','Người nhận');
+const shipLine = (await rpc(db,shipBuyer,'add_to_cart',{p_product_id:'2',p_kind:'retail',p_quantity:1})).body.items[0];
+const shipment = {p_cart_item_ids:[shipLine.id],p_client_request_id:randomUUID(),
+  p_shipping:{...ship,regionCode:'all',rawShippingFee:1,shippingFee:1,shippingDiscount:99999,
+    trackingCode:'FAKE',ghnStatus:'delivered',fulfillmentStatus:'DELIVERED'}};
+const trustedQuote = async (user,expiry='10 minutes') => (await q(`
+  insert into shipping_quotes(user_id,item_ids,region_code,province_id,district_id,ward_code,subtotal,
+    carrier,raw_fee,customer_fee,expected_delivery_at,expires_at)
+  values ($1,$2,'all',204,1442,'00123',$3,'GHN',44500,34500,'2030-02-01',now()+$4::interval) returning id`,
+  [user,[shipLine.id],shipLine.lineTotal,expiry]))[0].id;
+for (const badId of [await trustedQuote(B),await trustedQuote(shipBuyer,'-1 minute'),randomUUID()]) {
+  shipment.p_shipping.shippingQuoteId = badId;
+  const bad = await rpc(db,shipBuyer,'place_order',shipment);
+  ok(bad.status===409 && bad.body.message==='SHIPPING_QUOTE_EXPIRED','SH05 unknown, expired or wrong owner rejected',bad);
+}
+const qid = await trustedQuote(shipBuyer);
+shipment.p_shipping.shippingQuoteId = qid;
+const delivered = await rpc(db,shipBuyer,'place_order',shipment);
+const so=delivered.body;
+ok(delivered.status===200 && so.shippingFee===34500 && so.rawShippingFee===44500 && so.shippingDiscount===10000 &&
+  so.total===shipLine.lineTotal+34500 && so.carrier==='GHN' && so.expectedDeliveryAt &&
+  so.shipping.wardCode==='00123' && so.shipping.districtId===1442 && !so.trackingCode && !so.ghnStatus &&
+  so.fulfillmentStatus==='UNFULFILLED','SH05 only trusted quote determines prices, address and status',delivered);
+ok(!(await q('select id from shipping_quotes where id=$1',[qid])).length, 'SH05 quote consumed');
+const replay=await rpc(db,shipBuyer,'place_order',shipment);
+ok(replay.body.replayed && replay.body.id===so.id && replay.body.shippingDiscount===10000,'SH05 retry after quote consumed');
+ok((await rpc(db,shipBuyer,'place_order',{...shipment,p_shipping:{...shipment.p_shipping,shippingQuoteId:randomUUID()}})).status===409,'SH05 cannot swap quote on replay');
+ok((await q(`select not has_table_privilege('authenticated','shipping_quotes','insert') and
+  not has_table_privilege('authenticated','shipping_quotes','select') and
+  not has_column_privilege('authenticated','orders','tracking_code','update') and
+  not has_column_privilege('authenticated','orders','raw_shipping_fee','update') as secure`))[0].secure,'SH05 buyer has no direct shipping writes');
+let collision;
+try { await q("update orders set tracking_code='ghn-test' where id=$1",[so.id]); } catch(e) { collision=e.code; }
+ok(collision==='23505','SH05 waybill unique across orders');
+ok((await rpc(db,shipBuyer,'get_order',{p_order_id:O2})).status!==200,'SH05 other buyers cannot read waybill');
 
 console.log(`\n${pass} passed, ${failN} failed`);
 process.exit(failN ? 1 : 0);
