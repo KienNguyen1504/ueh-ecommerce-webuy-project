@@ -119,7 +119,7 @@
         <div class="group-row"><strong>Nhóm ${esc(g.id.slice(-6).toUpperCase())} · ${label}</strong><b>${g.occupied}/${g.capacity} chỗ</b></div>
         <div class="mini-track"><span style="width:${100 * g.occupied / g.capacity}%"></span></div>
         <small>${esc(regionName)} · ${g.confirmedCount}/${g.capacity} đã thanh toán${end}</small>${slot}
-        <div class="group-tools">${actions.join('')}${groupAction('share', g.id, 'Sao chép liên kết')}</div>
+        <div class="group-tools">${actions.join('')}${groupAction('share', g.id, 'Chia sẻ nhóm')}${active(r) || g.canCancel ? `<button type="button" data-chat-group="${esc(g.id)}" data-chat-product="${esc(product.id)}">Chat nhóm</button>` : ''}</div>
       </article>`;
     }).join('') || '<p class="muted">Chưa có nhóm mua đang hoạt động.</p>';
     if (list.dataset.liveMarkup !== html) {
@@ -473,6 +473,7 @@
     if (!button || busy) return;
     const { liveAction: action, target } = button.dataset;
     if (action === 'share') {
+      if (window.WeBuyGroupCloud) { window.WeBuyGroupCloud.share(product.id, target); return; }
       const href = new URL(detailUrl(product.id, target), location.href).href;
       try { await navigator.clipboard.writeText(href); toast('Đã sao chép liên kết nhóm.'); }
       catch { window.prompt('Sao chép liên kết nhóm', href); }

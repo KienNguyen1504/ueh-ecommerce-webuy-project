@@ -92,8 +92,8 @@
       <div class="hub-facts"><span>${g.count}/${g.need} thành viên</span><span>${g.missing ? `Thiếu ${g.missing} người` : 'Đã đủ thành viên'}</span></div>
       <div class="hub-facts"><span>📍 ${esc(regionName(g.regionCode))}</span><span>⏱ ${timeLeft(g.endsAt)}</span></div>${extra}
       <div class="hub-cta"><a class="hub-card-action hub-card-action-primary" href="${href}">${g.state === 'open' ? 'Xem & tham gia' : 'Xem nhóm'}</a>
-      ${g.state === 'open' ? `<button type="button" class="hub-card-action hub-card-action-share" data-share-group="${esc(g.id)}" aria-label="Chia sẻ nhóm ${esc(p.name)}">Chia sẻ cho bạn bè</button>` : ''}
-      ${g.mine && !api ? `<button class="hub-card-action" type="button" data-chat-group="${esc(g.id)}">Chat nhóm</button>` : ''}</div>
+      ${g.state === 'open' ? `<button type="button" class="hub-card-action hub-card-action-share" data-share-group="${esc(g.id)}" data-share-product="${esc(p.id)}" aria-label="Chia sẻ nhóm ${esc(p.name)}">Chia sẻ cho bạn bè</button>` : ''}
+      ${g.mine ? `<button class="hub-card-action" type="button" data-chat-group="${esc(g.id)}" data-chat-product="${esc(p.id)}">Chat nhóm</button>` : ''}</div>
       <small class="hub-demo-note">${api ? 'Dữ liệu nhóm từ máy chủ WeBuy' : g.isDemo ? 'Nhóm cộng đồng' : window.WeBuyLan ? 'Nhóm qua Wi-Fi' : 'Nhóm tạo trong trình duyệt này'}</small></div></article>`;
   }
   function bindImages(root) {

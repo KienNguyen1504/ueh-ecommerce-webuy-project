@@ -212,3 +212,9 @@ body.wbr-has-fab .assistant-panel { left:0; right:auto; }
 #weby-assistant{transition:bottom .25s ease}
 body.has-compare-tray #weby-assistant{bottom:112px}
 @media(max-width:600px){body.has-compare-tray #weby-assistant{bottom:146px}}
+
+/* P2-08/P2-09: QR tạo tại chỗ và chat nhóm trên Supabase */
+.share-qr-wrap.cloud-qr svg{width:190px;height:190px;display:block;background:#fff}
+.share-qr-wrap.cloud-qr span{font-size:12px}
+.cloud-chat .chat-bubble.is-sending{opacity:.65}
+.cloud-chat input:disabled{background:#f2f4f2}

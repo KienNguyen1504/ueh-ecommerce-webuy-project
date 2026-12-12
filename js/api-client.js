@@ -746,7 +746,10 @@
       }, { retry: true, includeStatus: true }),
       startCheckout: groupId => groupRpc('start_group_checkout', { p_group_id: groupId }, { retry: true }),
       cancelReservation: reservationId => groupRpc('cancel_group_reservation', { p_reservation_id: reservationId }),
-      cancel: groupId => groupRpc('cancel_buying_group', { p_group_id: groupId })
+      cancel: groupId => groupRpc('cancel_buying_group', { p_group_id: groupId }),
+      // P2-08: chat nhóm trên server, chỉ thành viên nhóm. Gửi lại cùng requestId không tạo tin trùng.
+      messages: (groupId, afterId = 0) => groupRpc('list_group_messages', { p_group_id: groupId, p_after_id: afterId, p_limit: 100 }, { retry: true }),
+      sendMessage: (groupId, text, requestId) => groupRpc('send_group_message', { p_group_id: groupId, p_body: text, p_request_id: requestId }, { retry: true })
     },
 
     cart: {
