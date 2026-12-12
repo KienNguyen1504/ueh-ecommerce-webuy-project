@@ -129,6 +129,15 @@
       const client = await clientPromise;
       const { data, error, status } = await client.rpc(fn, args);
       if (error) throw toApiError(error, status);
+      // Invalidate other open wallets after a committed change. Never broadcast
+      // credentials or balances, and never retry an order because signaling failed.
+      if (['claim_daily_checkin', 'finish_game_session', 'place_order', 'cancel_order', 'refund_order_demo'].includes(fn)) {
+        try {
+          const channel = new BroadcastChannel('webuy-wallet-refresh');
+          channel.postMessage('refresh');
+          channel.close();
+        } catch { /* Focus/visibility sync covers unsupported browsers. */ }
+      }
       return includeStatus ? { data, status } : data;
     }
 

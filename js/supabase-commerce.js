@@ -327,12 +327,28 @@
     }
   }
 
-  async function refreshQuote() {
+  // Only a server quote can authorize a discount. Refresh even after a rejected
+  // quote (promo.quote is null in that case) when the wallet changes.
+  let observedBalance, checkingWallet = false;
+  function walletBalance() {
+    const state = window.WeBuyRewards?.getState?.();
+    return state?.checkin ? state.balance : undefined;
+  }
+
+  function onWalletChange() {
+    const balance = walletBalance();
+    if (balance === undefined || balance === observedBalance) return;
+    observedBalance = balance;
+    if (byId('checkout-quote') && !checkoutRequest) void refreshQuote();
+  }
+
+  async function refreshQuote(retryWallet = true) {
     const box = byId('checkout-quote');
     const ready = selectedItems();
     if (!box || !ready.length || !session) return;
     if (checkoutRequest) return;
     const seq = ++quoteSeq;
+    observedBalance = walletBalance();
     promo.quote = null;
     const submit = byId('checkout-form').querySelector('[type="submit"]');
     submit.disabled = true;
@@ -348,7 +364,22 @@
         API.checkout.quote(ids, area, promo.voucher || null, promo.coins ? 1000000 : 0),
         usesGhn() ? API.checkout.shipping('quote_shipping', { ...destination(), cart_item_ids: ids, voucher_code: promo.voucher || null, use_coins: promo.coins ? 1000000 : 0 }) : null
       ]);
+      if (seq !== quoteSeq) return;
+      if (observedBalance !== undefined && observedBalance !== Number(q.coinBalance)) {
+        if (retryWallet) {
+          await window.WeBuyRewards.sync();
+          // A changed balance already started a newer quote via webuy:wallet.
+          if (seq === quoteSeq) return refreshQuote(false);
+          return;
+        }
+        box.innerHTML = '<p class="form-error" role="alert">Số dư ví và báo giá chưa đồng bộ. Hãy tính lại trước khi thanh toán.</p>' +
+          '<button type="button" class="btn btn-outline" id="quote-retry">Tính lại phí</button>';
+        return;
+      }
       if (ship) {
+        if (retryWallet && ship.discount != null && ship.discount !== q.voucherDiscount + q.coinDiscount) {
+          return refreshQuote(false);
+        }
         if (!ship.shippingQuoteId || (ship.subtotal ?? ship.netGoods) !== q.subtotal || (ship.discount != null && ship.discount !== q.voucherDiscount + q.coinDiscount)) throw new API.ApiError(409,'CART_CHANGED','Hãy tải lại giỏ hàng để tính lại phí.');
         q.total = ship.discount == null ? q.total + ship.shippingFee - q.shippingFee : ship.total;
         q.shippingFee = ship.shippingFee;
@@ -358,6 +389,7 @@
       q.regionCode = ship?.regionCode || area;
       if (seq !== quoteSeq) return;
       const err = q.voucherError || q.coinError;
+      const insufficient = err?.code === 'COINS_NOT_APPLICABLE' && Number(q.coinBalance) < 10;
       if (!err) {
         promo.quote = q;
         submit.disabled = false;
@@ -366,7 +398,7 @@
       const zoneText = ship ? (ship.fallbackUsed ? 'GHN chưa có giá, dùng phí theo vùng' : 'GHN') : (q.shipping?.zone || '');
       const support = Math.max(0, Number(q.shipping?.baseFee || 0) - q.shippingFee);
       const freeText = q.shipping?.freeThreshold ? ` · miễn phí từ ${money(q.shipping.freeThreshold)}` : '';
-      const errHtml = err ? `<p class="form-error" role="alert">${esc(err.message || err.code)}</p>` : '';
+      const errHtml = err ? `<p class="form-error" role="alert">${esc(insufficient ? 'Ví chưa đủ 10 Xu. Bỏ chọn Dùng Xu để tiếp tục hoặc tích thêm Xu.' : err.message || err.code)}</p>` : '';
       const voucherHtml = q.voucher ? `<p class="voucher-ok">✓ ${esc(q.voucher.code)}: ${esc(q.voucher.description)}</p>` : '';
       const vDiscHtml = q.voucherDiscount ? `<div class="checkout-line"><span>Giảm giá voucher</span><strong>−${money(q.voucherDiscount)}</strong></div>` : '';
       const coinHtml = q.coinUsed
@@ -512,13 +544,41 @@
 
   async function submitOrder(event) {
     event.preventDefault();
-    if (busy || !event.target.reportValidity()) return;
+    if (busy || checkingWallet || !event.target.reportValidity()) return;
     const form = event.target;
     if (!checkoutRequest) {
       if (!promo.quote) return;
       if (byId('voucher-code').value.trim().toUpperCase() !== promo.voucher) {
         byId('live-order-status').textContent = 'Hãy bấm Áp dụng để cập nhật mã giảm giá trước khi đặt hàng.';
         return;
+      }
+      // Another device may have spent Xu since the last quote. Never send a
+      // changed total without showing it first. Preserve idempotent order retries.
+      if (promo.coins) {
+        const quoted = promo.quote;
+        const owner = session?.user.id;
+        const submit = form.querySelector('[type="submit"]');
+        const status = byId('live-order-status');
+        checkingWallet = true;
+        submit.disabled = true;
+        let current;
+        try {
+          current = await window.WeBuyRewards?.sync();
+        } finally {
+          checkingWallet = false;
+          if (quoted === promo.quote) submit.disabled = false;
+        }
+        if (owner !== session?.user.id) return;
+        if (!current || current.account !== owner) {
+          status.textContent = 'Chưa xác nhận được ví Xu. Kiểm tra kết nối rồi thử lại.';
+          return;
+        }
+        if (quoted !== promo.quote || current.balance !== Number(quoted.coinBalance)) {
+          status.textContent = 'Báo giá đã thay đổi. Kiểm tra lại tổng tiền trước khi tiếp tục.';
+          if (quoted === promo.quote) void refreshQuote();
+          return;
+        }
+        if (!form.reportValidity() || byId('voucher-code').value.trim().toUpperCase() !== promo.voucher) return;
       }
       const itemIds = selectedItems().map(item => item.id);
       if (!itemIds.length) return;
@@ -547,7 +607,9 @@
       if (checkoutRequest !== request) return;
       if (error.status > 0 && error.status < 500) checkoutRequest = null;
       if (error.status === 401) location.href = loginUrl();
-      if (error.code === 'SHIPPING_QUOTE_EXPIRED') void refreshQuote();
+      if (!checkoutRequest && (error.code === 'SHIPPING_QUOTE_EXPIRED' || /COIN/.test(error.code))) {
+        void refreshQuote();
+      }
       status.textContent = checkoutRequest
         ? 'Chưa nhận được kết quả. Bấm đặt đơn lần nữa để thử lại với thông tin đã gửi.'
         : error.code === 'OUT_OF_STOCK' ? 'Sản phẩm đã hết hàng. Chưa tạo đơn.' : errorText(error);
@@ -567,6 +629,7 @@
       form.querySelector('[name="address"]').maxLength = 200;
       form.insertAdjacentHTML('beforeend', '<p id="live-order-status" role="alert"></p>');
       form.addEventListener('submit', submitOrder);
+      document.addEventListener('webuy:wallet', onWalletChange);
       if (byId('shipping-options') && API.checkout.shipping) {
         byId('shipping-options').hidden = false;
         const toggle = byId('use-ghn');
@@ -625,6 +688,7 @@
       checkoutRequest = null;
       if (form) lockCheckoutShipping(form, false);
       snapshots = [];
+      observedBalance = undefined;
       promo.voucher = ''; promo.coins = false; promo.quote = null;
       cart = { items: [], count: 0 };
       displayCart();

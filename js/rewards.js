@@ -151,7 +151,10 @@
       }
       if (!id) return;
       const data = await wallet.get(HISTORY_LIMIT);
-      if (ticket === revision) applyWallet(data);
+      if (ticket === revision) {
+        applyWallet(data);
+        return { account, balance: state.balance };
+      }
     } catch (err) {
       if (ticket === revision) toast(err.message || 'Không tải được ví Xu.');
     }
@@ -1413,8 +1416,33 @@
   checkBonusPlay();
   refreshAll();
   if (wallet) {
-    api.auth.onChange(() => setTimeout(syncWallet, 0));
-    window.addEventListener('focus', syncWallet);
+    let walletTimer;
+    const requestWalletSync = () => {
+      clearTimeout(walletTimer);
+      walletTimer = setTimeout(syncWallet, 50);
+    };
+    api.auth.onChange(next => {
+      if (next?.user.id !== account) {
+        ++revision;
+        account = next?.user.id;
+        cancelGame();
+        cancelFly();
+        closePopup();
+        state = defaultState();
+        refreshAll();
+      }
+      requestWalletSync();
+    });
+    window.addEventListener('focus', requestWalletSync);
+    window.addEventListener('online', requestWalletSync);
+    window.addEventListener('pageshow', e => { if (e.persisted) requestWalletSync(); });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) requestWalletSync();
+    });
+    try {
+      const channel = new BroadcastChannel('webuy-wallet-refresh');
+      channel.onmessage = e => { if (e.data === 'refresh') requestWalletSync(); };
+    } catch { /* Fallbacks above also work without BroadcastChannel. */ }
     syncWallet().then(() => { if (state.checkin) scheduleAutoOpen(); });
   } else scheduleAutoOpen();
 
