@@ -3,6 +3,7 @@
   'use strict';
   const API = window.WeBuyAPI;
   const VNPAY_GATEWAY_URL = window.WEBUY_API_CONFIG?.supabaseUrl + '/functions/v1/vnpay-gateway';
+  const delivery = window.WeBuyShipping;
   const root = document.getElementById('pay-root');
   const params = new URLSearchParams(location.search);
   // Lấy id đơn hàng từ ?id=WB... hoặc tách từ ?vnp_TxnRef=WB..._123456 khi VNPAY redirect về
@@ -30,6 +31,7 @@
     document.title = 'Đơn hàng của tôi | WeBuy';
     try {
       const orders = await API.orders.list(30);
+      delivery.watch(root,orders,renderList);
       root.innerHTML = `
         <section class="wb-card">
           <h1>Đơn hàng của tôi</h1>
@@ -39,7 +41,8 @@
               <strong class="wb-order-ref">${API.ui.productThumbnail(o.items[0])}${esc(o.id)}</strong>
               <span class="wb-status wb-status-${esc(o.status)}">${STATUS[o.status] || esc(o.status)}</span>
               <span>${o.items.length} sản phẩm · ${money(o.total)}</span>
-              <time>${new Date(o.createdAt).toLocaleString('vi-VN')}</time></a></li>`).join('')}</ul>`
+              <time>${new Date(o.createdAt).toLocaleString('vi-VN')}</time></a>
+              ${o.status==='PAID_DEMO' ? delivery.summary(o) : ''}</li>`).join('')}</ul>`
           : '<p class="muted">Chưa có đơn hàng nào. <a href="products.html">Khám phá sản phẩm</a></p>'}
         </section>`;
     } catch (err) {
@@ -66,14 +69,12 @@
   }
 
   function orderHtml(o) {
-    const fulfillment = { UNFULFILLED: 'Chưa xử lý', WAITING_PICKUP: 'Chờ lấy hàng', SHIPPING: 'Đang giao', DELIVERED: 'Đã giao', RETURNED: 'Đã hoàn trả' };
-    const active = !['CANCELLED','REFUNDED_DEMO'].includes(o.status);
     const actions = {
       PENDING: `<button type="button" class="wb-btn wb-btn-primary" data-action="pay">Thanh toán ${money(o.total)}</button>
                 <button type="button" class="wb-btn wb-btn-danger" data-action="cancel">Hủy đơn</button>`,
       PAID_DEMO: '<button type="button" class="wb-btn wb-btn-ghost" data-action="refund">Hoàn tiền mô phỏng</button>'
     }[o.status] || '';
-    const retryShipment = o.status === 'PAID_DEMO' && !o.trackingCode && o.fulfillmentStatus === 'WAITING_PICKUP' && o.shipping?.wardCode;
+    const retryShipment = o.status === 'PAID_DEMO' && !o.trackingCode && delivery.state(o) === 'WAITING_PICKUP' && o.shipping?.wardCode;
     return `
       <div class="wb-pay">
         <section class="wb-card">
@@ -98,9 +99,7 @@
             ${o.discount ? `<div class="wb-sum-row"><span>Giảm giá</span><strong>−${money(o.discount)}</strong></div>` : ''}
             <div class="wb-sum-row wb-sum-total"><span>Tổng</span><span>${money(o.total)}</span></div>
             <div><strong>Vận chuyển${o.carrier === 'GHN' ? ' GHN' : ''}</strong>
-              ${active || o.fulfillmentStatus==='RETURNED' ? ` · ${esc(fulfillment[o.fulfillmentStatus] || 'Chưa xử lý')}` : ' · Đã dừng'}
-              ${o.trackingCode ? `<br>Mã vận đơn <strong>${esc(o.trackingCode)}</strong>` : active ? '<br>Chưa có mã vận đơn' : ''}
-              ${active && o.expectedDeliveryAt && !['DELIVERED','RETURNED'].includes(o.fulfillmentStatus) ? `<br>Dự kiến giao ${new Date(o.expectedDeliveryAt).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}` : ''}
+              ${delivery.summary(o)}${delivery.syncButton(o)}
             </div>
             <div><strong>Giao tới</strong><br>${esc(o.shipping?.name)} · ${esc(o.shipping?.phone)}<br>${esc(o.shipping?.address)}</div>
           </div>
@@ -140,6 +139,7 @@
       const o = await API.orders.get(id);
       document.title = `Đơn ${o.id} | WeBuy`;
       root.innerHTML = orderHtml(o);
+      delivery.watch(root,[o],renderOrder);
       if (o.status === 'PENDING') countdown(o.paymentExpiresAt);
 
       if (vnpRspCode !== null) {
@@ -168,6 +168,19 @@
 
   root.addEventListener('click', async e => {
     if (e.target.closest('[data-retry]')) { id ? renderOrder() : renderList(); return; }
+    const sync = e.target.closest('[data-sync-ghn]');
+    if (sync) {
+      const msg = root.querySelector('#pay-message');
+      try {
+        await API.ui.withLoading(sync,()=>API.shipping.syncStatus(sync.dataset.syncGhn),'Đang đồng bộ…');
+        await renderOrder();
+      } catch (err) {
+        msg.textContent=API.ui.errorMessage(err);
+        msg.className='wb-alert wb-alert-error';
+        msg.hidden=false;
+      }
+      return;
+    }
     const btn = e.target.closest('[data-action]');
     if (!btn) return;
     const action = btn.dataset.action;

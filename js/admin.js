@@ -17,14 +17,16 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const date = v => v ? new Date(v).toLocaleString('vi-VN') : '–';
   const products = () => window.WEBUY_PRODUCTS || [];
-  const FUL = { UNFULFILLED: 'Chưa xử lý', WAITING_PICKUP: 'Chờ lấy hàng', SHIPPING: 'Đang giao', DELIVERED: 'Đã giao', RETURNED: 'Đã hoàn trả' };
+  const delivery = window.WeBuyShipping;
+  const FUL = delivery.labels;
+  const initialShipping = () => ({q:'',fulfillment:'WAITING_PICKUP',offset:0});
   const ORDER = { PENDING: 'Chờ thanh toán', PAID_DEMO: 'Đã thanh toán', CANCELLED: 'Đã hủy', REFUNDED_DEMO: 'Đã hoàn tiền', demo: 'Đơn hàng', cancelled: 'Đã hủy' };
   const NEXT = { WAITING_PICKUP: 'SHIPPING', SHIPPING: 'DELIVERED' };
   let tab = 'dashboard', currentUser = null, revision = 0, saving = false;
   const tabs = document.querySelector('.admin-tabs');
   const tools = document.getElementById('admin-tools');
   const roles = { buyer: 'Người mua', seller: 'Người bán', admin: 'Quản trị viên' };
-  const filters = { orders: { q: '', status: '', fulfillment: '', offset: 0 }, users: { q: '', role: '', offset: 0 } };
+  const filters = { shipping:initialShipping(), orders: { q: '', status: '', fulfillment: '', offset: 0 }, users: { q: '', role: '', offset: 0 } };
   const limit = 15;
   let vouchers = new Map(), users = new Map(), orders = new Map();
   const options = (labels, selected) => Object.entries(labels).map(([value,label]) =>
@@ -34,7 +36,7 @@
       <button class="btn btn-outline btn-sm" type="button" data-page="-1" ${f.offset ? '' : 'disabled'}>Trang trước</button>
       <button class="btn btn-outline btn-sm" type="button" data-page="1" ${f.offset+limit>=total ? 'disabled' : ''}>Trang sau</button></div>`;
   const searchForm = (name, f) => `<form class="admin-filter" data-admin-filter="${name}" role="search">
-    <label>Tìm kiếm<input type="search" name="q" maxlength="120" value="${esc(f.q)}" placeholder="${name === 'orders' ? 'Mã đơn, tên, điện thoại' : 'Email, tên, điện thoại'}"></label>
+    <label>Tìm kiếm<input type="search" name="q" maxlength="120" value="${esc(f.q)}" placeholder="${name === 'orders' ? 'Mã đơn, vận đơn, tên, điện thoại' : 'Email, tên, điện thoại'}"></label>
     ${name === 'orders' ? `<label>Thanh toán<select name="status">${options({'':'Tất cả',PENDING:ORDER.PENDING,PAID_DEMO:ORDER.PAID_DEMO,CANCELLED:ORDER.CANCELLED,REFUNDED_DEMO:ORDER.REFUNDED_DEMO},f.status)}</select></label>
       <label>Giao hàng<select name="fulfillment">${options({'':'Tất cả', ...FUL},f.fulfillment)}</select></label>`
       : `<label>Vai trò<select name="role">${options({'':'Tất cả', ...roles},f.role)}</select></label>`}
@@ -52,11 +54,7 @@
       <div><p>${esc(o.shipping?.name)} · ${esc(o.shipping?.phone)}<br>${esc(o.shipping?.address)}</p>
       ${(o.items || []).map(i=>`<div class="admin-item">${API.ui.productThumbnail(i)}<span>${esc(i.name)} × ${Number(i.quantity)}<br>${i.kind === 'group' ? 'Mua chung' : 'Mua lẻ'} · ${money(i.lineTotal)}</span></div>`).join('')}
       <p>Tạm tính ${money(o.subtotal)}<br>Phí vận chuyển gốc ${money(o.rawShippingFee ?? o.shippingFee)}${o.shippingFeeEstimated ? ' (ước tính)' : ''}<br>Hỗ trợ vận chuyển ${money(o.shippingDiscount)}<br>Khách trả phí vận chuyển ${money(o.shippingFee)}<br>Voucher −${money(o.voucherDiscount)} · Xu −${money(o.coinDiscount)}</p>
-      <p>${o.carrier === 'GHN' ? 'GHN' : 'Phí theo khu vực'} · ${esc(FUL[o.fulfillmentStatus] || 'Chưa xử lý')}<br>
-      ${o.trackingCode ? `Mã vận đơn <strong>${esc(o.trackingCode)}</strong>` : 'Chưa có mã vận đơn'}
-      ${o.carrierShippingFee != null ? `<br>Phí GHN khi tạo vận đơn ${money(o.carrierShippingFee)}` : ''}
-      ${o.ghnStatus ? ` · GHN ${esc(o.ghnStatus)}` : ''}
-      ${o.expectedDeliveryAt ? `<br>Dự kiến giao ${date(o.expectedDeliveryAt)}` : ''}</p>
+      ${o.carrierShippingFee != null ? `<p>Phí GHN khi tạo vận đơn ${money(o.carrierShippingFee)}</p>` : ''}
       ${o.cancelReason ? `<p>Lý do hủy · ${esc(o.cancelReason)}</p>` : ''}</div></details>`;
   }
 
@@ -100,7 +98,83 @@
   };
 
   /* ---------------- Các tab ---------------- */
+  // SH09. Search and page paid shipments on the server, including older orders.
+  const shippingFilters = Object.fromEntries(Object.entries(FUL).filter(([k])=>!['UNFULFILLED','STOPPED'].includes(k)));
+  const shippingQuery = f => API.admin.searchOrders({...f,status:'PAID_DEMO',limit});
+  const shippingKey = r => JSON.stringify([r.total,r.items.map(o=>[o.id,o.shippingVersion])]);
+  let lastShipping = '', checking = false;
+  function shippingCard(o) {
+    const retry = delivery.state(o)==='WAITING_PICKUP' && !o.trackingCode && o.shipping?.wardCode;
+    return `<article class="ship-row" data-shipping-id="${esc(o.id)}">
+      <div><h3>${esc(o.id)}</h3><small>${date(o.createdAt)}</small>
+      <p><strong>${esc(o.shipping?.name)}</strong> · ${esc(o.shipping?.phone)}</p>
+      <p>${esc(o.shipping?.address)}</p>
+      <small>${o.items.reduce((n,i)=>n+Number(i.quantity),0)} sản phẩm · Tổng đơn ${money(o.total)}</small></div>
+      ${delivery.summary(o)}
+      <dl class="ship-prices">
+        <div><dt>Phí gốc${o.shippingFeeEstimated?' (ước tính)':''}</dt><dd>${money(o.rawShippingFee ?? o.shippingFee)}</dd></div>
+        <div><dt>WeBuy hỗ trợ</dt><dd>${money(o.shippingDiscount)}</dd></div>
+        <div><dt>Khách trả phí giao</dt><dd>${money(o.shippingFee)}</dd></div>
+        <div><dt>Phí GHN thực tế</dt><dd>${o.carrierShippingFee==null?'Chưa có':money(o.carrierShippingFee)}</dd></div>
+      </dl>
+      <div class="ship-footer"><a href="order-payment.html?id=${encodeURIComponent(o.id)}">Xem chi tiết đơn</a>
+        ${retry ? `<button class="delivery-action" type="button" data-create-shipment="${esc(o.id)}">Tạo vận đơn GHN</button>` : ''}
+        ${delivery.controls(o)}
+      </div>
+    </article>`;
+  }
+  function shippingPanel(f,res) {
+    orders=new Map(res.items.map(o=>[o.id,o]));
+    lastShipping=shippingKey(res);
+    return `<section class="ship-panel" aria-label="Quản lý vận chuyển">
+      <div class="ship-heading"><div><h2>Vận chuyển</h2>
+        <p>Đơn đã thanh toán · ${res.total} kết quả</p></div>
+        <button class="delivery-action" type="button" data-waiting>Đơn chờ lấy hàng</button></div>
+      <form class="admin-filter" data-admin-filter="shipping" role="search">
+        <label>Tìm kiếm<input type="search" name="q" maxlength="120" value="${esc(f.q)}" placeholder="Mã đơn, mã vận đơn, tên, điện thoại"></label>
+        <label>Trạng thái giao hàng<select name="fulfillment">${options({'':'Tất cả',...shippingFilters},f.fulfillment)}</select></label>
+        <button type="submit" class="btn btn-primary btn-sm">Tìm</button>
+        <button type="button" class="btn btn-outline btn-sm" data-reset-filter>Bỏ lọc</button>
+      </form>
+      <small>Danh sách tự làm mới khi có thay đổi trên WeBuy. Bấm Đồng bộ GHN để lấy tình trạng mới nhất của từng vận đơn.</small>
+      <div class="ship-grid">${res.items.map(shippingCard).join('') || '<p class="ship-empty">Không có đơn phù hợp. Chọn Bỏ lọc để xem tất cả đơn đã thanh toán.</p>'}</div>
+      ${pagination(f,res.total)}
+    </section>`;
+  }
+  async function refreshShipping() {
+    const form=root.querySelector('[data-admin-filter="shipping"]');
+    const version=revision, f=filters.shipping;
+    const ready=()=>cloud && currentUser && !document.hidden && !saving && tab==='shipping' && revision===version &&
+      form?.isConnected && !form.contains(document.activeElement) &&
+      form.elements.q.value===f.q && form.elements.fulfillment.value===f.fulfillment;
+    if (checking || !ready()) return;
+    checking=true;
+    try {
+      const res=await shippingQuery(f);
+      if (ready() && shippingKey(res)!==lastShipping) {
+        if (f.offset && f.offset>=res.total) { f.offset=Math.max(0,f.offset-limit); await render(); }
+        else root.innerHTML=shippingPanel(f,res);
+      }
+    } catch (err) {
+      if (ready() && !permissionError(err)) flash('Chưa làm mới được vận chuyển. Hãy thử lại.',true);
+    } finally { checking=false; }
+  }
+  if (cloud) {
+    setInterval(refreshShipping,15000);
+    document.addEventListener('visibilitychange',refreshShipping);
+  } else tabs.querySelector('[data-admin-tab="shipping"]').hidden=true;
+
   const views = {
+    async shipping(request) {
+      const f=filters.shipping;
+      let res=await shippingQuery(f);
+      if (request!==revision) return '';
+      if (f.offset && f.offset>=res.total) {
+        f.offset=Math.max(0,Math.floor((res.total-1)/limit)*limit);
+        res=await shippingQuery(f);
+      }
+      return request===revision ? shippingPanel(f,res) : '';
+    },
     async dashboard() {
       const d = cloud ? await API.admin.dashboard() : local.dashboard();
       return `${cloud ? '<p class="muted">Đơn hàng và doanh thu trong 30 ngày qua</p>' : ''}
@@ -115,13 +189,24 @@
       const f = {...filters.orders};
       const res = cloud ? await API.admin.searchOrders({...f,limit}) : {items:local.orders().reverse()};
       const list = res.items;
-      if (request === revision && cloud) orders = new Map(list.map(o => [o.id,o]));
+      if (request === revision && cloud) {
+        orders = new Map(list.map(o => [o.id,o]));
+        delivery.watch(root,list,async()=>{
+          const opened=new Set([...root.querySelectorAll('details[open] summary')].map(el=>el.textContent));
+          await render();
+          if (tab==='orders') root.querySelectorAll('details summary').forEach(el=>{
+            if (opened.has(el.textContent)) el.parentElement.open=true;
+          });
+        },()=>tab==='orders' && request===revision && !saving &&
+          !root.querySelector('form:focus-within') &&
+          [...(root.querySelector('form')?.elements || [])].every(el=>!el.name || el.value===f[el.name]));
+      }
       return (cloud ? searchForm('orders',f) : '') +
         table(['Mã đơn và chi tiết', 'Ngày', 'Khách', 'Tổng', 'Thanh toán', 'Giao hàng', 'Thao tác'], list.map(o => `<tr>
         <td>${cloud ? orderDetails(o) : esc(o.id)}</td><td>${o.createdAt ? date(o.createdAt) : esc(o.date || '–')}</td>
         <td>${esc(o.shipping?.name)}</td><td>${money(o.total)}${o.voucherCode ? `<small> · ${esc(o.voucherCode)}</small>` : ''}</td>
-        <td>${esc(ORDER[o.status] || o.status)}</td><td>${esc(FUL[o.fulfillmentStatus] || o.fulfillmentStatus)}</td><td><div class="admin-actions">
-        ${o.status === 'PAID_DEMO' && NEXT[o.fulfillmentStatus] ? `<button class="btn btn-outline btn-sm" data-ship="${esc(o.id)}" data-next="${NEXT[o.fulfillmentStatus]}">→ ${FUL[NEXT[o.fulfillmentStatus]]}</button>` : ''}
+        <td>${esc(ORDER[o.status] || o.status)}</td><td>${cloud ? delivery.summary(o) : esc(FUL[o.fulfillmentStatus] || o.fulfillmentStatus)}</td><td><div class="admin-actions">
+        ${cloud ? delivery.controls(o) : o.status === 'PAID_DEMO' && NEXT[o.fulfillmentStatus] ? `<button class="btn btn-outline btn-sm" data-ship="${esc(o.id)}" data-next="${NEXT[o.fulfillmentStatus]}">→ ${FUL[NEXT[o.fulfillmentStatus]]}</button>` : ''}
         ${cloud && ['PENDING', 'PAID_DEMO'].includes(o.status) ? `<button class="plain-danger" data-admin-cancel="${esc(o.id)}">${o.status === 'PAID_DEMO' ? 'Hoàn tiền mô phỏng' : 'Hủy đơn'}</button>` : ''}</div></td></tr>`)) +
         (cloud ? pagination(f,res.total) : '');
     },
@@ -289,6 +374,7 @@
     ++revision;
     currentUser = null;
     orders.clear(); users.clear(); vouchers.clear(); productCache.clear();
+    filters.shipping=initialShipping();
     filters.orders = {q:'',status:'',fulfillment:'',offset:0};
     filters.users = {q:'',role:'',offset:0};
     tab = 'dashboard';
@@ -332,7 +418,7 @@
     } catch (err) {
       if (actor !== currentUser || permissionError(err)) return;
       flash(errText(err), true);
-      if (['ORDER_CHANGED','VOUCHER_CHANGED'].includes(err.code)) await render();
+      if (['ORDER_CHANGED','VOUCHER_CHANGED','STALE_SHIPMENT','INVALID_FULFILLMENT_CHANGE','ORDER_NOT_PAID'].includes(err.code)) await render();
     } finally {
       saving = false;
       root.removeAttribute('aria-busy');
@@ -371,7 +457,23 @@
   document.addEventListener('click', e => {
     const t = e.target.closest('button');
     if (!t || !currentUser || saving) return;
-    if (t.dataset.adminTab) { tab = t.dataset.adminTab; render(); return; }
+    if (t.dataset.adminTab) {
+      tab=t.dataset.adminTab;
+      if (tab==='shipping' || location.hash==='#shipping') history.replaceState(null,'',location.pathname+location.search+(tab==='shipping'?'#shipping':''));
+      render(); return;
+    }
+    if (t.hasAttribute('data-waiting')) { filters.shipping=initialShipping(); render(); return; }
+    if (t.dataset.syncGhn) {
+      act(()=>API.shipping.syncStatus(t.dataset.syncGhn),'Đã đồng bộ trạng thái từ GHN.');
+      return;
+    }
+    if (t.dataset.createShipment) {
+      const id=t.dataset.createShipment;
+      if (confirm('Tạo vận đơn GHN thử nghiệm cho đơn '+id+'?')) {
+        act(()=>API.shipping.createShipment(id),'Đã có vận đơn GHN.');
+      }
+      return;
+    }
     if (t.hasAttribute('data-admin-refresh')) { render(); return; }
     if (t.hasAttribute('data-reset-filter')) {
       Object.keys(filters[tab]).forEach(k => filters[tab][k] = k === 'offset' ? 0 : '');
@@ -392,7 +494,7 @@
     }
     if (t.dataset.ship) {
       const {ship,next} = t.dataset;
-      if (confirm(`Chuyển đơn ${ship} sang “${FUL[next]}”?`)) {
+      if (confirm(delivery.confirmation(ship,next))) {
         act(() => cloud ? API.fulfillment.update(ship,next) : local.setFulfillment(ship,next), 'Đã cập nhật giao hàng.');
       }
       return;
@@ -478,6 +580,7 @@
     if (currentUser === profile.id) return;
     if (currentUser) lockAdmin('');
     currentUser = profile.id;
+    if (location.hash==='#shipping') tab='shipping';
     tabs.hidden = tools.hidden = false;
     note.textContent = `${profile.email} · Quản trị viên`;
     render();

@@ -180,20 +180,28 @@
     renderAccountOrders();
   }
 
-  async function renderAccountOrders() {
+  let ordersRequest = 0;
+  const delivery = window.WeBuyShipping;
+  async function renderAccountOrders(quiet = false) {
     const box = document.getElementById('wb-account-orders');
     if (!box || !session) return;
-    box.innerHTML = '<div class="wb-skeleton"></div><div class="wb-skeleton"></div>';
+    const request=++ordersRequest, owner=session.user.id;
+    if (!quiet) box.innerHTML = '<div class="wb-skeleton"></div><div class="wb-skeleton"></div>';
     try {
-      const orders = await API.orders.list(10);
+      const orders = await API.orders.list(50);
+      if (request!==ordersRequest || owner!==session?.user.id) return;
+      delivery?.watch(box,orders,()=>renderAccountOrders(true),()=>owner===session?.user.id && request===ordersRequest);
       box.innerHTML = orders.length ? `<ul class="wb-order-list">${orders.map(o => `
         <li><a href="order-payment.html?id=${encodeURIComponent(o.id)}">
           <strong class="wb-order-ref">${API.ui.productThumbnail(o.items[0])}${esc(o.id)}</strong>
           <span class="wb-status wb-status-${esc(o.status)}">${STATUS_LABEL[o.status] || esc(o.status)}</span>
           <span>${o.items.length} sản phẩm · ${money(o.total)}</span>
-          <time>${new Date(o.createdAt).toLocaleString('vi-VN')}</time></a></li>`).join('')}</ul>`
+          <time>${new Date(o.createdAt).toLocaleString('vi-VN')}</time></a>
+          ${delivery && o.status==='PAID_DEMO' ? `<div class="account-delivery">${delivery.summary(o)}${delivery.syncButton(o)}<span role="status"></span></div>` : ''}</li>`).join('')}</ul>`
         : '<p class="muted">Tài khoản chưa có đơn hàng nào.</p>';
     } catch (e) {
+      if (request!==ordersRequest || owner!==session?.user.id) return;
+      if (quiet && ![401,403].includes(e.status)) { --ordersRequest; return; }
       box.innerHTML = `<p class="wb-error">${esc(API.ui.errorMessage(e))} <button type="button" class="wb-link-btn" data-wb-orders-retry>Thử lại</button></p>`;
     }
   }
@@ -248,6 +256,15 @@
       return;
     }
     if (e.target.closest('[data-wb-retry]')) { loadNotifications(e.target.closest('.wb-account-menu')); return; }
+    const sync = e.target.closest('#wb-account-orders [data-sync-ghn]');
+    if (sync && session) {
+      const msg=sync.parentElement.querySelector('[role=status]');
+      try {
+        await API.ui.withLoading(sync,()=>API.shipping.syncStatus(sync.dataset.syncGhn),'Đang lấy trạng thái…');
+        await renderAccountOrders();
+      } catch (err) { msg.textContent=API.ui.errorMessage(err); }
+      return;
+    }
     if (e.target.closest('[data-wb-orders-retry]')) { renderAccountOrders(); return; }
     // Bấm ra ngoài thì đóng menu
     document.querySelectorAll('.wb-account').forEach(w => { if (!w.contains(e.target)) toggleMenu(w, false); });

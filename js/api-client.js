@@ -815,7 +815,26 @@
         }
         return data;
       }),
-      syncStatus: orderId => WeBuyAPI.checkout.shipping('sync_status', { orderId })
+      versions: ids => v2('shipping.versions','shipping_watch',{p_ids:ids}),
+      syncStatus: orderId => run('shipping.syncStatus', async () => {
+        if (isMock) fail(400,'SUPABASE_REQUIRED','Kết nối máy chủ để đồng bộ GHN.');
+        const { data, error } = await (await impl.client()).functions.invoke('ghn-shipping', {
+          body: { action:'sync_status', orderId }
+        });
+        if (error || !data?.ok) {
+          const detail = error?.context?.json ? await error.context.json().catch(()=>null) : (data || error);
+          const code = detail?.code || 'SHIPMENT_UNAVAILABLE';
+          const messages = {
+            STALE_SHIPMENT:'Trạng thái đã thay đổi hoặc GHN trả về dữ liệu cũ. Hãy làm mới đơn.',
+            NO_TRACKING_CODE:'Đơn chưa có mã vận đơn GHN.',
+            INVALID_SHIPMENT:'Thông tin vận đơn GHN không khớp. Trạng thái được giữ nguyên.',
+            FORBIDDEN:'Bạn không quản lý đơn hàng này.',
+            NOT_READY:'Đơn chưa đủ điều kiện giao.'
+          };
+          fail(error?.context?.status || 502, code, messages[code] || 'Chưa thể đồng bộ GHN. Hãy thử lại sau.');
+        }
+        return data;
+      })
     },
 
     payments: {
