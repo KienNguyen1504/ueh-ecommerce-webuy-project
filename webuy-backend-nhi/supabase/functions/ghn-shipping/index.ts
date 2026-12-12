@@ -31,27 +31,6 @@ function regionFor(province: string) {
     'hai phong':'hp','can tho':'ct','hue':'hue'}).find(([k])=>name.includes(k))?.[1] || 'all';
 }
 
-const GHN_TO_FULFILLMENT: Record<string, string> = {
-  ready_to_pick: 'WAITING_PICKUP',
-  picking: 'WAITING_PICKUP',
-  money_collect_picking: 'WAITING_PICKUP',
-  picked: 'SHIPPING',
-  storing: 'SHIPPING',
-  transporting: 'SHIPPING',
-  sorting: 'SHIPPING',
-  delivering: 'SHIPPING',
-  money_collect_delivering: 'SHIPPING',
-  delivered: 'DELIVERED',
-  delivery_fail: 'RETURNED',
-  waiting_to_return: 'RETURNED',
-  return: 'RETURNED',
-  return_transporting: 'RETURNED',
-  return_sorting: 'RETURNED',
-  returning: 'RETURNED',
-  returned: 'RETURNED',
-  cancel: 'RETURNED',
-};
-
 async function ghnFetch(
   url: string,
   token: string,
@@ -403,70 +382,35 @@ Deno.serve(async (req) => {
 
     // 6) SH07: Đồng bộ trạng thái vận đơn từ GHN về DB
     if (action === 'sync_status') {
-      const authHeader = req.headers.get('Authorization') || '';
-      const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
-      const { data: authData } = await userClient.auth.getUser();
-      if (!authData?.user) return json(401, { ok: false, code: 'UNAUTHORIZED', message: 'Cần đăng nhập.' });
-
+      const Authorization = req.headers.get('Authorization');
+      if (!Authorization) return json(401, {ok:false,code:'UNAUTHORIZED'});
       const orderId = String(body.orderId || '').trim();
-      if (!orderId) return json(400, { ok: false, code: 'ORDER_ID_REQUIRED' });
-
-      const { data: order, error: orderErr } = await admin
-        .from('orders')
-        .select('id, user_id, status, tracking_code, fulfillment_status, ghn_status, shipped_at, delivered_at')
-        .eq('id', orderId)
-        .single();
-      if (orderErr || !order) return json(404, { ok: false, code: 'ORDER_NOT_FOUND' });
-      if (order.user_id !== authData.user.id) {
-        const { data: profile } = await admin.from('profiles').select('role').eq('id', authData.user.id).single();
-        if (profile?.role !== 'admin') return json(403, { ok: false, code: 'FORBIDDEN' });
+      if (!orderId) return json(400,{ok:false,code:'ORDER_ID_REQUIRED'});
+      const client = createClient(supabaseUrl,anonKey,{global:{headers:{Authorization}}});
+      const {data:target,error:denied} = await client.rpc('shipping_sync_target',{p_order_id:orderId});
+      if (denied || !target) {
+        const status = Number(denied?.code?.match(/^PT(401|403|404|409)$/)?.[1]);
+        return status ? json(status,{ok:false,code:denied?.message,message:denied?.details})
+          : json(503,{ok:false,code:'SHIPMENT_UNAVAILABLE'});
       }
-      if (order.status !== 'PAID_DEMO') return json(409, { ok: false, code: 'ORDER_NOT_PAID' });
-      if (!order.tracking_code) {
-        return json(409, { ok: false, code: 'NO_TRACKING_CODE', message: 'Đơn chưa có mã vận đơn GHN.' });
-      }
-
-      const detail = await ghnFetch(`${base}/v2/shipping-order/detail`, token, {
-        method: 'POST',
-        body: { order_code: order.tracking_code },
+      if (!token || !shopId) return json(503,{ok:false,code:'GHN_NOT_CONFIGURED'});
+      const detail = await ghnFetch(base+'/v2/shipping-order/detail',token,{
+        shopId,body:{order_code:target.code}
       });
-      const ghnStatus = String(detail?.status || '').trim().toLowerCase();
-      if (!ghnStatus || (detail?.order_code && detail.order_code !== order.tracking_code)) {
-        return json(502, { ok: false, code: 'INVALID_SHIPMENT' });
+      const status = String(detail?.status || '').trim().toLowerCase();
+      const stamp = detail?.updated_date ? Date.parse(detail.updated_date) : null;
+      if (!status || detail?.order_code !== target.code ||
+          (detail.shop_id != null && String(detail.shop_id)!==shopId) ||
+          (detail.client_order_code && detail.client_order_code!==orderId) ||
+          (stamp !== null && !Number.isFinite(stamp))) {
+        return json(502,{ok:false,code:'INVALID_SHIPMENT'});
       }
-      const mapped = Object.hasOwn(GHN_TO_FULFILLMENT, ghnStatus)
-        ? GHN_TO_FULFILLMENT[ghnStatus] : order.fulfillment_status;
-      const stages = ['WAITING_PICKUP', 'SHIPPING', 'DELIVERED', 'RETURNED'];
-      if (stages.indexOf(mapped) < stages.indexOf(order.fulfillment_status)) {
-        return json(409, { ok: false, code: 'STALE_SHIPMENT' });
-      }
-      const patch: Record<string, unknown> = { ghn_status: ghnStatus, fulfillment_status: mapped };
-      if (mapped === 'SHIPPING' && !order.shipped_at) patch.shipped_at = new Date().toISOString();
-      if (mapped === 'DELIVERED' && !order.delivered_at) patch.delivered_at = new Date().toISOString();
-      const { data: saved, error } = await admin.from('orders').update(patch)
-        .eq('id', order.id).eq('tracking_code', order.tracking_code).eq('status', 'PAID_DEMO')
-        .eq('fulfillment_status', order.fulfillment_status).select('id').maybeSingle();
-      if (error || !saved) return json(409, { ok: false, code: 'SHIPMENT_NOT_UPDATED' });
-
-      if (mapped !== order.fulfillment_status && ['SHIPPING', 'DELIVERED'].includes(mapped)) {
-        await admin.rpc('notify', {
-          p_user_id: order.user_id,
-          p_event_id: `order:${order.id}:ghn:${mapped}`,
-          p_type: 'order',
-          p_title: mapped === 'SHIPPING' ? `Đơn ${order.id} đang được GHN giao` : `Đơn ${order.id} đã giao thành công`,
-          p_body: `Mã vận đơn GHN: ${order.tracking_code}`,
-          p_link: 'profile.html',
-        });
-      }
-
-      return json(200, {
-        ok: true,
-        action,
-        orderId: order.id,
-        trackingCode: order.tracking_code,
-        ghnStatus,
-        fulfillmentStatus: mapped,
+      const {data:saved,error} = await admin.rpc('apply_ghn_status',{
+        p_order_id:orderId,p_tracking:target.code,p_version:target.version,p_status:status,
+        p_event_at:stamp===null?null:new Date(stamp).toISOString()
       });
+      if (error || !saved) return json(503,{ok:false,code:'SHIPMENT_NOT_UPDATED'});
+      return json(saved.ok ? 200 : saved.code==='STALE_SHIPMENT' ? 409 : 502,{...saved,action});
     }
 
     return json(400, { ok: false, code: 'INVALID_ACTION' });
@@ -474,7 +418,7 @@ Deno.serve(async (req) => {
     return json(502, {
       ok: false,
       code: 'GHN_UPSTREAM_ERROR',
-      message: err instanceof Error ? err.message : 'Lỗi kết nối GHN.',
+      message: 'Chưa kết nối được GHN. Vui lòng thử lại sau.',
     });
   }
 });
