@@ -24,6 +24,12 @@ const REGION_BY_PROVINCE_ID: Record<number, string> = {
   223: 'hue', // Thừa Thiên Huế
 };
 
+function regionFor(province: string) {
+  const name = province.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d');
+  return Object.entries({'ho chi minh':'hcm','hcm':'hcm','ha noi':'hn','da nang':'dn','dong nai':'dna',
+    'hai phong':'hp','can tho':'ct','hue':'hue'}).find(([k])=>name.includes(k))?.[1] || 'all';
+}
+
 const GHN_TO_FULFILLMENT: Record<string, string> = {
   ready_to_pick: 'WAITING_PICKUP',
   picking: 'WAITING_PICKUP',
@@ -86,6 +92,7 @@ async function calcGhnFeeAndLead(
     insuranceValue: number;
   },
 ) {
+  const serviceType = params.weight >= 20000 ? 5 : 2;
   let serviceId: number | null = null;
   try {
     const services = await ghnFetch(`${base}/v2/shipping-order/available-services`, token, {
@@ -97,8 +104,8 @@ async function calcGhnFeeAndLead(
       },
     });
     if (Array.isArray(services) && services.length > 0) {
-      const light = services.find((s: Record<string, unknown>) => s.service_type_id === 2) || services[0];
-      serviceId = Number(light.service_id) || null;
+      const light = services.find((s: Record<string, unknown>) => s.service_type_id === serviceType);
+      serviceId = Number(light?.service_id) || null;
     }
   } catch {
     serviceId = null;
@@ -114,7 +121,7 @@ async function calcGhnFeeAndLead(
     width: params.width,
     height: params.height,
     insurance_value: params.insuranceValue,
-    service_type_id: 2,
+    service_type_id: serviceType,
   };
   if (serviceId) feeBody.service_id = serviceId;
 
@@ -246,7 +253,7 @@ Deno.serve(async (req) => {
       return json(200, { ok: true, action, carrier: 'GHN', ...res });
     }
 
-    // 5) SH04 + SH05: Báo giá vận chuyển chuẩn WeBuy (GHN ưu tiên + Fallback bảng khu vực + Freeship)
+    // SH04: infer the price band from the actual destination. SH05: Báo giá vận chuyển chuẩn WeBuy (GHN ưu tiên + Fallback bảng khu vực + Freeship)
     if (action === 'quote_shipping') {
       const provinceId = Number(body.province_id) || 0;
       const toDistrictId = Number(body.to_district_id) || 0;
@@ -254,12 +261,15 @@ Deno.serve(async (req) => {
       // Only a verified cart can receive a redeemable quote. The legacy
       // estimator may accept a subtotal, but never returns a checkout ID.
       const checkout = body.cart_item_ids !== undefined;
-      const regionCode = checkout ? (REGION_BY_PROVINCE_ID[provinceId] || 'all')
+      let regionCode = checkout ? (REGION_BY_PROVINCE_ID[provinceId] || 'all')
         : String(body.region_code || REGION_BY_PROVINCE_ID[provinceId] || 'all').toLowerCase();
       let userId: string | null = null;
       let itemIds: string[] = [];
       let netGoods = Math.max(0, Number(body.net_goods ?? body.subtotal) || 0);
-      const weight = checkout ? 500 : Math.min(30000, Math.max(100, Number(body.weight) || 500));
+      let discount = 0;
+      let parcel: { lines:number; weight:number; length:number; width:number; height:number;
+        origin?:{districtId:number;wardCode:string}; destination?: Record<string,string> } | null = null;
+      let noMasterData = false;
       if (checkout) {
         if (!Number.isSafeInteger(provinceId) || provinceId <= 0 || !Number.isSafeInteger(toDistrictId) ||
             toDistrictId <= 0 || !/^[a-z0-9_-]{1,20}$/i.test(toWardCode) ||
@@ -272,15 +282,40 @@ Deno.serve(async (req) => {
         if (!auth?.user) return json(401, { ok: false, code: 'UNAUTHORIZED' });
         userId = auth.user.id;
         itemIds = [...new Set(body.cart_item_ids.map(id => String(id).toLowerCase()))].sort();
-        const { data: cart, error } = await client.rpc('quote_checkout', {
-          p_cart_item_ids: itemIds, p_region_code: regionCode,
-        });
+        const [{ data: cart, error }, { data: box, error: boxError }] = await Promise.all([
+          client.rpc('quote_checkout', { p_cart_item_ids: itemIds, p_region_code: regionCode,
+            p_voucher_code: body.voucher_code || null, p_use_coins: Number(body.use_coins) || 0 }),
+          admin.rpc('dispatch_parcel', { p_user:userId, p_items:itemIds })
+        ]);
+        if (boxError || !box || box.lines !== itemIds.length) return json(409, { ok:false, code:'CART_CHANGED' });
+        if (box.weight>50000 || box.height>200 || box.length>200 || box.width>200) {
+          return json(400, {ok:false,code:'PARCEL_TOO_LARGE',message:'Kiện hàng vượt giới hạn GHN. Vui lòng tách giỏ hàng.'});
+        }
+        parcel = box;
+        if (token && shopId && parcel) {
+          try {
+            const [provinces,districts,wards] = await Promise.all([
+              ghnFetch(base+'/master-data/province',token,{method:'GET'}),
+              ghnFetch(base+'/master-data/district',token,{body:{province_id:provinceId}}),
+              ghnFetch(base+'/master-data/ward',token,{body:{district_id:toDistrictId}})
+            ]);
+            const province = provinces.find((r:Record<string,unknown>)=>Number(r.ProvinceID)===provinceId);
+            const district = districts.find((r:Record<string,unknown>)=>Number(r.DistrictID)===toDistrictId);
+            const ward = wards.find((r:Record<string,unknown>)=>String(r.WardCode)===toWardCode);
+            if (!province || !district || !ward) return json(400,{ok:false,code:'INVALID_DESTINATION',
+              message:'Khu vực GHN không khớp. Vui lòng chọn lại địa chỉ nhận hàng.'});
+            parcel.destination = { province:province.ProvinceName, district:district.DistrictName, ward:ward.WardName };
+            regionCode = regionFor(province.ProvinceName);
+          } catch { noMasterData = true; }
+        }
         if (error || !cart?.subtotal) return json(409, { ok: false, code: 'CART_CHANGED' });
         netGoods = cart.subtotal;
+        discount = Number(cart.voucherDiscount || 0) + Number(cart.coinDiscount || 0);
       }
 
+      const afterDiscount = Math.max(0, netGoods - discount);
       const { data: zoneQuote, error: zoneError } = await admin.rpc('shipping_quote', {
-        p_region: regionCode, p_subtotal: netGoods,
+        p_region: regionCode, p_subtotal: afterDiscount,
       });
       if (checkout && (zoneError || !zoneQuote)) {
         return json(503, { ok: false, code: 'ZONE_UNAVAILABLE' });
@@ -297,18 +332,18 @@ Deno.serve(async (req) => {
       let expectedDeliveryAt: string | null = null;
       let leadtime: number | null = null;
 
-      if (token && shopId && toDistrictId > 0 && toWardCode) {
+      if (!noMasterData && token && shopId && toDistrictId > 0 && toWardCode) {
         try {
           const ghn = await calcGhnFeeAndLead(base, token, shopId, {
-            fromDistrictId: Number((!checkout && body.from_district_id) || Deno.env.get('GHN_FROM_DISTRICT_ID') || 1452),
-            fromWardCode: String((!checkout && body.from_ward_code) || Deno.env.get('GHN_FROM_WARD_CODE') || '21012'),
+            fromDistrictId: Number(parcel?.origin?.districtId || (!checkout && body.from_district_id) || Deno.env.get('GHN_FROM_DISTRICT_ID') || 1452),
+            fromWardCode: String(parcel?.origin?.wardCode || (!checkout && body.from_ward_code) || Deno.env.get('GHN_FROM_WARD_CODE') || '21012'),
             toDistrictId,
             toWardCode,
-            weight,
-            length: checkout ? 20 : Math.max(1, Number(body.length) || 20),
-            width: checkout ? 15 : Math.max(1, Number(body.width) || 15),
-            height: checkout ? 10 : Math.max(1, Number(body.height) || 10),
-            insuranceValue: netGoods,
+            weight: parcel?.weight ?? Math.min(50000, Math.max(1, Number(body.weight) || 500)),
+            length: parcel?.length ?? Math.max(1, Number(body.length) || 20),
+            width: parcel?.width ?? Math.max(1, Number(body.width) || 15),
+            height: parcel?.height ?? Math.max(1, Number(body.height) || 10),
+            insuranceValue: Math.min(5000000, netGoods),
           });
           if (Number.isSafeInteger(ghn.rawFee) && ghn.rawFee > 0) {
             rawShippingFee = ghn.rawFee;
@@ -329,7 +364,7 @@ Deno.serve(async (req) => {
         fallbackReason = 'Thiếu district_id/ward_code hoặc chưa cấu hình GHN';
       }
 
-      const qualifiesFree = netGoods > 0 && freeThreshold != null && netGoods >= freeThreshold;
+      const qualifiesFree = afterDiscount > 0 && freeThreshold != null && afterDiscount >= freeThreshold;
       const shippingDiscount = qualifiesFree ? rawShippingFee : 0;
       const shippingFee = Math.max(0, rawShippingFee - shippingDiscount);
 
@@ -337,7 +372,7 @@ Deno.serve(async (req) => {
       if (userId) {
         await admin.from('shipping_quotes').delete().lt('expires_at', new Date().toISOString());
         const { data: saved, error } = await admin.from('shipping_quotes').insert({
-          user_id: userId, item_ids: itemIds, region_code: regionCode, province_id: provinceId,
+          parcel, user_id: userId, item_ids: itemIds, region_code: regionCode, province_id: provinceId,
           district_id: toDistrictId, ward_code: toWardCode, subtotal: netGoods,
           carrier, raw_fee: rawShippingFee, customer_fee: shippingFee, expected_delivery_at: expectedDeliveryAt,
         }).select('id').single();
@@ -353,7 +388,7 @@ Deno.serve(async (req) => {
         fallbackReason,
         regionCode: zoneQuote?.regionCode || regionCode,
         zone: zoneQuote?.zone || 'Toàn quốc',
-        netGoods,
+        subtotal: netGoods, discount, netGoods: afterDiscount,
         freeThreshold,
         rawShippingFee,
         shippingDiscount,
@@ -361,7 +396,7 @@ Deno.serve(async (req) => {
         etaDays,
         leadtime,
         expectedDeliveryAt,
-        total: netGoods + shippingFee,
+        total: afterDiscount + shippingFee,
       });
     }
 
