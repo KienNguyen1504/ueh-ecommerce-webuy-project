@@ -214,7 +214,7 @@
   const chips = list => `<div class="assistant-chips">${list.map(t => `<button type="button" class="assistant-chip" data-ask="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
   const DEFAULT_CHIPS = ['Nhóm nào sắp đủ người?', 'Có 300k mua balo', 'Sản phẩm tiết kiệm nhất', 'Phí ship về Hà Nội', 'Có mã giảm giá không?', 'Mua chung là gì?'];
 
-  const productCard = (p, line2, line3, tag) => `<a class="assistant-product" href="product-detail.html?id=${encodeURIComponent(p.id)}"><img src="${esc(p.image)}" alt=""><span><b>${esc(p.name)}</b><small>${esc(line2)}</small>${line3 ? `<small>${esc(line3)}</small>` : ''}${tag ? `<span class="ap-tag">${esc(tag)}</span>` : ''}</span><i>→</i></a>`;
+  const productCard = (p, line2, line3, tag) => `<a class="assistant-product" href="product-detail.html?id=${encodeURIComponent(p.id)}"><img src="${esc(api()?.imageUrl(p.image, p.id) || p.image)}" alt=""><span><b>${esc(p.name)}</b><small>${esc(line2)}</small>${line3 ? `<small>${esc(line3)}</small>` : ''}${tag ? `<span class="ap-tag">${esc(tag)}</span>` : ''}</span><i>→</i></a>`;
   const groupLine = g => `${g.count}/${g.need} thành viên · ${g.missing ? `thiếu ${g.missing} người` : 'đã đủ'} · ${regionName(g.regionCode)} · ${timeLeft(g.endsAt - Date.now())}`;
 
   /* ------------------------------------------------------------------ Câu trả lời chính sách */

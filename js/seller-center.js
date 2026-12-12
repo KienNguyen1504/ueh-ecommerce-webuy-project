@@ -557,7 +557,7 @@
     const actions = `<button type="button" class="sc-small-btn" data-sc-edit="${esc(p.id)}">Chỉnh sửa</button>
       ${status === 'published' ? `<button type="button" class="sc-small-btn danger" data-sc-toggle="${esc(p.id)}">Ẩn</button>` : status === 'hidden' ? `<button type="button" class="sc-small-btn" data-sc-toggle="${esc(p.id)}">Hiện lại</button>` : ''}
       ${status === 'published' ? `<a class="sc-small-btn" target="_blank" rel="noopener noreferrer" href="product-detail.html?id=${encodeURIComponent(p.id)}">Xem bên mua ↗</a>` : ''}`;
-    return `<article class="sc-product-line"><img src="${esc(picture(p.image))}" alt="Ảnh ${esc(p.name)}" loading="lazy"><div class="sc-product-info"><strong>${esc(p.name || 'Chưa có tên')}</strong><small>${esc(p.category || 'Chưa chọn danh mục')} · ${info}</small><small><span class="sc-state" data-state="${esc(status)}">${statusLabel(status)}</span></small></div><div class="sc-product-actions">${recent ? `<button type="button" class="sc-small-btn" data-sc-edit="${esc(p.id)}">Chỉnh sửa</button>` : actions}</div></article>`;
+    return `<article class="sc-product-line"><img data-product-image="${esc(p.id)}" src="${esc(picture(p.image))}" alt="Ảnh ${esc(p.name)}" loading="lazy"><div class="sc-product-info"><strong>${esc(p.name || 'Chưa có tên')}</strong><small>${esc(p.category || 'Chưa chọn danh mục')} · ${info}</small><small><span class="sc-state" data-state="${esc(status)}">${statusLabel(status)}</span></small></div><div class="sc-product-actions">${recent ? `<button type="button" class="sc-small-btn" data-sc-edit="${esc(p.id)}">Chỉnh sửa</button>` : actions}</div></article>`;
   }
   function renderGroupCard(g) {
     const p = items.find(item => item.id === g.productId);

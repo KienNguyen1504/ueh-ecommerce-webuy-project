@@ -42,7 +42,7 @@
   function applyServerList(list) {
     cloudProducts.clear();
     (Array.isArray(list) ? list : []).forEach(p => {
-      if (p && p.id != null) cloudProducts.set(String(p.id), { ...p, image: api.imageUrl(p.image) });
+      if (p && p.id != null) cloudProducts.set(String(p.id), { ...p, image: api.imageUrl(p.image, p.id) });
     });
     ids = [...cloudProducts.keys()];
     refresh();

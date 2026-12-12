@@ -15,6 +15,7 @@
 
   let currentOrderId = null;
   let currentPaymentId = null;
+  let orderItems = [];
 
   if (!API || API.mode !== 'supabase') {
     root.innerHTML = `<h2>Cần backend Supabase</h2><p>Cổng thanh toán chưa được bật. Đơn hàng được lưu ở <a href="profile.html">Hồ sơ</a>.</p>`;
@@ -32,7 +33,8 @@
       : orderStatus === 'CANCELLED' ? 'Đã hủy đơn'
       : p.status === 'SUCCEEDED' ? 'Đang kiểm tra trạng thái đơn' : (STATUS[p.status] || p.status);
 
-    root.innerHTML = `<dl class="sandbox-facts"><div><dt>Mã đơn</dt><dd>${esc(p.orderId)}</dd></div><div><dt>Số tiền</dt><dd><strong>${money(p.amount)}</strong></dd></div>
+    const items = orderItems.map(item => `<li>${API.ui.productThumbnail(item)}<span>${esc(item.name)} × ${esc(item.quantity)}</span></li>`).join('');
+    root.innerHTML = `${items ? `<ul class="wb-sandbox-products">${items}</ul>` : ''}<dl class="sandbox-facts"><div><dt>Mã đơn</dt><dd>${esc(p.orderId)}</dd></div><div><dt>Số tiền</dt><dd><strong>${money(p.amount)}</strong></dd></div>
       <div><dt>Giao dịch</dt><dd>${esc(String(p.paymentId).slice(0, 8))}…</dd></div><div><dt>Trạng thái</dt><dd class="sandbox-status is-${isPaid ? 'succeeded' : esc(p.status.toLowerCase())}">${esc(displayStatus)}</dd></div></dl>
       ${p.failureReason === 'ORDER_NOT_PAYABLE_REFUND_REQUIRED'
         ? '<p role="alert">Giao dịch cần đối soát. Vui lòng liên hệ hỗ trợ trước khi thanh toán lại.</p>' : ''}
@@ -63,6 +65,7 @@
       }
 
       const order = await API.orders.get(payment.orderId);
+      orderItems = order.items || [];
       show({ ...payment, orderStatus: order.status });
     } catch (err) {
       root.innerHTML = `<p role="alert" class="form-error">${esc(API.ui.errorMessage(err))}</p><a class="btn btn-outline" href="order-payment.html">Kiểm tra đơn hàng</a>`;

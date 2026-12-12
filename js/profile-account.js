@@ -64,7 +64,7 @@
     const slot = item.myReservation?.paid ? 'Đã thanh toán · Đã xác nhận suất'
       : MY_SLOT[item.myReservation?.status] || (g.isCreator ? 'Bạn tạo nhóm · Chưa giữ suất' : '');
     const href = `${detail(pid)}&group=${encodeURIComponent(g.id)}#group-${encodeURIComponent(g.id)}`;
-    return `<div class="activity-line"><img src="${esc(API.imageUrl(sp.image || lp.image))}" alt="">
+    return `<div class="activity-line"><img data-product-image="${esc(pid)}" src="${esc(API.imageUrl(sp.image || lp.image))}" alt="">
       <div><a href="${detail(pid)}"><strong>${esc(name)}</strong></a>
       <small>Nhóm ${esc(String(g.id).slice(-6).toUpperCase())} · ${Number(g.confirmedCount) || 0}/${Number(g.capacity) || 0} đã thanh toán · ${money(sp.group ?? lp.group)}</small>
       <span class="group-state state-${cls}">${esc(label)}</span>${slot ? ` <small>${esc(slot)}</small>` : ''}</div>

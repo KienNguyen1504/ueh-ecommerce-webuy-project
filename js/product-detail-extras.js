@@ -67,14 +67,7 @@
     const host = img.closest('.detail-main-image, .related-image');
     if (host && !img.complete) host.classList.add('is-loading');
     img.addEventListener('load', () => host?.classList.remove('is-loading'), { once: true });
-    img.addEventListener('error', () => {
-      host?.classList.remove('is-loading');
-      if (img.dataset.fallbackApplied) return;
-      img.dataset.fallbackApplied = '1';
-      img.removeAttribute('src');
-      img.alt = img.alt || 'Ảnh sản phẩm chưa khả dụng';
-      host?.classList.add('image-fallback');
-    }, { once: true });
+    img.addEventListener('error', () => host?.classList.remove('is-loading'), { once: true });
     if (img.complete && img.naturalWidth > 0) host?.classList.remove('is-loading');
   });
 })();

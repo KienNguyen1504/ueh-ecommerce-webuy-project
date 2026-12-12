@@ -199,7 +199,7 @@
     grid.hidden = true;
     try {
       const result = await API.products.get(params.get('id') || '');
-      product = result.status === 'published' ? { ...result, image: API.imageUrl(result.image) } : null;
+      product = result.status === 'published' ? { ...result, image: API.imageUrl(result.image, result.id) } : null;
     } catch (error) {
       if (error.status === 404) product = null;
       else {
@@ -226,7 +226,7 @@
   function renderCart() {
     const list = byId('cart-items');
     list.innerHTML = !session ? loginLink() : cart.items.map(item => `<article class="cart-item">
-      <a href="${esc(detailUrl(item.productId, item.groupId))}"><img src="${esc(API.imageUrl(item.image))}" alt=""></a>
+      <a href="${esc(detailUrl(item.productId, item.groupId))}"><img data-product-image="${esc(item.productId)}" src="${esc(API.imageUrl(item.image, item.productId))}" alt=""></a>
       <div class="cart-item-main"><a class="cart-item-title" href="${esc(detailUrl(item.productId, item.groupId))}">${esc(item.name)}</a>
       <span class="cart-kind">${item.kind === 'group' ? 'Mua chung' : 'Mua lẻ'}</span>
       <span class="cart-item-state">${item.available ? 'Sẵn sàng đặt đơn' : 'Chưa thể đặt đơn'}</span>
@@ -267,7 +267,7 @@
       form.querySelector('.method-note p').textContent = 'Thanh toán qua cổng thử nghiệm. Suất chỉ được xác nhận sau khi máy chủ ghi nhận thanh toán thành công.';
     }
     const deadline = groupItems.map(i => i.holdExpiresAt).filter(Boolean).sort((a, b) => Date.parse(a) - Date.parse(b))[0];
-    summary.innerHTML = (deadline ? `<p>Giữ tạm · Chưa thanh toán · Còn <strong data-live-deadline="${esc(deadline)}"></strong></p>` : '') + ready.map(item => `<div class="checkout-line"><span>${esc(item.name)} <small>× ${item.quantity}</small></span>
+    summary.innerHTML = (deadline ? `<p>Giữ tạm · Chưa thanh toán · Còn <strong data-live-deadline="${esc(deadline)}"></strong></p>` : '') + ready.map(item => `<div class="checkout-line wb-checkout-product">${API.ui.productThumbnail(item)}<span>${esc(item.name)} <small>× ${item.quantity}</small></span>
       <strong>${money(item.lineTotal)}</strong></div>`).join('') +
       `<div class="checkout-total"><span>Tạm tính</span><strong>${money(ready.reduce((sum, item) => sum + item.lineTotal, 0))}</strong></div>
       <div class="voucher-box"><label for="voucher-code">Mã giảm giá</label><div class="voucher-row"><input id="voucher-code" autocomplete="off" maxlength="30" placeholder="VD: WEBUY10" value="${esc(promo.voucher)}"><button type="button" class="btn btn-outline" id="voucher-apply">Áp dụng</button></div>

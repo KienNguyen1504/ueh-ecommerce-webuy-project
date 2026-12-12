@@ -188,7 +188,7 @@
       const orders = await API.orders.list(10);
       box.innerHTML = orders.length ? `<ul class="wb-order-list">${orders.map(o => `
         <li><a href="order-payment.html?id=${encodeURIComponent(o.id)}">
-          <strong>${esc(o.id)}</strong>
+          <strong class="wb-order-ref">${API.ui.productThumbnail(o.items[0])}${esc(o.id)}</strong>
           <span class="wb-status wb-status-${esc(o.status)}">${STATUS_LABEL[o.status] || esc(o.status)}</span>
           <span>${o.items.length} sản phẩm · ${money(o.total)}</span>
           <time>${new Date(o.createdAt).toLocaleString('vi-VN')}</time></a></li>`).join('')}</ul>`

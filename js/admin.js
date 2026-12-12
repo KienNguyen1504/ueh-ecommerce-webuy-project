@@ -101,7 +101,7 @@
         <div id="product-editor-slot"></div>
         <p class="muted">${list.length} sản phẩm. "Lưu trữ" ẩn sản phẩm khỏi cửa hàng (xóa mềm), đơn hàng cũ vẫn giữ nguyên; bấm "Khôi phục" để bán lại.</p>
         ${table(['Ảnh', 'Sản phẩm', 'Danh mục', 'Giá lẻ / nhóm', 'Tồn', 'Trạng thái', ''], list.map(p => `<tr>
-          <td><img class="admin-thumb" src="${esc(API.imageUrl(p.image))}" alt="" width="48" height="48" loading="lazy"></td>
+          <td><img class="admin-thumb" data-product-image="${esc(p.id)}" src="${esc(API.imageUrl(p.image, p.id))}" alt="" width="48" height="48" loading="lazy"></td>
           <td><strong>${esc(p.name)}</strong><br><small>${esc(p.id)}${p.badge ? ` · ${esc(p.badge)}` : ''}${p.store?.name ? ` · ${esc(p.store.name)}` : ''}</small></td>
           <td>${esc(p.category)}</td><td>${money(p.retail)}<br><small>${money(p.group)} · từ ${p.minMembers} người</small></td>
           <td>${p.stock?.available ?? 0}</td><td>${esc(STATUS[p.status] || p.status)}</td>
@@ -183,7 +183,7 @@
         <label>Trạng thái<select name="status">${[['draft', 'Nháp'], ['published', 'Đang bán'], ['hidden', 'Lưu trữ']].map(([k, v]) => `<option value="${k}" ${p.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label class="admin-wide">Mô tả<textarea name="description" rows="3" maxlength="2000">${esc(p.description || '')}</textarea></label>
         <div class="admin-wide admin-image-row">
-          <img class="admin-thumb admin-thumb-lg" data-image-preview src="${esc(API.imageUrl(p.image))}" alt="Ảnh sản phẩm" width="96" height="96">
+          <img class="admin-thumb admin-thumb-lg" data-image-preview data-product-image="${esc(p.id)}" src="${esc(API.imageUrl(p.image, p.id))}" alt="Ảnh sản phẩm" width="96" height="96">
           <label>Ảnh (JPG/PNG/WebP, tối đa 2 MB)<input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
           <input type="hidden" name="image" value="${esc(p.image || '')}">
           ${p.image ? `<small class="muted">Đang dùng: ${esc(p.image)}</small>` : ''}

@@ -528,7 +528,7 @@ const normalizeSearchText = (text) =>
       .then(res => {
         if (seq !== renderCatalog.seq) return;
         grid?.removeAttribute('aria-busy');
-        window.renderProducts(res.items.map(p => ({ ...p, image: api.imageUrl(p.image), initialMembers: 0 })));
+        window.renderProducts(res.items.map(p => ({ ...p, image: api.imageUrl(p.image, p.id), initialMembers: 0 })));
         const count = document.getElementById('catalog-count');
         if (count) count.innerHTML = `Hiển thị <b>${res.items.length}</b>/${res.total} sản phẩm từ máy chủ`;
       })
@@ -577,7 +577,7 @@ const normalizeSearchText = (text) =>
     }
     const breadcrumbName = document.querySelector('.breadcrumb span:last-child');
     if (breadcrumbName) breadcrumbName.textContent = p.name;
-    const im=document.getElementById('detail-product-image');if(im){im.src=p.image;im.alt=p.name;}
+    const im=document.getElementById('detail-product-image');if(im){im.dataset.productImage=p.id;im.src=p.image;im.alt=p.name;}
     const desc=document.querySelector('.details-description');
     if(desc){
       const heading=desc.querySelector('.description-grid h2'),paragraph=desc.querySelector('.description-grid > div:first-child > p:last-of-type');
@@ -678,7 +678,7 @@ const normalizeSearchText = (text) =>
     const ready=cart.filter(item=>{let g=groups.find(x=>x.id===item.groupId);return item.kind==='retail'||(g&&groupState(g)==='success');});
     document.getElementById('checkout-form').hidden = !ready.length;
     if(!ready.length){document.getElementById('checkout-xu')?.replaceChildren();list.innerHTML='<div class="empty-panel"><h2>Chưa có sản phẩm có thể xác nhận</h2><p>Giỏ hàng mua lẻ hoặc nhóm đã đủ thành viên mới có thể chuyển sang bước này.</p><a class="btn btn-outline" href="cart.html">Quay về giỏ hàng</a></div>';return;}
-    let total=0;list.innerHTML=ready.map(it=>{const p=product(it.productId);const price=it.kind==='retail'?p.retail:p.group;total+=price*it.quantity;return `<div class="checkout-line"><span>${safe(p.name)} <small>× ${it.quantity} · ${it.kind==='retail'?'Mua lẻ':'Mua chung'}</small></span><strong>${money(price*it.quantity)}</strong></div>`;}).join('')+(()=>{const pr=checkoutPricing(total);const vd=pr.voucher?pr.voucher.discount:0;
+    let total=0;list.innerHTML=ready.map(it=>{const p=product(it.productId);const price=it.kind==='retail'?p.retail:p.group;total+=price*it.quantity;return `<div class="checkout-line wb-checkout-product"><img class="wb-product-thumb" data-product-image="${safe(p.id)}" src="${safe(p.image)}" alt="" width="48" height="48"><span>${safe(p.name)} <small>× ${it.quantity} · ${it.kind==='retail'?'Mua lẻ':'Mua chung'}</small></span><strong>${money(price*it.quantity)}</strong></div>`;}).join('')+(()=>{const pr=checkoutPricing(total);const vd=pr.voucher?pr.voucher.discount:0;
       return `<div class="checkout-total"><span>Tạm tính hàng hóa</span><strong>${money(total)}</strong></div>
       <div class="checkout-line"><span>Phí vận chuyển <small>${safe(pr.ship.zone||'')}${pr.ship.freeThreshold?` · miễn phí từ ${money(pr.ship.freeThreshold)}`:''}</small></span><strong>${pr.ship.fee?money(pr.ship.fee):'Miễn phí'}</strong></div>
       <div class="voucher-box"><label for="voucher-code">Mã giảm giá</label><div class="voucher-row"><input id="voucher-code" autocomplete="off" maxlength="30" placeholder="VD: WEBUY10" value="${safe(voucherCode)}"><button type="button" class="btn btn-outline" data-apply-voucher>Áp dụng</button>${voucherCode?'<button type="button" class="plain-danger" data-remove-voucher>Bỏ mã</button>':''}</div>

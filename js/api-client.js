@@ -645,10 +645,22 @@
     ApiError,
     newRequestId: uuid,
 
-    imageUrl(path) {
-      if (!path) return 'images/logo-mark.png';
-      if (/^(images\/|https?:|data:image\/)/.test(path)) return path;
-      return impl.imageBase + path;
+    imageUrl(path, productId) {
+      // Đơn cũ có thể thiếu ảnh. Dùng đúng sản phẩm trong catalog nếu còn.
+      let src = typeof path === 'string' ? path.trim() : '';
+      if (!src && productId != null) {
+        src = window.WEBUY_PRODUCTS?.find(p => String(p.id) === String(productId))?.image || '';
+      }
+      if (!src) return 'images/logo-mark.png';
+      if (/^(https?:\/\/|data:image\/|blob:)/i.test(src)) return src;
+      // Trang HTML và images/ cùng cấp, kể cả khi website nằm dưới /tên-repo/.
+      const local = src.replace(/^(?:\.{0,2}\/)+(?=images\/)/, '');
+      if (local.startsWith('images/')) return local;
+      const key = src.replace(/^\/+/, '');
+      if (key.startsWith('storage/v1/object/public/') && CONFIG.supabaseUrl) {
+        return CONFIG.supabaseUrl.replace(/\/$/, '') + '/' + key;
+      }
+      return impl.imageBase + (key.startsWith(BUCKET + '/') ? key.slice(BUCKET.length + 1) : key);
     },
 
     auth: {
@@ -844,6 +856,13 @@
 
     ui: {
       errorMessage,
+      // Ảnh của dòng đơn/giỏ hàng dùng productId, không dùng id của dòng.
+      productThumbnail(item) {
+        if (!item) return '';
+        const attr = value => String(value ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        const src = WeBuyAPI.imageUrl(item.image, item.productId);
+        return `<img class="wb-product-thumb" data-product-image="${attr(item.productId)}" src="${attr(src)}" alt="" width="48" height="48">`;
+      },
       // Khóa nút trong lúc chờ để tránh bấm 2 lần, hiện "Đang xử lý…", trả nút về như cũ khi xong
       async withLoading(button, task, busyText = 'Đang xử lý…') {
         const old = button ? button.innerHTML : '';

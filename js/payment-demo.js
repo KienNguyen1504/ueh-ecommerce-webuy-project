@@ -36,7 +36,7 @@
           <p>Đơn được lưu trên tài khoản, mở trên máy khác vẫn thấy.</p>
           ${orders.length ? `<ul class="wb-order-list">${orders.map(o => `
             <li><a href="order-payment.html?id=${encodeURIComponent(o.id)}">
-              <strong>${esc(o.id)}</strong>
+              <strong class="wb-order-ref">${API.ui.productThumbnail(o.items[0])}${esc(o.id)}</strong>
               <span class="wb-status wb-status-${esc(o.status)}">${STATUS[o.status] || esc(o.status)}</span>
               <span>${o.items.length} sản phẩm · ${money(o.total)}</span>
               <time>${new Date(o.createdAt).toLocaleString('vi-VN')}</time></a></li>`).join('')}</ul>`
@@ -81,7 +81,7 @@
           ${o.status === 'PENDING' ? `<p>Giữ hàng cho bạn trong <span class="wb-countdown" data-countdown>--:--</span>. Quá thời gian này đơn sẽ tự hủy và trả hàng về kho.</p>` : ''}
           ${o.status === 'CANCELLED' && o.cancelReason ? `<p>Lý do hủy: ${esc(o.cancelReason)}</p>` : ''}
           <ul class="wb-items">${o.items.map(i => `
-            <li><img src="${esc(i.image?.startsWith('images/') || !i.image ? '../' + API.imageUrl(i.image) : API.imageUrl(i.image))}" alt="">
+            <li>${API.ui.productThumbnail(i)}
               <div><strong>${esc(i.name)}</strong>
                 <small>${i.kind === 'group' ? 'Mua chung · Giá lúc giữ suất' : 'Mua lẻ · Giá lúc đặt'} · ${i.quantity} × ${money(i.unitPrice)}</small></div>
               <strong>${money(i.lineTotal)}</strong></li>`).join('')}</ul>
