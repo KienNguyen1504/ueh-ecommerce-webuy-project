@@ -893,6 +893,8 @@
     },
 
     admin: {
+      // P2-10: báo cáo analytics tự lưu (track_event), chỉ admin.
+      analytics: (from = null, to = null) => v2('admin.analytics', 'admin_analytics', { p_from: from, p_to: to }, true),
       searchUsers: ({ q, role, limit, offset }) => v2('admin.searchUsers', 'admin_search_users',
         { p_q: q || null, p_role: role || null, p_limit: limit, p_offset: offset }, true),
       searchOrders: ({ q, status, fulfillment, limit, offset }) => v2('admin.searchOrders', 'admin_search_orders',

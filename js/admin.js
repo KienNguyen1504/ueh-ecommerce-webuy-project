@@ -98,23 +98,28 @@
       <span class="muted" role="status">${esc(range.label)}: ${date(range.from)} – ${date(range.to)}</span></form>`;
   }
   // Một chuỗi số liệu (doanh thu/ngày) → cột đơn sắc, có bảng xem chi tiết để không phụ thuộc màu hay rê chuột.
-  function revenueChart(series) {
+  function revenueChart(series, opt = {}) {
+    const fmt = opt.format || money, title = opt.title || 'Doanh thu theo ngày', unit = opt.unit || 'đơn mới', cols = opt.cols || ['Ngày', 'Doanh thu', 'Đơn mới'];
     const max = Math.max(...series.map(s => Number(s.revenue) || 0));
     const total = series.reduce((sum, s) => sum + (Number(s.revenue) || 0), 0);
     const step = Math.ceil(series.length / 6), last = series.length - 1;
     const showLabel = i => i === last || (i % step === 0 && last - i >= step / 2);
     const bars = series.map((s, i) => {
       const v = Number(s.revenue) || 0, day = String(s.date).slice(0, 10);
-      const tip = `${shortDay(day)}: ${money(v)} · ${s.orders} đơn mới`;
+      const tip = `${shortDay(day)}: ${fmt(v)} · ${s.orders} ${unit}`;
       return `<div class="admin-bar" title="${esc(tip)}" aria-label="${esc(tip)}" role="img">
         <span class="admin-bar-fill" style="height:${max ? Math.max(v ? 3 : 0, Math.round(v * 100 / max)) : 0}%"></span>
         <small aria-hidden="true">${showLabel(i) ? shortDay(day) : ''}</small></div>`;
     }).join('');
-    return `<section class="admin-chart" aria-label="Doanh thu theo ngày"><h2>Doanh thu theo ngày</h2>
-      ${total ? `<div class="admin-bars" style="--bars:${series.length}">${bars}</div><p class="muted">Cao nhất ${money(max)}/ngày · rê chuột lên cột để xem chi tiết.</p>`
-        : '<p class="muted">Chưa có đơn đã thanh toán trong khoảng này.</p>'}
-      <details><summary>Xem bảng số liệu</summary>${table(['Ngày', 'Doanh thu', 'Đơn mới'],
-        series.map(s => `<tr><td>${shortDay(String(s.date).slice(0, 10))}</td><td>${money(s.revenue)}</td><td>${s.orders}</td></tr>`))}</details></section>`;
+    return `<section class="admin-chart" aria-label="${title}"><h2>${title}</h2>
+      ${total ? `<div class="admin-bars" style="--bars:${series.length}">${bars}</div><p class="muted">Cao nhất ${fmt(max)}/ngày · rê chuột lên cột để xem chi tiết.</p>`
+        : `<p class="muted">${opt.empty || 'Chưa có đơn đã thanh toán trong khoảng này.'}</p>`}
+      <details><summary>Xem bảng số liệu</summary>${table(cols,
+        series.map(s => `<tr><td>${shortDay(String(s.date).slice(0, 10))}</td><td>${fmt(s.revenue)}</td><td>${s.orders}</td></tr>`))}</details></section>`;
+  }
+  function trafficChart(series) {
+    return revenueChart(series, { format: n => new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + ' lượt xem', title: 'Lượt xem trang theo ngày',
+      unit: 'phiên', cols: ['Ngày', 'Lượt xem', 'Phiên'], empty: 'Chưa có lượt xem trong khoảng này.' });
   }
 
   /* ---------------- Nguồn dữ liệu demo (mock) ---------------- */
@@ -247,6 +252,36 @@
         <p class="muted admin-kpi-note">Người dùng, nhóm, voucher và sản phẩm là số hiện tại, không phụ thuộc khoảng thời gian.</p>
         ${Array.isArray(d.series) && d.series.length ? revenueChart(d.series) : ''}
         <h2>Bán chạy</h2>${table(['Sản phẩm', 'Số lượng', 'Doanh thu'], d.bestSellers.map(b => `<tr><td>${esc(b.name)}</td><td>${b.quantity}</td><td>${b.revenue == null ? '–' : money(b.revenue)}</td></tr>`))}`;
+    },
+    async analytics(request) {
+      // P2-10: lượt xem, phiên, phễu mua hàng — cùng bộ lọc thời gian với Tổng quan.
+      const range = dashRange();
+      if (!cloud) return `${dashFilterForm(range)}<p class="muted">Phân tích cần kết nối máy chủ WeBuy (chế độ Supabase).</p>`;
+      let a;
+      try { a = await API.admin.analytics(range.from, range.to); }
+      catch (err) {
+        if (err?.code === 'PGRST202' || err?.status === 404) return `${dashFilterForm(range)}<p class="muted" role="status">Máy chủ chưa bật Phân tích. Cần chạy migration 20261213000400_hung_analytics.sql trên Supabase.</p>`;
+        throw err;
+      }
+      if (request !== revision) return '';
+      const N = n => new Intl.NumberFormat('vi-VN').format(Number(n) || 0);
+      const f = a.funnel, pct = (n, d) => d ? Math.round(n * 1000 / d) / 10 + '%' : '–';
+      const series = a.series.map(s => ({ date: s.date, revenue: s.pageViews, orders: s.sessions }));
+      return `${dashFilterForm(range)}
+        <div class="admin-kpis">${kpi('Lượt xem trang', N(a.pageViews), `${N(a.sessions)} phiên truy cập`)}
+        ${kpi('Phiên đã đăng nhập', N(a.signedInSessions), a.sessions ? pct(a.signedInSessions, a.sessions) + ' tổng phiên' : '')}
+        ${kpi('Lượt xem sản phẩm', N(a.productViews), `${N(f.viewSessions)} phiên có xem sản phẩm`)}
+        ${kpi('Tìm kiếm', N(a.searches), `${N(a.shares)} lượt chia sẻ nhóm`)}</div>
+        <section class="admin-chart" aria-label="Phễu mua hàng"><h2>Phễu mua hàng</h2>
+          <ol class="admin-funnel">
+            <li><span>Phiên xem sản phẩm</span><strong>${N(f.viewSessions)}</strong></li>
+            <li><span>Đơn được tạo</span><strong>${N(f.ordered)}</strong><small>${pct(f.ordered, f.viewSessions)} so với phiên xem</small></li>
+            <li><span>Đơn đã thanh toán</span><strong>${N(f.paid)}</strong><small>${pct(f.paid, f.ordered)} đơn tạo được thanh toán</small></li>
+          </ol><p class="muted">Đơn lấy từ dữ liệu đơn hàng thật; lượt xem do trình duyệt gửi về (không tính trình duyệt bật Do Not Track).</p></section>
+        ${trafficChart(series)}
+        <h2>Sản phẩm được xem nhiều</h2>${table(['Sản phẩm', 'Lượt xem', 'Phiên'], a.topProducts.map(x => `<tr><td><a href="product-detail.html?id=${encodeURIComponent(x.productId)}">${esc(x.name)}</a></td><td>${x.views}</td><td>${x.sessions}</td></tr>`))}
+        <h2>Từ khóa tìm kiếm</h2>${table(['Từ khóa', 'Số lần'], a.topSearches.map(x => `<tr><td>${esc(x.term)}</td><td>${x.count}</td></tr>`))}
+        <h2>Trang được xem nhiều</h2>${table(['Trang', 'Lượt xem'], a.topPages.map(x => `<tr><td>${esc(x.path)}</td><td>${x.views}</td></tr>`))}`;
     },
     async orders(request) {
       const f = {...filters.orders};
