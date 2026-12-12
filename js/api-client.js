@@ -8,7 +8,7 @@
  *   WeBuyAPI.products      search, get, categories
  *   WeBuyAPI.seller        register, myStore, updateStore, dashboard, listProducts, saveProduct, setStatus, uploadImage
  *   WeBuyAPI.stock         hold, release
- *   WeBuyAPI.groups        list, get, create, join, confirm, cancelReservation, cancel
+ *   WeBuyAPI.groups        list, get, create, join, startCheckout, cancelReservation, cancel
  *   WeBuyAPI.cart          get, add, setQuantity, remove, merge
  *   WeBuyAPI.orders        place, get, list, payDemo, cancel, refundDemo
  *   WeBuyAPI.notifications list, markRead
@@ -16,9 +16,9 @@
  *   WeBuyAPI.reviews       list, save, remove                     (QC V2, cần Supabase)
  *   WeBuyAPI.wallet        get, checkin, startGame, finishGame    (QC V2, cần Supabase)
  *   WeBuyAPI.checkout      quote, shippingZones                   (QC V2, cần Supabase)
- *   WeBuyAPI.payments      create, get, sandboxPay                (QC V2, cần Supabase + Edge Function)
+ *   WeBuyAPI.payments      create, get, vnpay, sandboxPay                (QC V2, cần Supabase + Edge Function)
  *   WeBuyAPI.fulfillment   update, sellerOrders                   (QC V2, cần Supabase)
- *   WeBuyAPI.admin         dashboard, orders, users, products, vouchers, groups, reviews... (QC V2, role admin)
+ *   WeBuyAPI.admin         dashboard, orders, users, products, saveProduct, uploadImage, vouchers, groups, reviews... (QC V2, role admin)
  *   WeBuyAPI.ui            withLoading, errorMessage
  *
  * Mọi hàm trả về Promise. Lỗi luôn là WeBuyAPI.ApiError { status, code, message }:
@@ -31,6 +31,10 @@
 
   const CONFIG = window.WEBUY_API_CONFIG || { mode: 'mock' };
   const MODE = (() => {
+    // Trang quản trị đang dùng Supabase phải luôn kiểm tra phiên thật.
+    if (CONFIG.mode === 'supabase' && typeof document !== 'undefined' &&
+        (document.getElementById('admin-root') || (window.location?.pathname.endsWith('/login.html') &&
+          new URLSearchParams(window.location.search).get('next') === 'admin.html'))) return 'supabase';
     if (window.WeBuyLan) return 'mock';
     try { return localStorage.getItem('webuy_api_mode') || CONFIG.mode || 'mock'; } catch { return CONFIG.mode || 'mock'; }
   })();
@@ -168,6 +172,15 @@
         if (!store) fail(403, 'STORE_REQUIRED', 'Bạn cần đăng ký cửa hàng trước.');
         const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[file.type];
         const path = `${store.id}/${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const c = await clientPromise;
+        const { error } = await c.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+        if (error) throw new ApiError(Number(error.statusCode) || 400, 'UPLOAD_FAILED', 'Không tải được ảnh lên: ' + error.message);
+        return path;
+      },
+      // BUG-06: ảnh admin vào thư mục admin/products (policy store_assets_admin_insert chỉ cho role admin)
+      async uploadAdminImage(file) {
+        const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[file.type];
+        const path = `admin/products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
         const c = await clientPromise;
         const { error } = await c.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false });
         if (error) throw new ApiError(Number(error.statusCode) || 400, 'UPLOAD_FAILED', 'Không tải được ảnh lên: ' + error.message);
@@ -636,10 +649,22 @@
     ApiError,
     newRequestId: uuid,
 
-    imageUrl(path) {
-      if (!path) return 'images/logo-mark.png';
-      if (/^(images\/|https?:|data:image\/)/.test(path)) return path;
-      return impl.imageBase + path;
+    imageUrl(path, productId) {
+      // Đơn cũ có thể thiếu ảnh. Dùng đúng sản phẩm trong catalog nếu còn.
+      let src = typeof path === 'string' ? path.trim() : '';
+      if (!src && productId != null) {
+        src = window.WEBUY_PRODUCTS?.find(p => String(p.id) === String(productId))?.image || '';
+      }
+      if (!src) return 'images/logo-mark.png';
+      if (/^(https?:\/\/|data:image\/|blob:)/i.test(src)) return src;
+      // Trang HTML và images/ cùng cấp, kể cả khi website nằm dưới /tên-repo/.
+      const local = src.replace(/^(?:\.{0,2}\/)+(?=images\/)/, '');
+      if (local.startsWith('images/')) return local;
+      const key = src.replace(/^\/+/, '');
+      if (key.startsWith('storage/v1/object/public/') && CONFIG.supabaseUrl) {
+        return CONFIG.supabaseUrl.replace(/\/$/, '') + '/' + key;
+      }
+      return impl.imageBase + (key.startsWith(BUCKET + '/') ? key.slice(BUCKET.length + 1) : key);
     },
 
     auth: {
@@ -671,10 +696,12 @@
     seller: {
       register: d => call('seller.register', () => impl.seller.register(d), 'register_seller', { p_name: d.name, p_description: d.description || '', p_phone: d.phone || '', p_address: d.address || '' }),
       myStore: () => call('seller.myStore', () => impl.seller.myStore(), 'get_my_store', {}, { retry: true }),
-      updateStore: d => call('seller.updateStore', () => impl.seller.updateStore(d), 'update_my_store', { p_name: d.name, p_description: d.description || '', p_phone: d.phone || '', p_address: d.address || '', p_logo_path: d.logo || null }),
+      updateStore: d => call('seller.updateStore', () => impl.seller.updateStore(d), d.origin !== undefined ? 'seller_update_origin' : 'update_my_store', {
+        ...(d.origin !== undefined ? { p_origin: d.origin } : {}), p_name: d.name, p_description: d.description || '', p_phone: d.phone || '', p_address: d.address || '', p_logo_path: d.logo || null }),
       dashboard: () => call('seller.dashboard', () => impl.seller.dashboard(), 'seller_dashboard', {}, { retry: true }),
       listProducts: () => call('seller.listProducts', () => impl.seller.listProducts(), 'seller_list_products', {}, { retry: true }),
-      saveProduct: d => call('seller.saveProduct', () => impl.seller.saveProduct(d), 'seller_save_product', {
+      saveProduct: d => call('seller.saveProduct', () => impl.seller.saveProduct(d), d.parcel ? 'seller_save_parcel' : 'seller_save_product', {
+        ...(d.parcel ? { p_parcel: d.parcel } : {}),
         p_id: d.id || null, p_name: d.name, p_category: d.category, p_description: d.description || '', p_retail_price: Number(d.retail),
         p_group_price: Number(d.group), p_min_members: Number(d.minMembers), p_stock: Number(d.stock), p_image_path: d.image || null, p_status: d.status || 'draft' }),
       setStatus: (id, status) => call('seller.setStatus', () => impl.seller.setStatus(id, status), 'seller_set_product_status', { p_id: id, p_status: status }),
@@ -708,7 +735,7 @@
       join: (groupId, requestKey) => groupRpc('join_buying_group', {
         p_group_id: groupId, p_request_key: requestKey
       }, { retry: true, includeStatus: true }),
-      confirm: reservationId => groupRpc('confirm_group_reservation', { p_reservation_id: reservationId }),
+      startCheckout: groupId => groupRpc('start_group_checkout', { p_group_id: groupId }, { retry: true }),
       cancelReservation: reservationId => groupRpc('cancel_group_reservation', { p_reservation_id: reservationId }),
       cancel: groupId => groupRpc('cancel_buying_group', { p_group_id: groupId })
     },
@@ -760,18 +787,69 @@
     checkout: {
       quote: (itemIds, regionCode = 'all', voucherCode = null, useCoins = 0) => v2('checkout.quote', 'quote_checkout', {
         p_cart_item_ids: itemIds, p_region_code: regionCode || 'all', p_voucher_code: voucherCode || null, p_use_coins: Number(useCoins) || 0 }, true),
+      shipping: (action, params = {}) => run('checkout.shipping', async () => {
+        if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Cần kết nối máy chủ để báo phí GHN.');
+        const client = await impl.client();
+        const { data, error } = await client.functions.invoke('ghn-shipping', { body: { ...params, action } });
+        if (error || !data?.ok) fail(error?.context?.status || 502, 'SHIPPING_UNAVAILABLE',
+          'Chưa lấy được dữ liệu GHN. Hãy thử lại hoặc bỏ chọn GHN để dùng phí theo khu vực.');
+        return data;
+      }),
       shippingZones: () => v2('checkout.shippingZones', 'list_shipping_zones', {}, true)
+    },
+
+    shipping: {
+      calculateFee: params => run('shipping.calculateFee', async () => {
+        if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Cần kết nối máy chủ để tính phí.');
+        const { data, error } = await (await impl.client()).functions.invoke('calculate-shipping', { body: params });
+        if (error || !data?.ok) fail(error?.context?.status || 502, 'FEE_UNAVAILABLE', 'Chưa tính được phí vận chuyển.');
+        return data;
+      }),
+      createShipment: orderId => run('shipping.createShipment', async () => {
+        if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Cần kết nối máy chủ để tạo vận đơn.');
+        const { data, error } = await (await impl.client()).functions.invoke('create-shipment', { body: { orderId } });
+        if (error || !data?.ok) {
+          const detail = await error?.context?.json?.().catch(() => null);
+          fail(error?.context?.status || 502, detail?.code || 'SHIPMENT_UNAVAILABLE',
+            detail?.message || 'Chưa tạo được vận đơn. Bạn không cần thanh toán lại.');
+        }
+        return data;
+      }),
+      syncStatus: orderId => WeBuyAPI.checkout.shipping('sync_status', { orderId })
     },
 
     payments: {
       create: orderId => v2('payments.create', 'create_payment', { p_order_id: orderId }, true),
       get: paymentId => v2('payments.get', 'get_payment', { p_payment_id: paymentId }, true),
+      vnpay: orderId => run('payments.vnpay', async () => {
+        if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Thanh toán VNPAY cần chế độ Supabase.');
+        const client = await impl.client();
+        const { data, error } = await client.functions.invoke('vnpay-gateway', { body: { orderId } });
+        if (error || !data?.paymentUrl) fail(error?.context?.status || 502, 'PAYMENT_GATEWAY_ERROR', 'Không tạo được liên kết thanh toán VNPAY.');
+        return data;
+      }),
       // Trang sandbox gửi lựa chọn tới Edge Function; chỉ Edge Function (giữ secret) mới ký callback.
       sandboxPay: (paymentId, outcome) => run('payments.sandboxPay', async () => {
         if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Thanh toán sandbox cần chế độ Supabase.');
         const client = await impl.client();
         const { data, error } = await client.functions.invoke('payment-sandbox', { body: { paymentId, outcome } });
-        if (error) throw new ApiError(error.context?.status || 0, 'PAYMENT_GATEWAY_ERROR', 'Cổng thanh toán sandbox chưa phản hồi. Giao dịch chưa được ghi nhận.');
+        if (error) throw new ApiError(error.context?.status || 0, 'PAYMENT_GATEWAY_ERROR', 'Chưa nhận được kết quả từ cổng thanh toán. Hãy kiểm tra lại đơn trước khi thử lại.');
+        return data;
+      })
+    },
+
+    // Trợ lý WeBuy (AI): Edge Function "weby-chat" giữ API key Gemini, trình duyệt chỉ gửi lịch sử chat ngắn.
+    assistant: {
+      chat: messages => run('assistant.chat', async () => {
+        if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Trợ lý AI cần chế độ Supabase.');
+        const client = await impl.client();
+        const { data, error } = await client.functions.invoke('weby-chat', { body: { messages } });
+        if (error) {
+          const res = error.context;
+          let body = null;
+          try { body = res && typeof res.json === 'function' ? await res.json() : null; } catch { /* không phải JSON */ }
+          throw new ApiError(res?.status || 0, body?.code || 'AI_UNAVAILABLE', body?.message || 'Trợ lý AI chưa phản hồi.');
+        }
         return data;
       })
     },
@@ -782,6 +860,14 @@
     },
 
     admin: {
+      searchUsers: ({ q, role, limit, offset }) => v2('admin.searchUsers', 'admin_search_users',
+        { p_q: q || null, p_role: role || null, p_limit: limit, p_offset: offset }, true),
+      searchOrders: ({ q, status, fulfillment, limit, offset }) => v2('admin.searchOrders', 'admin_search_orders',
+        { p_q: q || null, p_status: status || null, p_fulfillment: fulfillment || null, p_limit: limit, p_offset: offset }, true),
+      resolveOrder: (id, expected, reason) => v2('admin.resolveOrder', 'admin_resolve_order',
+        { p_order_id: id, p_expected_status: expected, p_reason: reason || null }),
+      manageVoucher: (action, voucher, expected = null) => v2('admin.manageVoucher', 'admin_manage_voucher',
+        { p_action: action, p_voucher: voucher, p_expected: expected }),
       dashboard: (from = null, to = null) => v2('admin.dashboard', 'admin_dashboard', { p_from: from, p_to: to }, true),
       orders: ({ status = null, fulfillment = null, limit = 50, offset = 0 } = {}) => v2('admin.orders', 'admin_list_orders', { p_status: status, p_fulfillment: fulfillment, p_limit: limit, p_offset: offset }, true),
       cancelOrder: (id, reason) => v2('admin.cancelOrder', 'admin_cancel_order', { p_order_id: id, p_reason: reason || null }),
@@ -796,11 +882,29 @@
       saveVoucher: voucher => v2('admin.saveVoucher', 'admin_save_voucher', { p_voucher: voucher }),
       groups: (status = null) => v2('admin.groups', 'admin_list_groups', { p_status: status, p_limit: 100 }, true),
       reviews: (status = null) => v2('admin.reviews', 'admin_list_reviews', { p_status: status, p_limit: 100 }, true),
-      setReviewStatus: (id, status) => v2('admin.setReviewStatus', 'admin_set_review_status', { p_review_id: id, p_status: status })
+      setReviewStatus: (id, status) => v2('admin.setReviewStatus', 'admin_set_review_status', { p_review_id: id, p_status: status }),
+      // BUG-06: tạo mới (không có id) hoặc sửa toàn bộ sản phẩm; xóa mềm = status 'hidden'
+      saveProduct: product => v2('admin.saveProduct', 'admin_save_product', { p_product: product }),
+      uploadImage(file) {
+        if (!(file instanceof Blob)) return Promise.reject(new ApiError(400, 'NO_FILE', 'Hãy chọn một ảnh.'));
+        if (!IMAGE_TYPES.includes(file.type)) return Promise.reject(new ApiError(400, 'INVALID_IMAGE_TYPE', 'Chỉ nhận ảnh JPG, PNG hoặc WebP.'));
+        if (file.size > IMAGE_MAX_BYTES) return Promise.reject(new ApiError(400, 'IMAGE_TOO_LARGE', 'Ảnh tối đa 2 MB.'));
+        return run('admin.uploadImage', () => {
+          if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Chức năng này cần chế độ Supabase.');
+          return impl.uploadAdminImage(file);
+        });
+      }
     },
 
     ui: {
       errorMessage,
+      // Ảnh của dòng đơn/giỏ hàng dùng productId, không dùng id của dòng.
+      productThumbnail(item) {
+        if (!item) return '';
+        const attr = value => String(value ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        const src = WeBuyAPI.imageUrl(item.image, item.productId);
+        return `<img class="wb-product-thumb" data-product-image="${attr(item.productId)}" src="${attr(src)}" alt="" width="48" height="48">`;
+      },
       // Khóa nút trong lúc chờ để tránh bấm 2 lần, hiện "Đang xử lý…", trả nút về như cũ khi xong
       async withLoading(button, task, busyText = 'Đang xử lý…') {
         const old = button ? button.innerHTML : '';
@@ -813,181 +917,5 @@
 
   if (isMock) WeBuyAPI.resetMock = impl.resetMock;
   else WeBuyAPI._toApiError = impl.toApiError; // để kiểm thử cách đổi lỗi
-  WeBuyAPI.shipping = {
-    async createShipment(orderId) {
-      if (!orderId) fail(400, 'MISSING_ORDER_ID', 'Thiếu mã đơn hàng.');
-      if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Tạo vận đơn GHN cần chế độ Supabase.');
-
-      const client = await impl.client();
-      const { data: { session } } = await client.auth.getSession();
-      const token = session?.access_token;
-      if (!token) fail(401, 'AUTH_REQUIRED', FRIENDLY[401]);
-
-      const res = await fetch(`${CONFIG.supabaseUrl}/functions/v1/create-shipment`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: CONFIG.supabaseKey,
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ orderId })
-      });
-
-      let payload = null;
-      try { payload = await res.json(); } catch { payload = null; }
-      if (!res.ok) {
-        fail(
-          res.status,
-          payload?.code || 'SHIPMENT_CREATE_FAILED',
-          payload?.message || payload?.error || FRIENDLY[res.status] || FRIENDLY[500]
-        );
-      }
-      return payload;
-    },
-
-    async syncStatus(orderId) {
-      if (!orderId) fail(400, 'MISSING_ORDER_ID', 'Thiếu mã đơn hàng.');
-      if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Đồng bộ GHN cần chế độ Supabase.');
-
-      const client = await impl.client();
-      const { data: { session } } = await client.auth.getSession();
-      const token = session?.access_token;
-      if (!token) fail(401, 'AUTH_REQUIRED', FRIENDLY[401]);
-
-      const res = await fetch(`${CONFIG.supabaseUrl}/functions/v1/create-shipment`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: CONFIG.supabaseKey,
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ orderId, action: 'sync' })
-      });
-
-      let payload = null;
-      try { payload = await res.json(); } catch { payload = null; }
-      if (!res.ok) {
-        fail(
-          res.status,
-          payload?.code || 'SHIPMENT_SYNC_FAILED',
-          payload?.message || payload?.error || FRIENDLY[res.status] || FRIENDLY[500]
-        );
-      }
-      return payload;
-    }
-  };
-  WeBuyAPI.shipping = {
-    async createShipment(orderId) {
-      if (!orderId) fail(400, 'MISSING_ORDER_ID', 'Thiếu mã đơn hàng.');
-      if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Tạo vận đơn GHN cần chế độ Supabase.');
-
-      const client = await impl.client();
-      const { data: { session } } = await client.auth.getSession();
-      const token = session?.access_token;
-      if (!token) fail(401, 'AUTH_REQUIRED', FRIENDLY[401]);
-
-      const res = await fetch(`${CONFIG.supabaseUrl}/functions/v1/create-shipment`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: CONFIG.supabaseKey,
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ orderId })
-      });
-
-      let payload = null;
-      try { payload = await res.json(); } catch { payload = null; }
-      if (!res.ok) {
-        fail(
-          res.status,
-          payload?.code || 'SHIPMENT_CREATE_FAILED',
-          payload?.message || payload?.error || FRIENDLY[res.status] || FRIENDLY[500]
-        );
-      }
-      return payload;
-    },
-
-    async syncStatus(orderId) {
-      if (!orderId) fail(400, 'MISSING_ORDER_ID', 'Thiếu mã đơn hàng.');
-      if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Đồng bộ GHN cần chế độ Supabase.');
-
-      const client = await impl.client();
-      const { data: { session } } = await client.auth.getSession();
-      const token = session?.access_token;
-      if (!token) fail(401, 'AUTH_REQUIRED', FRIENDLY[401]);
-
-      const res = await fetch(`${CONFIG.supabaseUrl}/functions/v1/create-shipment`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: CONFIG.supabaseKey,
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ orderId, action: 'sync' })
-      });
-
-      let payload = null;
-      try { payload = await res.json(); } catch { payload = null; }
-      if (!res.ok) {
-        fail(
-          res.status,
-          payload?.code || 'SHIPMENT_SYNC_FAILED',
-          payload?.message || payload?.error || FRIENDLY[res.status] || FRIENDLY[500]
-        );
-      }
-      return payload;
-    },
-    async calculateFee({ toDistrictId, toWardCode, provinceName, subtotal, discount = 0, weight = 500 }) {
-      if (isMock) {
-        const fee = subtotal >= 500000 ? 0 : 25000;
-        return {
-          carrier: 'GHN',
-          source: 'fallback',
-          rawShippingFee: 25000,
-          shippingFee: fee,
-          isFreeShip: fee === 0,
-          freeShipThreshold: 500000,
-          subtotal,
-          discount,
-          total: Math.max(0, subtotal - discount + fee),
-          note: 'Chế độ mock'
-        };
-      }
-
-      const client = await impl.client();
-      const { data: { session } } = await client.auth.getSession();
-      const token = session?.access_token;
-
-      const res = await fetch(`${CONFIG.supabaseUrl}/functions/v1/calculate-shipping`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: CONFIG.supabaseKey,
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({
-          toDistrictId,
-          toWardCode,
-          provinceName,
-          subtotal,
-          discount,
-          weight
-        })
-      });
-
-      let payload = null;
-      try { payload = await res.json(); } catch { payload = null; }
-      if (!res.ok) {
-        fail(
-          res.status,
-          payload?.code || 'SHIPPING_FEE_FAILED',
-          payload?.message || payload?.error || FRIENDLY[res.status] || FRIENDLY[500]
-        );
-      }
-      return payload;
-    }
-  };
-
   window.WeBuyAPI = WeBuyAPI;
 })();

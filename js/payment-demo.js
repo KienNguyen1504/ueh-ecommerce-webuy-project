@@ -73,6 +73,7 @@
                 <button type="button" class="wb-btn wb-btn-danger" data-action="cancel">Hủy đơn</button>`,
       PAID_DEMO: '<button type="button" class="wb-btn wb-btn-ghost" data-action="refund">Hoàn tiền mô phỏng</button>'
     }[o.status] || '';
+    const retryShipment = o.status === 'PAID_DEMO' && !o.trackingCode && o.fulfillmentStatus === 'WAITING_PICKUP' && o.shipping?.wardCode;
     return `
       <div class="wb-pay">
         <section class="wb-card">
@@ -104,25 +105,28 @@
             <div><strong>Giao tới</strong><br>${esc(o.shipping?.name)} · ${esc(o.shipping?.phone)}<br>${esc(o.shipping?.address)}</div>
           </div>
           <p class="wb-alert" id="pay-message" role="alert" hidden></p>
-          <div class="wb-actions">${actions}<a class="wb-btn wb-btn-ghost" href="order-payment.html">Tất cả đơn hàng</a></div>
+          <div class="wb-actions">${retryShipment ? '<button type="button" class="wb-btn wb-btn-ghost" data-action="shipment">Kiểm tra vận đơn GHN</button>' : ''}${actions}<a class="wb-btn wb-btn-ghost" href="order-payment.html">Tất cả đơn hàng</a></div>
         </aside>
       </div>`;
   }
 
   // Xử lý khi VNPAY chuyển hướng trình duyệt quay lại trang sau khi thanh toán
+  let returnProcessed = false;
   async function handleVnpayReturn() {
-    if (!params.has('vnp_ResponseCode')) return null;
+    if (returnProcessed || !params.has('vnp_ResponseCode')) return null;
     const rspCode = params.get('vnp_ResponseCode');
 
     // Gọi sang Edge Function để xác thực chữ ký HMAC-SHA512 và cập nhật DB (PAID_DEMO)
     try {
-      await fetch(`${VNPAY_GATEWAY_URL}?${params.toString()}`);
+      const response = await fetch(`${VNPAY_GATEWAY_URL}?${params.toString()}`);
+      const result = await response.json();
+      returnProcessed = response.ok && result.RspCode === '00';
     } catch (_) {
       // Bỏ qua lỗi mạng nếu IPN server-to-server đã cập nhật trước đó
     }
 
     // Dọn sạch tham số VNPAY trên thanh địa chỉ để F5 không chạy lại
-    if (id) {
+    if (id && returnProcessed) {
       history.replaceState(null, '', `order-payment.html?id=${encodeURIComponent(id)}`);
     }
     params.delete('vnp_ResponseCode');
@@ -168,6 +172,18 @@
     if (!btn) return;
     const action = btn.dataset.action;
 
+    if (action === 'shipment') {
+      const msg = root.querySelector('#pay-message');
+      try {
+        await API.ui.withLoading(btn, () => API.shipping.createShipment(id));
+        await renderOrder();
+      } catch (err) {
+        msg.textContent = API.ui.errorMessage(err);
+        msg.className = 'wb-alert wb-alert-error';
+        msg.hidden = false;
+      }
+      return;
+    }
     if (action === 'pay') {
       location.href = 'payment-sandbox.html?order=' + encodeURIComponent(id);
       return;

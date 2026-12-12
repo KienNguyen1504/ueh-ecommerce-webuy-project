@@ -221,7 +221,9 @@
     await refreshGroups();
   }
 
-  const selectedItems = () => cart.items.filter(item => item.available && (!params.get('item') || item.id === params.get('item')));
+  const chosen = params.get('item') || params.get('itemIds') || params.get('items');
+  const requestedLines = chosen ? new Set(chosen.split(',').map(s => s.trim())) : null;
+  const selectedItems = () => cart.items.filter(item => item.available && (!requestedLines || requestedLines.has(item.id)));
 
   function renderCart() {
     const list = byId('cart-items');
@@ -255,7 +257,7 @@
     const groupItems = ready.filter(item => item.kind === 'group');
     const submit = form.querySelector('[type="submit"]');
     submit.disabled = true;
-    submit.textContent = groupItems.length ? 'Tiếp tục thanh toán' : 'Đặt hàng';
+    submit.textContent = groupItems.length ? 'Tiếp tục thanh toán' : 'Đặt hàng và thanh toán';
     form.hidden = !ready.length || !session;
     if (!session || !ready.length) {
       summary.innerHTML = session ? '<p>Chưa có sản phẩm có thể đặt đơn.</p>' : loginLink();
@@ -300,6 +302,7 @@
     ];
     const index = fields.findIndex(([id]) => id === event.target.id) + 1;
     byId('ghn-destination').hidden = !usesGhn();
+    byId('zone-destination').hidden = usesGhn();
     for (const [id,,,,label] of fields.slice(index)) {
       const el = byId(id);
       el.replaceChildren(new Option(label, ''));
@@ -340,14 +343,14 @@
         return;
       }
       box.innerHTML = '<p class="muted">Đang tính phí giao hàng…</p>';
-      const area = region();
+      const area = byId('checkout-zone')?.value || region();
       const [q, ship] = await Promise.all([
         API.checkout.quote(ids, area, promo.voucher || null, promo.coins ? 1000000 : 0),
-        usesGhn() ? API.checkout.shipping('quote_shipping', { ...destination(), cart_item_ids: ids }) : null
+        usesGhn() ? API.checkout.shipping('quote_shipping', { ...destination(), cart_item_ids: ids, voucher_code: promo.voucher || null, use_coins: promo.coins ? 1000000 : 0 }) : null
       ]);
       if (ship) {
-        if (!ship.shippingQuoteId || ship.netGoods !== q.subtotal) throw new API.ApiError(409,'CART_CHANGED','Hãy tải lại giỏ hàng để tính lại phí.');
-        q.total += ship.shippingFee - q.shippingFee;
+        if (!ship.shippingQuoteId || (ship.subtotal ?? ship.netGoods) !== q.subtotal || (ship.discount != null && ship.discount !== q.voucherDiscount + q.coinDiscount)) throw new API.ApiError(409,'CART_CHANGED','Hãy tải lại giỏ hàng để tính lại phí.');
+        q.total = ship.discount == null ? q.total + ship.shippingFee - q.shippingFee : ship.total;
         q.shippingFee = ship.shippingFee;
         q.shipping = { ...ship, baseFee: ship.rawShippingFee };
         q.shippingQuoteId = ship.shippingQuoteId;
@@ -369,16 +372,15 @@
       const coinHtml = q.coinUsed
         ? `<div class="checkout-line"><span>Dùng ${q.coinUsed} Xu</span><strong>−${money(q.coinDiscount)}</strong></div>`
         : `<p class="muted">Số dư: ${Number(q.coinBalance)} Xu · Đơn này dùng được tối đa ${Number(q.coinCap)} Xu.</p>`;
-      box.innerHTML = errHtml + voucherHtml +
+      box.innerHTML = errHtml + voucherHtml + vDiscHtml + coinHtml +
         (support ? `<div class="checkout-line"><span>Phí vận chuyển gốc</span><strong>${money(q.shipping.baseFee)}</strong></div>
           <div class="checkout-line"><span>Hỗ trợ vận chuyển</span><strong>−${money(support)}</strong></div>` : '') +
         `<div class="checkout-line"><span>Phí vận chuyển <small>${esc(zoneText)}${freeText}</small></span><strong>${q.shippingFee ? money(q.shippingFee) : 'Miễn phí'}</strong></div>` +
-        vDiscHtml + coinHtml +
         `<div class="checkout-total"><span>Tổng thanh toán</span><strong>${money(q.total)}</strong></div>` +
         `<p class="muted">Số tiền cuối cùng do máy chủ tính lại khi đặt đơn.</p>`;
     } catch (error) {
       if (seq !== quoteSeq) return;
-      box.innerHTML = `<p class="form-error" role="alert">${esc(errorText(error))}</p>`;
+      box.innerHTML = `<p class="form-error" role="alert">${esc(errorText(error))}</p><button type="button" class="btn btn-outline" id="quote-retry">Tính lại phí</button>`;
     }
   }
 
@@ -502,7 +504,7 @@
 
   function lockCheckoutShipping(form, locked) {
     for (const field of ['name', 'phone', 'address']) form.elements.namedItem(field).readOnly = locked;
-    for (const id of ['voucher-code', 'voucher-apply', 'use-coins','use-ghn']) {
+    for (const id of ['voucher-code', 'voucher-apply', 'use-coins','use-ghn','checkout-zone']) {
       if (byId(id)) byId(id).disabled = locked;
     }
     if (usesGhn()) for (const el of form.querySelectorAll('#ghn-destination select')) el.disabled = locked;
@@ -539,18 +541,8 @@
       if (!order?.id) throw new API.ApiError(500, 'ORDER_ID_MISSING', 'Máy chủ chưa trả mã đơn. Hãy thử lại.');
       checkoutRequest = null;
       form.hidden = true;
-      if (order.items?.some(item => item.kind === 'group')) {
-        location.replace(order.status === 'PENDING' ? gatewayUrl(order.id) : paymentUrl(order.id));
-        return;
-      }
-      cart.items = cart.items.filter(item => !items.includes(item.id));
-      cart.count = cart.items.reduce((total, item) => total + item.quantity, 0);
-      updateHeader();
-      promo.voucher = ''; promo.coins = false; promo.quote = null;
-      byId('checkout-summary').innerHTML = `<p>Đã tạo đơn <strong>${esc(order.id)}</strong>. Tổng thanh toán <strong>${money(order.total)}</strong>
-        (phí ship ${order.shippingFee ? money(order.shippingFee) : 'miễn phí'}${order.voucherDiscount ? `, voucher −${money(order.voucherDiscount)}` : ''}${order.coinUsed ? `, ${order.coinUsed} Xu` : ''}).</p>
-        <a class="btn btn-primary" href="payment-sandbox.html?order=${encodeURIComponent(order.id)}">Thanh toán qua cổng sandbox</a>
-        <a class="btn btn-outline" href="${esc(paymentUrl(order.id))}">Xem đơn</a>`;
+      // Both carts and group slots use the saved order and its server-calculated total.
+      location.replace(order.status === 'PENDING' ? gatewayUrl(order.id) : paymentUrl(order.id));
     } catch (error) {
       if (checkoutRequest !== request) return;
       if (error.status > 0 && error.status < 500) checkoutRequest = null;
@@ -577,14 +569,34 @@
       form.addEventListener('submit', submitOrder);
       if (byId('shipping-options') && API.checkout.shipping) {
         byId('shipping-options').hidden = false;
-        byId('use-ghn').checked = false;
-        byId('shipping-options').addEventListener('change', changeDestination);
+        const toggle = byId('use-ghn');
+        toggle.checked = true;
+        const zone = byId('checkout-zone');
+        const loadZones = async () => {
+          try {
+            const zones = await API.checkout.shippingZones();
+            const code = zones.some(z => z.regionCode === region()) ? region() : 'all';
+            zone.replaceChildren(...zones.map(z => new Option(z.name,z.regionCode,false,z.regionCode === code)));
+          } catch { zone.replaceChildren(new Option('Theo khu vực đã chọn',region())); }
+        };
+        void loadZones();
+        byId('shipping-options').addEventListener('change', e => {
+          if (e.target === zone) void refreshQuote();
+          else void changeDestination(e);
+        });
+        void changeDestination({target: toggle});
       }
       document.addEventListener('click', e => {
+        if (e.target.closest('#quote-retry')) void refreshQuote();
         if (e.target.closest('#voucher-apply')) { byId('live-order-status').textContent = ''; promo.voucher = (byId('voucher-code')?.value || '').trim().toUpperCase(); void refreshQuote(); }
       });
       document.addEventListener('change', e => { if (e.target.id === 'use-coins') { promo.coins = e.target.checked; void refreshQuote(); } });
-      document.addEventListener('webuy:location', () => { if (!checkoutRequest) void refreshQuote(); });
+      document.addEventListener('webuy:location', () => {
+        if (checkoutRequest || usesGhn()) return;
+        const zone = byId('checkout-zone');
+        if (zone) zone.value = region();
+        void refreshQuote();
+      });
     }
     const banner = document.querySelector('.demo-banner span');
     if (banner) banner.textContent = 'Dữ liệu được lưu trong tài khoản WeBuy.';

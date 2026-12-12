@@ -120,6 +120,7 @@
       representative: profile?.name || '',
       email: session?.user?.email || '',
       phone: store.phone || '',
+      origin: store.origin || null,
       address: store.address || '',
       description: store.description || '',
       logo: store.logo || '',
@@ -142,6 +143,7 @@
       group: Number(p.group) || 0,
       minMembers: Number(p.minMembers) || 0,
       stock: Number(p.stock?.available) || 0,
+      weight: p.weight ?? 500, length: p.length ?? 20, width: p.width ?? 15, height: p.height ?? 10,
       status: p.status || 'draft',
       updatedAt: Date.parse(p.updatedAt) || 0,
       shopId: shop?.id
@@ -184,7 +186,7 @@
       },
       async updateShop(values, logo) {
         const path = logo ? await upload(logo, 'logo') : null;
-        const store = await API.seller.updateStore({ ...storeArgs(values), logo: path });
+        const store = await API.seller.updateStore({ ...storeArgs(values), logo: path, origin: values.origin });
         await syncRepresentative(values.representative);
         return shopFrom(store);
       },
@@ -193,7 +195,7 @@
         const image = pendingImage ? await upload(pendingImage, 'products') : null; // null = giữ ảnh cũ
         return fromApi(await API.seller.saveProduct({
           id: id || null, name: values.name, category: values.category, description: values.description,
-          retail: values.retail, group: values.group, minMembers: values.minMembers, stock: values.stock, image, status
+          retail: values.retail, group: values.group, minMembers: values.minMembers, stock: values.stock, image, status, parcel: values.parcel
         }));
       },
       async setStatus(id, status) { return fromApi(await API.seller.setStatus(id, status)); },
@@ -308,7 +310,63 @@
     });
   }
 
+  let originSeq = 0, originChanged = false;
+  const pickup = () => ({
+    provinceId: Number(q('#sc-province').value),
+    districtId: Number(q('#sc-district').value),
+    wardCode: q('#sc-ward').value
+  });
+  async function pickupOptions(start, saved = null) {
+    const seq = ++originSeq;
+    const note = q('#sc-origin-note');
+    const use = q('#sc-pickup').checked;
+    q('#sc-origin-fields').hidden = !use;
+    const levels = [
+      ['province','provinces','provinceId','provinceName'],
+      ['district','districts','districtId','districtName'],
+      ['ward','wards','wardCode','wardName']
+    ];
+    for (const [key] of levels.slice(start)) {
+      const el = q('#sc-'+key);
+      el.disabled = true;
+      el.replaceChildren(new Option('Chọn khu vực',''));
+    }
+    note.textContent = use ? '' : 'Đang dùng điểm gửi chung của WeBuy.';
+    if (!use) return;
+    try {
+      for (const [key,action,id,label] of levels.slice(start)) {
+        const el = q('#sc-'+key);
+        const dest = pickup();
+        if ((key==='district' && !dest.provinceId) || (key==='ward' && !dest.districtId)) break;
+        note.textContent = 'Đang tải danh sách GHN…';
+        const {data} = await API.checkout.shipping(action,{province_id:dest.provinceId,district_id:dest.districtId});
+        if (seq !== originSeq) return;
+        for (const row of data) el.add(new Option(row[label],String(row[id])));
+        el.disabled = false;
+        if (saved) el.value = String(saved[id]);
+        note.textContent = '';
+        if (!saved) break;
+      }
+    } catch (error) {
+      if (seq === originSeq) note.textContent = errorText(error);
+    }
+  }
+  if (USE_API) {
+    q('#sc-origin').hidden = false;
+    q('#sc-parcel').hidden = false;
+    q('#sc-origin').addEventListener('change', e => {
+      originChanged = true;
+      const index = ['sc-pickup','sc-province','sc-district','sc-ward'].indexOf(e.target.id);
+      if (index >= 0) void pickupOptions(index);
+    });
+  }
+
   function fillStoreForm() {
+    if (USE_API) {
+      originChanged = false;
+      q('#sc-pickup').checked = Boolean(shop.origin);
+      void pickupOptions(0, shop.origin);
+    }
     const form = q('#sc-store-form');
     for (const key of ['storeName','representative','email','phone','address','description']) {
       if (form.elements[key]) form.elements[key].value = shop?.[key] || '';
@@ -442,6 +500,7 @@
       group: asInt(data.get('group')),
       minMembers: asInt(data.get('minMembers')),
       groupDurationHours: asInt(data.get('groupDurationHours')),
+      parcel: Object.fromEntries(['weight','length','width','height'].map(k=>[k,Number(data.get(k))])),
       stock: asInt(data.get('stock'))
     };
   }
@@ -461,6 +520,10 @@
     if (Number.isFinite(value.retail) && Number.isFinite(value.group) && value.group > value.retail) errors.group = 'Giá mua chung không được cao hơn giá mua lẻ.';
     if (!loose || Number.isFinite(value.minMembers)) if (!Number.isInteger(value.minMembers) || value.minMembers < 2 || value.minMembers > MAX_MEMBERS) errors.minMembers = `Số thành viên tối thiểu phải là số nguyên từ 2 đến ${MAX_MEMBERS.toLocaleString('vi-VN')}.`;
     if (USE_API) {
+      for (const [key,n] of Object.entries(value.parcel)) {
+        const max = key === 'weight' ? 50000 : 200;
+        if (!Number.isInteger(n) || n < 1 || n > max) errors[key] = 'Nhập số nguyên từ 1 đến ' + max + '.';
+      }
       if (!Number.isInteger(value.stock) || value.stock < 0 || value.stock > 100000) errors.stock = 'Tồn kho là số nguyên từ 0 đến 100.000.';
     } else if (!draft || Number.isFinite(value.groupDurationHours)) {
       if (![12,24,48,72,168].includes(value.groupDurationHours)) errors.groupDurationHours = 'Chọn thời hạn hợp lệ.';
@@ -503,7 +566,7 @@
     pendingImage = '';
     const form = q('#sc-product-form');
     form.reset(); clearErrors(form);
-    for (const key of ['name','category','description','retail','group','minMembers','groupDurationHours','stock']) {
+    for (const key of ['name','category','description','retail','group','minMembers','groupDurationHours','stock','weight','length','width','height']) {
       if (form.elements[key]) form.elements[key].value = item[key] ?? '';
     }
     q('#sc-p-image-url').value = !USE_API && /^https?:\/\//i.test(item.image) ? item.image : '';
@@ -665,6 +728,13 @@
     const form = event.currentTarget;
     const values = storeValues(form);
     if (reportErrors(form, validateStore(values))) return;
+    if (USE_API && originChanged) {
+      values.origin = q('#sc-pickup').checked ? pickup() : null;
+      if (values.origin && (!values.origin.provinceId || !values.origin.districtId || !values.origin.wardCode)) {
+        toast('Chọn đủ ba cấp địa chỉ gửi hàng GHN.',true);
+        return;
+      }
+    }
     const submit = q('[type="submit"]', form);submit.disabled=true;
     let logo = '';
     try {
