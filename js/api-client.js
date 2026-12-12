@@ -785,6 +785,14 @@
     checkout: {
       quote: (itemIds, regionCode = 'all', voucherCode = null, useCoins = 0) => v2('checkout.quote', 'quote_checkout', {
         p_cart_item_ids: itemIds, p_region_code: regionCode || 'all', p_voucher_code: voucherCode || null, p_use_coins: Number(useCoins) || 0 }, true),
+      shipping: (action, params = {}) => run('checkout.shipping', async () => {
+        if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Cần kết nối máy chủ để báo phí GHN.');
+        const client = await impl.client();
+        const { data, error } = await client.functions.invoke('ghn-shipping', { body: { ...params, action } });
+        if (error || !data?.ok) fail(error?.context?.status || 502, 'SHIPPING_UNAVAILABLE',
+          'Chưa lấy được dữ liệu GHN. Hãy thử lại hoặc bỏ chọn GHN để dùng phí theo khu vực.');
+        return data;
+      }),
       shippingZones: () => v2('checkout.shippingZones', 'list_shipping_zones', {}, true)
     },
 

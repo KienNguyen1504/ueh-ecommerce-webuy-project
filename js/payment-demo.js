@@ -66,6 +66,8 @@
   }
 
   function orderHtml(o) {
+    const fulfillment = { UNFULFILLED: 'Chưa xử lý', WAITING_PICKUP: 'Chờ lấy hàng', SHIPPING: 'Đang giao', DELIVERED: 'Đã giao', RETURNED: 'Đã hoàn trả' };
+    const active = !['CANCELLED','REFUNDED_DEMO'].includes(o.status);
     const actions = {
       PENDING: `<button type="button" class="wb-btn wb-btn-primary" data-action="pay">Thanh toán ${money(o.total)}</button>
                 <button type="button" class="wb-btn wb-btn-danger" data-action="cancel">Hủy đơn</button>`,
@@ -89,9 +91,16 @@
         <aside class="wb-card">
           <div class="wb-sum">
             <div class="wb-sum-row"><span>Tạm tính</span><strong>${money(o.subtotal)}</strong></div>
-            <div class="wb-sum-row"><span>Phí vận chuyển</span><strong>${money(o.shippingFee)}</strong></div>
+            ${o.shippingDiscount ? `<div class="wb-sum-row"><span>Phí vận chuyển gốc${o.shippingFeeEstimated ? ' (ước tính)' : ''}</span><strong>${money(o.rawShippingFee)}</strong></div>
+              <div class="wb-sum-row"><span>Hỗ trợ vận chuyển</span><strong>−${money(o.shippingDiscount)}</strong></div>` : ''}
+            <div class="wb-sum-row"><span>Phí vận chuyển${o.shippingDiscount ? ' phải trả' : ''}</span><strong>${money(o.shippingFee)}</strong></div>
             ${o.discount ? `<div class="wb-sum-row"><span>Giảm giá</span><strong>−${money(o.discount)}</strong></div>` : ''}
             <div class="wb-sum-row wb-sum-total"><span>Tổng</span><span>${money(o.total)}</span></div>
+            <div><strong>Vận chuyển${o.carrier === 'GHN' ? ' GHN' : ''}</strong>
+              ${active || o.fulfillmentStatus==='RETURNED' ? ` · ${esc(fulfillment[o.fulfillmentStatus] || 'Chưa xử lý')}` : ' · Đã dừng'}
+              ${o.trackingCode ? `<br>Mã vận đơn <strong>${esc(o.trackingCode)}</strong>` : active ? '<br>Chưa có mã vận đơn' : ''}
+              ${active && o.expectedDeliveryAt && !['DELIVERED','RETURNED'].includes(o.fulfillmentStatus) ? `<br>Dự kiến giao ${new Date(o.expectedDeliveryAt).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}` : ''}
+            </div>
             <div><strong>Giao tới</strong><br>${esc(o.shipping?.name)} · ${esc(o.shipping?.phone)}<br>${esc(o.shipping?.address)}</div>
           </div>
           <p class="wb-alert" id="pay-message" role="alert" hidden></p>

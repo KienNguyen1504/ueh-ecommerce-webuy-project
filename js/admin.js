@@ -51,7 +51,12 @@
     return `<details class="admin-order-detail"><summary>${esc(o.id)}</summary>
       <div><p>${esc(o.shipping?.name)} · ${esc(o.shipping?.phone)}<br>${esc(o.shipping?.address)}</p>
       ${(o.items || []).map(i=>`<div class="admin-item">${API.ui.productThumbnail(i)}<span>${esc(i.name)} × ${Number(i.quantity)}<br>${i.kind === 'group' ? 'Mua chung' : 'Mua lẻ'} · ${money(i.lineTotal)}</span></div>`).join('')}
-      <p>Tạm tính ${money(o.subtotal)}<br>Phí vận chuyển ${money(o.shippingFee)}<br>Voucher −${money(o.voucherDiscount)} · Xu −${money(o.coinDiscount)}</p>
+      <p>Tạm tính ${money(o.subtotal)}<br>Phí vận chuyển gốc ${money(o.rawShippingFee ?? o.shippingFee)}${o.shippingFeeEstimated ? ' (ước tính)' : ''}<br>Hỗ trợ vận chuyển ${money(o.shippingDiscount)}<br>Khách trả phí vận chuyển ${money(o.shippingFee)}<br>Voucher −${money(o.voucherDiscount)} · Xu −${money(o.coinDiscount)}</p>
+      <p>${o.carrier === 'GHN' ? 'GHN' : 'Phí theo khu vực'} · ${esc(FUL[o.fulfillmentStatus] || 'Chưa xử lý')}<br>
+      ${o.trackingCode ? `Mã vận đơn <strong>${esc(o.trackingCode)}</strong>` : 'Chưa có mã vận đơn'}
+      ${o.carrierShippingFee != null ? `<br>Phí GHN khi tạo vận đơn ${money(o.carrierShippingFee)}` : ''}
+      ${o.ghnStatus ? ` · GHN ${esc(o.ghnStatus)}` : ''}
+      ${o.expectedDeliveryAt ? `<br>Dự kiến giao ${date(o.expectedDeliveryAt)}` : ''}</p>
       ${o.cancelReason ? `<p>Lý do hủy · ${esc(o.cancelReason)}</p>` : ''}</div></details>`;
   }
 

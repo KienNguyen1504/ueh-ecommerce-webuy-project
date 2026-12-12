@@ -280,6 +280,50 @@
   /* QC V2: server tính phí ship theo khu vực, voucher và Xu. Trình duyệt chỉ hiển thị kết quả. */
   const promo = { voucher: '', coins: false, quote: null };
   let quoteSeq = 0;
+  let destinationSeq = 0;
+  const usesGhn = () => Boolean(byId('use-ghn')?.checked);
+  const destination = () => ({
+    province_id: Number(byId('ghn-province').value),
+    to_district_id: Number(byId('ghn-district').value),
+    to_ward_code: byId('ghn-ward').value
+  });
+
+  // Address selectors are optional. A partial address must never submit a stale price.
+  async function changeDestination(event) {
+    if (checkoutRequest) return;
+    const seq = ++destinationSeq;
+    const note = byId('ghn-note');
+    const fields = [
+      ['ghn-province','provinces','provinceId','provinceName','Chọn tỉnh / thành phố'],
+      ['ghn-district','districts','districtId','districtName','Chọn quận / huyện'],
+      ['ghn-ward','wards','wardCode','wardName','Chọn phường / xã']
+    ];
+    const index = fields.findIndex(([id]) => id === event.target.id) + 1;
+    byId('ghn-destination').hidden = !usesGhn();
+    for (const [id,,,,label] of fields.slice(index)) {
+      const el = byId(id);
+      el.replaceChildren(new Option(label, ''));
+      el.disabled = true;
+    }
+    note.textContent = '';
+    void refreshQuote();
+    if (!usesGhn() || !fields[index] || (index && !event.target.value)) return;
+    const [id,action,key,label] = fields[index];
+    note.textContent = 'Đang tải danh sách…';
+    try {
+      const { data } = await API.checkout.shipping(action, {
+        province_id: destination().province_id, district_id: destination().to_district_id
+      });
+      if (seq !== destinationSeq) return;
+      const el = byId(id);
+      for (const row of data) el.add(new Option(row[label], String(row[key])));
+      el.disabled = !data.length;
+      note.textContent = data.length ? '' : 'Không có dữ liệu khu vực. Bạn có thể bỏ chọn GHN để dùng phí theo vùng.';
+    } catch (error) {
+      if (seq === destinationSeq) note.textContent = errorText(error);
+    }
+  }
+
   async function refreshQuote() {
     const box = byId('checkout-quote');
     const ready = selectedItems();
@@ -290,7 +334,25 @@
     const submit = byId('checkout-form').querySelector('[type="submit"]');
     submit.disabled = true;
     try {
-      const q = await API.checkout.quote(ready.map(item => item.id), region(), promo.voucher || null, promo.coins ? 1000000 : 0);
+      const ids = ready.map(item => item.id);
+      if (usesGhn() && !destination().to_ward_code) {
+        box.innerHTML = '<p class="muted">Chọn đủ khu vực nhận hàng để tính phí GHN.</p>';
+        return;
+      }
+      box.innerHTML = '<p class="muted">Đang tính phí giao hàng…</p>';
+      const area = region();
+      const [q, ship] = await Promise.all([
+        API.checkout.quote(ids, area, promo.voucher || null, promo.coins ? 1000000 : 0),
+        usesGhn() ? API.checkout.shipping('quote_shipping', { ...destination(), cart_item_ids: ids }) : null
+      ]);
+      if (ship) {
+        if (!ship.shippingQuoteId || ship.netGoods !== q.subtotal) throw new API.ApiError(409,'CART_CHANGED','Hãy tải lại giỏ hàng để tính lại phí.');
+        q.total += ship.shippingFee - q.shippingFee;
+        q.shippingFee = ship.shippingFee;
+        q.shipping = { ...ship, baseFee: ship.rawShippingFee };
+        q.shippingQuoteId = ship.shippingQuoteId;
+      }
+      q.regionCode = ship?.regionCode || area;
       if (seq !== quoteSeq) return;
       const err = q.voucherError || q.coinError;
       if (!err) {
@@ -298,7 +360,8 @@
         submit.disabled = false;
         updateClocks();
       }
-      const zoneText = q.shipping?.zone ? q.shipping.zone : '';
+      const zoneText = ship ? (ship.fallbackUsed ? 'GHN chưa có giá, dùng phí theo vùng' : 'GHN') : (q.shipping?.zone || '');
+      const support = Math.max(0, Number(q.shipping?.baseFee || 0) - q.shippingFee);
       const freeText = q.shipping?.freeThreshold ? ` · miễn phí từ ${money(q.shipping.freeThreshold)}` : '';
       const errHtml = err ? `<p class="form-error" role="alert">${esc(err.message || err.code)}</p>` : '';
       const voucherHtml = q.voucher ? `<p class="voucher-ok">✓ ${esc(q.voucher.code)}: ${esc(q.voucher.description)}</p>` : '';
@@ -307,6 +370,8 @@
         ? `<div class="checkout-line"><span>Dùng ${q.coinUsed} Xu</span><strong>−${money(q.coinDiscount)}</strong></div>`
         : `<p class="muted">Số dư: ${Number(q.coinBalance)} Xu · Đơn này dùng được tối đa ${Number(q.coinCap)} Xu.</p>`;
       box.innerHTML = errHtml + voucherHtml +
+        (support ? `<div class="checkout-line"><span>Phí vận chuyển gốc</span><strong>${money(q.shipping.baseFee)}</strong></div>
+          <div class="checkout-line"><span>Hỗ trợ vận chuyển</span><strong>−${money(support)}</strong></div>` : '') +
         `<div class="checkout-line"><span>Phí vận chuyển <small>${esc(zoneText)}${freeText}</small></span><strong>${q.shippingFee ? money(q.shippingFee) : 'Miễn phí'}</strong></div>` +
         vDiscHtml + coinHtml +
         `<div class="checkout-total"><span>Tổng thanh toán</span><strong>${money(q.total)}</strong></div>` +
@@ -437,9 +502,10 @@
 
   function lockCheckoutShipping(form, locked) {
     for (const field of ['name', 'phone', 'address']) form.elements.namedItem(field).readOnly = locked;
-    for (const id of ['voucher-code', 'voucher-apply', 'use-coins']) {
+    for (const id of ['voucher-code', 'voucher-apply', 'use-coins','use-ghn']) {
       if (byId(id)) byId(id).disabled = locked;
     }
+    if (usesGhn()) for (const el of form.querySelectorAll('#ghn-destination select')) el.disabled = locked;
   }
 
   async function submitOrder(event) {
@@ -456,7 +522,8 @@
       if (!itemIds.length) return;
       const input = new FormData(form);
       const shipping = Object.fromEntries(['name', 'phone', 'address'].map(name => [name, input.get(name)]));
-      shipping.regionCode = region();
+      shipping.regionCode = promo.quote.regionCode;
+      if (promo.quote.shippingQuoteId) shipping.shippingQuoteId = promo.quote.shippingQuoteId;
       const coins = promo.coins ? Number(promo.quote?.coinUsed || 0) : 0;
       checkoutRequest = { itemIds, shipping, id: API.newRequestId(), extras: { voucherCode: promo.quote?.voucher ? promo.voucher : null, useCoins: coins } };
     }
@@ -488,6 +555,7 @@
       if (checkoutRequest !== request) return;
       if (error.status > 0 && error.status < 500) checkoutRequest = null;
       if (error.status === 401) location.href = loginUrl();
+      if (error.code === 'SHIPPING_QUOTE_EXPIRED') void refreshQuote();
       status.textContent = checkoutRequest
         ? 'Chưa nhận được kết quả. Bấm đặt đơn lần nữa để thử lại với thông tin đã gửi.'
         : error.code === 'OUT_OF_STOCK' ? 'Sản phẩm đã hết hàng. Chưa tạo đơn.' : errorText(error);
@@ -507,6 +575,11 @@
       form.querySelector('[name="address"]').maxLength = 200;
       form.insertAdjacentHTML('beforeend', '<p id="live-order-status" role="alert"></p>');
       form.addEventListener('submit', submitOrder);
+      if (byId('shipping-options') && API.checkout.shipping) {
+        byId('shipping-options').hidden = false;
+        byId('use-ghn').checked = false;
+        byId('shipping-options').addEventListener('change', changeDestination);
+      }
       document.addEventListener('click', e => {
         if (e.target.closest('#voucher-apply')) { byId('live-order-status').textContent = ''; promo.voucher = (byId('voucher-code')?.value || '').trim().toUpperCase(); void refreshQuote(); }
       });
