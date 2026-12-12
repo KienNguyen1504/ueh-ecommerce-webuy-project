@@ -1,5 +1,7 @@
-/* Tìm sản phẩm bằng hình ảnh: so ảnh người dùng chọn với đặc trưng ảnh sản phẩm (js/image-features.js)
- * bằng histogram màu vùng vật thể + lưới sáng 8x8. Ảnh chỉ xử lý trong trình duyệt, không tải lên máy chủ. */
+/* Tìm sản phẩm bằng hình ảnh.
+ * - Chế độ Supabase (P2-07): ảnh thu nhỏ gửi tới Edge Function "image-search" (Gemini), không lưu lại.
+ * - Dự phòng / bản mock: so ảnh với đặc trưng ảnh sản phẩm (js/image-features.js) bằng histogram màu
+ *   vùng vật thể + lưới sáng 8x8, chỉ xử lý trong trình duyệt. */
 (() => {
   'use strict';
   const products=window.WEBUY_PRODUCTS||[], FEAT=window.WEBUY_IMAGE_FEATURES||{};
@@ -37,7 +39,8 @@
     try{return features(await loadImg(p.image));}catch{return null;} // ảnh sản phẩm người bán (nếu đọc được)
   }
 
-  function open(){backdrop.hidden=false;box.innerHTML='';error.hidden=true;}
+  function open(){backdrop.hidden=false;box.innerHTML='';error.hidden=true;
+    const note=root.querySelector('.image-search-dialog>p');if(note&&api()&&!aiOff)note.textContent='Chọn ảnh JPG, PNG hoặc WebP. AI của WeBuy (Gemini) nhận diện món đồ và tìm sản phẩm giống nhất. Ảnh được thu nhỏ trước khi gửi và không được lưu lại.';}
   document.addEventListener('click',e=>{if(e.target.closest('[data-image-search-open]'))open();});
   function closeDialog(){backdrop.hidden=true;if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl='';previewImg.removeAttribute('src');preview.hidden=true;file.value='';submit.disabled=true;}
   root.querySelector('.image-search-close').addEventListener('click',closeDialog);
@@ -48,14 +51,44 @@
     objectUrl=URL.createObjectURL(f);previewImg.src=objectUrl;root.querySelector('#image-search-filename').textContent=f.name;preview.hidden=false;submit.disabled=false;
     previewImg.decode?.().then(()=>submit.click()).catch(()=>{}); // chọn ảnh xong tự tìm luôn
   });
+  /* P2-07: chế độ Supabase gửi ảnh (đã thu nhỏ) tới Edge Function image-search (Gemini). Lỗi/chưa deploy -> so ảnh tại chỗ. */
+  const api=()=>window.WeBuyAPI&&window.WeBuyAPI.mode==='supabase'&&!window.WeBuyLan&&window.WeBuyAPI.assistant?.imageSearch?window.WeBuyAPI:null;
+  let aiOff=false;
+  function shrink(img,max=640){
+    const k=Math.min(1,max/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height));
+    const c=document.createElement('canvas');c.width=Math.max(1,Math.round((img.naturalWidth||img.width)*k));c.height=Math.max(1,Math.round((img.naturalHeight||img.height)*k));
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+    return c.toDataURL('image/jpeg',.85).split(',')[1];
+  }
+  const card=(p,pct,reason)=>`<a class="image-match-card" href="product-detail.html?id=${encodeURIComponent(p.id)}"><img src="${esc(p.image)}" alt="${esc(p.name)}"><span><b>${esc(p.name)}</b><small>${esc(p.category)} · ${money(p.group)}</small><em>Độ giống ${pct}%${reason?' · '+esc(reason):''}</em></span><strong>→</strong></a>`;
+  async function searchLocal(){
+    const q=features(previewImg);
+    const scored=(await Promise.all(products.map(async p=>{const f=await featureOf(p);return f?{p,s:score(q,f)}:null;}))).filter(Boolean).sort((a,b)=>b.s-a.s).slice(0,3);
+    return `<div class="image-search-result-heading"><b>${scored.length} sản phẩm giống nhất</b><span>So khớp màu sắc và hình dáng</span></div>`+(scored.length?scored.map(({p,s})=>card(p,Math.round(s*100))).join(''):'<p>Chưa tìm được sản phẩm phù hợp. Hãy thử ảnh khác.</p>');
+  }
+  async function searchAI(){
+    const res=await api().assistant.imageSearch(shrink(previewImg),'image/jpeg');
+    const list=(res.matches||[]).map(m=>({p:products.find(x=>String(x.id)===String(m.id))||m,m}));
+    return `<div class="image-search-result-heading"><b>${list.length?list.length+' sản phẩm phù hợp':'Chưa thấy sản phẩm phù hợp'}</b><span>Nhận diện bằng AI (Gemini)</span></div>`
+      +(res.description?`<p class="image-search-ai-note">AI nhận ra: ${esc(res.description)}</p>`:'')
+      +(list.length?list.map(({p,m})=>card(p,m.score,m.reason)).join(''):'<p>WeBuy chưa có sản phẩm giống ảnh này. Hãy thử ảnh rõ món đồ hơn.</p>');
+  }
   submit.addEventListener('click',async()=>{
     if(!file.files?.[0]||!previewImg.src){error.textContent='Chọn một ảnh trước khi tìm kiếm.';error.hidden=false;return;}
-    submit.disabled=true;box.innerHTML='<p class="image-search-loading">Đang phân tích ảnh…</p>';
+    submit.disabled=true;box.innerHTML='<p class="image-search-loading">Đang phân tích ảnh…</p>';error.hidden=true;
     try{
-      await previewImg.decode?.();const q=features(previewImg);
-      const scored=(await Promise.all(products.map(async p=>{const f=await featureOf(p);return f?{p,s:score(q,f)}:null;}))).filter(Boolean).sort((a,b)=>b.s-a.s).slice(0,3);
-      box.innerHTML=`<div class="image-search-result-heading"><b>${scored.length} sản phẩm giống nhất</b><span>So khớp màu sắc và hình dáng</span></div>`+(scored.length?scored.map(({p,s})=>`<a class="image-match-card" href="product-detail.html?id=${encodeURIComponent(p.id)}"><img src="${esc(p.image)}" alt="${esc(p.name)}"><span><b>${esc(p.name)}</b><small>${esc(p.category)} · ${money(p.group)}</small><em>Độ giống ${Math.round(s*100)}%</em></span><strong>→</strong></a>`).join(''):'<p>Chưa tìm được sản phẩm phù hợp. Hãy thử ảnh khác.</p>');
-      box.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>img.removeAttribute('src')));
+      await previewImg.decode?.();
+      let html=null;
+      if(api()&&!aiOff){
+        try{html=await searchAI();}
+        catch(e){
+          if(e&&(e.status===429||e.status===400)){error.textContent=e.message;error.hidden=false;}
+          else aiOff=true; // chưa deploy / lỗi AI: dùng so ảnh tại chỗ cho phần còn lại của phiên
+        }
+      }
+      if(html===null&&error.hidden)html=await searchLocal();
+      if(html!==null){box.innerHTML=html;box.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>img.removeAttribute('src')));}
+      else box.replaceChildren();
     }catch{error.textContent='Không đọc được ảnh này. Hãy thử ảnh khác.';error.hidden=false;box.replaceChildren();}
     submit.disabled=false;
   });

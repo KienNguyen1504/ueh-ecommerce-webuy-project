@@ -218,3 +218,4 @@ body.has-compare-tray #weby-assistant{bottom:112px}
 .share-qr-wrap.cloud-qr span{font-size:12px}
 .cloud-chat .chat-bubble.is-sending{opacity:.65}
 .cloud-chat input:disabled{background:#f2f4f2}
+.image-search-ai-note{margin:0;padding:8px 10px;border-radius:8px;background:#f1f8f3;color:var(--wb-body);font-size:12px;line-height:1.5}

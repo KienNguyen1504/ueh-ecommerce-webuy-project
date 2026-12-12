@@ -884,6 +884,19 @@
           throw new ApiError(res?.status || 0, body?.code || 'AI_UNAVAILABLE', body?.message || 'Trợ lý AI chưa phản hồi.');
         }
         return data;
+      }),
+      // P2-07: tìm sản phẩm bằng ảnh qua Edge Function "image-search" (Gemini). image = base64 không kèm tiền tố data:.
+      imageSearch: (image, mimeType) => run('assistant.imageSearch', async () => {
+        if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Tìm ảnh bằng AI cần chế độ Supabase.');
+        const client = await impl.client();
+        const { data, error } = await client.functions.invoke('image-search', { body: { image, mimeType } });
+        if (error) {
+          const res = error.context;
+          let body = null;
+          try { body = res && typeof res.json === 'function' ? await res.json() : null; } catch { /* không phải JSON */ }
+          throw new ApiError(res?.status || 0, body?.code || 'AI_UNAVAILABLE', body?.message || 'Tìm kiếm ảnh bằng AI chưa phản hồi.');
+        }
+        return data;
       })
     },
 
