@@ -13,8 +13,8 @@
   <link rel="stylesheet" href="css/seller-center.css">
   <script defer src="js/api-config.js"></script>
   <script defer src="js/image-fallback.js"></script>
-  <script defer src="js/api-client.js"></script>
-  <script defer src="js/seller-center.js"></script>
+  <script defer src="js/api-client.js?v=20261212-shipping-fix"></script>
+  <script defer src="js/seller-center.js?v=20261212-shipping-fix"></script>
 </head>
 <body>
   <a class="sc-skip" href="#sc-main">Đi đến nội dung chính</a>
@@ -129,6 +129,16 @@
               <div class="sc-field"><label for="sc-p-group">Giá mua chung (VNĐ) <b>*</b></label><input id="sc-p-group" name="group" type="number" min="1" max="100000000000" step="1000" placeholder="280000" required><small class="sc-error" data-error-for="group"></small></div>
               <div class="sc-field"><label for="sc-p-min">Số thành viên tối thiểu <b>*</b></label><input id="sc-p-min" name="minMembers" type="number" min="2" max="1000" step="1" placeholder="5" required><small class="sc-error" data-error-for="minMembers"></small></div>
               <div class="sc-field" hidden><label for="sc-p-stock">Số lượng tồn kho <b>*</b></label><input id="sc-p-stock" name="stock" type="number" min="0" max="100000" step="1" placeholder="50"><small class="sc-error" data-error-for="stock"></small></div>
+              <div id="sc-parcel" hidden class="sc-full">
+                <strong>Kiện hàng sau đóng gói</strong>
+                <p>Nhập thông số của một sản phẩm để GHN báo đúng phí.</p>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px">
+                  <div class="sc-field"><label for="sc-weight">Khối lượng (g)</label><input id="sc-weight" type="number" name="weight" min="1" max="50000" step="1" value="500"><small class="sc-error" data-error-for="weight"></small></div>
+                  <div class="sc-field"><label for="sc-length">Dài (cm)</label><input id="sc-length" type="number" name="length" min="1" max="200" step="1" value="20"><small class="sc-error" data-error-for="length"></small></div>
+                  <div class="sc-field"><label for="sc-width">Rộng (cm)</label><input id="sc-width" type="number" name="width" min="1" max="200" step="1" value="15"><small class="sc-error" data-error-for="width"></small></div>
+                  <div class="sc-field"><label for="sc-height">Cao (cm)</label><input id="sc-height" type="number" name="height" min="1" max="200" step="1" value="10"><small class="sc-error" data-error-for="height"></small></div>
+                </div>
+              </div>
               <div class="sc-field"><label for="sc-p-duration">Thời hạn nhóm mua <b>*</b></label><select id="sc-p-duration" name="groupDurationHours" required><option value="">-- Chọn thời hạn --</option><option value="12">12 giờ</option><option value="24">24 giờ</option><option value="48">48 giờ</option><option value="72">72 giờ</option><option value="168">7 ngày</option></select><small class="sc-error" data-error-for="groupDurationHours"></small></div>
             </div><div id="sc-savings" class="sc-savings" aria-live="polite">Nhập giá mua lẻ và giá mua chung để xem mức tiết kiệm.</div></section>
             <section class="sc-panel sc-form-section"><h2>03 · Xem trước & đăng bán</h2><p class="sc-muted">Bản nháp chưa xuất hiện ở Kênh người mua. Sản phẩm được đăng bán sẽ xuất hiện tại trang danh sách sản phẩm khi tải lại.</p><div class="sc-form-actions"><button type="button" id="sc-product-preview" class="sc-btn sc-btn-secondary">◉ Xem trước</button><button type="button" id="sc-save-draft" class="sc-btn sc-btn-secondary">Lưu bản nháp</button><button type="submit" id="sc-publish" class="sc-btn sc-btn-primary">Đăng sản phẩm</button></div></section>
@@ -157,6 +167,15 @@
               <div class="sc-field"><label for="sc-store-email">Email liên hệ <b>*</b></label><input id="sc-store-email" name="email" type="email" maxlength="120" required><small class="sc-error" data-error-for="email"></small></div>
               <div class="sc-field"><label for="sc-store-phone">Số điện thoại <b>*</b></label><input id="sc-store-phone" name="phone" type="tel" maxlength="14" required><small class="sc-error" data-error-for="phone"></small></div>
               <div class="sc-field sc-full"><label for="sc-store-address">Địa chỉ cửa hàng <b>*</b></label><input id="sc-store-address" name="address" maxlength="200" required><small class="sc-error" data-error-for="address"></small></div>
+              <div id="sc-origin" hidden class="sc-full">
+                <label><input type="checkbox" id="sc-pickup"> Dùng địa chỉ cửa hàng làm nơi gửi qua GHN</label>
+                <p id="sc-origin-note" role="status"></p>
+                <div id="sc-origin-fields" hidden>
+                  <div class="sc-field"><label for="sc-province">Tỉnh / Thành phố</label><select id="sc-province"></select></div>
+                  <div class="sc-field"><label for="sc-district">Quận / Huyện</label><select id="sc-district"></select></div>
+                  <div class="sc-field"><label for="sc-ward">Phường / Xã</label><select id="sc-ward"></select></div>
+                </div>
+              </div>
               <div class="sc-field sc-full"><label for="sc-store-description">Mô tả cửa hàng</label><textarea id="sc-store-description" name="description" maxlength="600" rows="4"></textarea></div>
               <div class="sc-field sc-full"><label for="sc-store-logo">Cập nhật logo (không bắt buộc)</label><input id="sc-store-logo" name="logo" type="file" accept="image/jpeg,image/png,image/webp"><small class="sc-error" data-error-for="logo"></small></div>
             </div><div class="sc-form-actions"><button class="sc-btn sc-btn-primary" type="submit">Lưu thông tin cửa hàng</button></div>
