@@ -371,5 +371,74 @@ try { await q("update orders set tracking_code='ghn-test' where id=$1",[so.id]);
 ok(collision==='23505','SH05 waybill unique across orders');
 ok((await rpc(db,shipBuyer,'get_order',{p_order_id:O2})).status!==200,'SH05 other buyers cannot read waybill');
 
+// SH07 + SH09. Exercise the very same paid order through all three roles.
+const shipShop = await mk('shipping-store@example.test','Kho thử nghiệm','seller');
+const shippingArgs = {p_order_id:so.id};
+const syncTarget = user => rpc(db,user,'shipping_sync_target',shippingArgs);
+const advance = (user,status) => rpc(db,user,'update_order_fulfillment',{...shippingArgs,p_status:status});
+const queue = (role,filter=null) => rpc(db,role,'admin_search_orders',{
+  p_q:'qa-sh79',p_status:'PAID_DEMO',p_fulfillment:filter,p_limit:5,p_offset:0
+});
+const shopOrders = async () => (await rpc(db,shipShop,'seller_list_orders')).body.find(o=>o.id===so.id);
+ok((await advance(ADM,'SHIPPING')).status===409,'SH07 unpaid cannot ship');
+ok((await queue(shipBuyer)).status===403,'SH09 buyer cannot read queue');
+await q("update orders set status='PAID_DEMO',paid_at=now() where id=$1",[so.id]);
+ok((await syncTarget(shipBuyer)).status===409,'SH07 no GHN call without a waybill');
+await q("update orders set tracking_code='QA-SH79',ghn_status='ready_to_pick' where id=$1",[so.id]);
+ok((await syncTarget(B)).status===403 && (await advance(B,'SHIPPING')).status===403,'SH07 unrelated account blocked');
+ok((await syncTarget(shipShop)).status===403,'SH07 unrelated shop blocked');
+await q(`update stores set owner_id=$1 where id=(select store_id from products where id=$2)`,[shipShop,so.items[0].productId]);
+ok((await syncTarget(shipShop)).status===200 && (await shopOrders()).canManageShipment,'SH07 seller access');
+ok((await queue(shipShop)).status===403,'SH09 seller cannot read queue');
+const queued=(await queue(ADM,'WAITING_PICKUP')).body;
+ok(queued.total===1 && queued.items[0].shippingFee===34500 && queued.items[0].trackingCode==='QA-SH79','SH09 waybill search and paid filter',queued);
+const versionOf=async user=>(await syncTarget(user)).body.version;
+const carrierEvent=async (status,day,version=null)=> (await q(
+  "select apply_ghn_status($1,'QA-SH79',$2,$3,$4) as event",
+  [so.id,version||await versionOf(shipBuyer),status,'2030-04-'+String(day).padStart(2,'0')+'T00:00:00Z']))[0].event;
+ok((await q(`select not has_function_privilege('authenticated','public.apply_ghn_status(text,text,text,text,timestamptz)','execute')
+  and has_function_privilege('service_role','public.apply_ghn_status(text,text,text,text,timestamptz)','execute')
+  and not has_function_privilege('anon','public.shipping_watch(text[])','execute') as allowed`))[0].allowed,
+  'SH07 GHN updates are service only');
+const beforeMove=await versionOf(ADM);
+ok((await advance(shipShop,'SHIPPING')).body.shipmentSource==='SELLER','SH07 seller advances own order');
+ok(!(await carrierEvent('delivered',3,beforeMove)).ok,'SH07 stale carrier response cannot overwrite concurrent change');
+ok(!(await carrierEvent('unexpected',1)).ok,'SH07 reject unknown status');
+ok((await carrierEvent('delivery_fail',2)).deliveryState==='DELIVERY_FAILED','SH07 failed delivery not returned');
+ok(!(await carrierEvent('delivering',1)).ok,'SH07 reject older observation within shipping stage');
+ok((await carrierEvent('delivering',3)).deliveryState==='SHIPPING','SH07 redelivery');
+ok((await queue(ADM,'WAITING_PICKUP')).body.total===0,'SH09 completed pickup leaves waiting queue');
+ok((await carrierEvent('returning',4)).deliveryState==='RETURNING','SH07 return in progress');
+ok((await advance(ADM,'DELIVERED')).status===409,'SH07 no false delivery during return');
+ok((await carrierEvent('returned',5)).deliveryState==='RETURNED','SH07 returned');
+ok((await carrierEvent('returned',5)).ok && !(await carrierEvent('delivered',6)).ok,'SH07 replay and terminal protections');
+const shippedViews=[(await rpc(db,shipBuyer,'get_order',shippingArgs)).body,await shopOrders(),(await queue(ADM,'RETURNED')).body.items[0]];
+ok(shippedViews.every(o=>o.deliveryState==='RETURNED' && o.trackingCode==='QA-SH79' && o.shippingFee===34500 &&
+  o.total===so.total && o.status==='PAID_DEMO' && o.shippingVersion===shippedViews[0].shippingVersion),'SH07 views agree, no repricing or automatic refund');
+ok((await q("select count(*)::int as n from notifications where event_id=$1",['order:'+so.id+':ship:RETURNED']))[0].n===1,
+  'SH07 duplicate carrier response sends one notification');
+// The seed ships all products from the same official store. Give one item a second store.
+await q("insert into stores(name,slug) values ('Shop phụ','sh79-other-store')");
+await q("update products set store_id=(select id from stores where slug='sh79-other-store') where id='1'");
+await q(`insert into order_items(order_id,product_id,kind,quantity,product_name,retail_price_snapshot,group_price_snapshot,unit_price,line_total)
+  select $1,id,'retail',1,name,retail_price,group_price,retail_price,retail_price from products
+  where store_id<>(select store_id from products where id=$2) limit 1`,[so.id,so.items[0].productId]);
+const shared=await shopOrders();
+ok(shared.items.length===1 && shared.canManageShipment===false && !shared.shipping && !shared.payment &&
+  (await advance(shipShop,'RETURNED')).status===403 && (await syncTarget(shipShop)).status===403,
+  'SH07 shared order restricted to own products, managed by Admin',shared);
+
+// GHN terminal exceptions stop dispatch, without changing the payment status.
+for (const [code,state] of [['cancel','CARRIER_CANCELLED'],['lost','EXCEPTION'],['damage','EXCEPTION'],['scrap','EXCEPTION'],['exception','EXCEPTION']]) {
+  const tid='WBQA79'+code.toUpperCase();
+  await q(`insert into orders(id,user_id,status,subtotal,total,client_request_id,carrier,tracking_code,fulfillment_status,ghn_status)
+    values($1,$2,'PAID_DEMO',100000,100000,gen_random_uuid(),'GHN',$1,'WAITING_PICKUP','ready_to_pick')`,[tid,shipBuyer]);
+  const applyEvent = async status => (await q(`select apply_ghn_status(id,tracking_code,shipping_version(o),$2,clock_timestamp()) as e
+    from orders o where id=$1`,[tid,status]))[0].e;
+  ok((await applyEvent(code)).deliveryState===state && !(await applyEvent('delivered')).ok &&
+     (await rpc(db,ADM,'update_order_fulfillment',{p_order_id:tid,p_status:'SHIPPING'})).status===409 &&
+     (await rpc(db,shipBuyer,'get_order',{p_order_id:tid})).body.status==='PAID_DEMO','SH07 terminal '+code);
+}
+
 console.log(`\n${pass} passed, ${failN} failed`);
 process.exit(failN ? 1 : 0);
