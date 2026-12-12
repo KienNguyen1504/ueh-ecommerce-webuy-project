@@ -1,11 +1,11 @@
 /* WeBuy | Tính năng 11 - Popup điểm danh, trò chơi và Xu WeBuy.
  *
  * File này tự chèn nút nổi "Điểm danh săn quà", chip xu trên Header và popup Xu WeBuy
- * vào mọi trang có nạp nó. Dữ liệu lưu bằng localStorage (bản demo, không có máy chủ).
+ * vào mọi trang có nạp nó. Ví thật dùng RPC, chỉ bản mock dùng localStorage.
  *
  * Bố cục file:
  *   1. Cấu hình            - các con số của thể lệ, đổi ở đây là đổi toàn bộ
- *   2. Lưu trữ             - đọc/ghi trạng thái xu vào localStorage
+ *   2. Lưu trữ             - đồng bộ ví theo tài khoản, lưu cục bộ riêng cho mock
  *   3. Ngày tháng          - xác định "hôm nay", đếm số ngày cách nhau
  *   4. Nghiệp vụ xu        - cộng/trừ xu, điểm danh, lượt chơi
  *   5. Giao diện chung     - thông báo, chip xu, nút nổi
@@ -31,7 +31,9 @@
   const STORAGE_KEY = STORAGE_PREFIX + 'rewards';
   const FAB_HIDDEN_KEY = 'webuy_rewards_fab_hidden';  // lưu ở sessionStorage: ẩn nút nổi đến hết phiên
 
-  const CHECKIN_REWARDS = [10, 10, 15, 15, 20, 20, 50]; // xu của Ngày 1..7, tổng 140 xu
+  const api = window.WeBuyAPI;
+  const wallet = api?.mode === 'supabase' ? api.wallet : null;
+  const CHECKIN_REWARDS = wallet ? [10, 10, 15, 20, 20, 25, 40] : [10, 10, 15, 15, 20, 20, 50];
 
   const GAME = {
     seconds: 15,     // thời gian một lượt chơi
@@ -110,11 +112,107 @@
   }
 
   function saveState() {
+    if (wallet) return false;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
     catch { console.warn('WeBuy xu: không thể lưu dữ liệu trên trình duyệt hiện tại.'); }
   }
 
-  let state = loadState();
+  let state = wallet ? defaultState() : loadState();
+  let account, revision = 0, claiming = false, settling = false;
+
+  function applyWallet(data) {
+    const c = data.checkin;
+    CHECKIN_REWARDS.splice(0, 7, ...c.rewards);
+    Object.assign(state, {
+      balance: Number(data.balance), checkin: c, streakDay: c.streakDay,
+      lastCheckin: c.claimedToday ? c.today : null,
+      playDate: c.today, flyDate: c.today,
+      playsUsed: data.gamesToday.memory || 0, flyUsed: data.gamesToday.catch || 0,
+      history: data.ledger.map(x => ({time: Date.parse(x.createdAt), note: x.reason,
+        amount: Number(x.delta), balance: Number(x.balanceAfter)})).reverse()
+    });
+    refreshAll();
+    document.dispatchEvent(new Event('webuy:wallet'));
+  }
+
+  async function syncWallet() {
+    const ticket = ++revision;
+    try {
+      const session = await api.auth.getSession();
+      if (ticket !== revision) return;
+      const id = session?.user.id;
+      if (account !== id) {
+        account = id;
+        cancelGame();
+        cancelFly();
+        closePopup();
+        state = defaultState();
+        refreshAll();
+      }
+      if (!id) return;
+      const data = await wallet.get(HISTORY_LIMIT);
+      if (ticket === revision) applyWallet(data);
+    } catch (err) {
+      if (ticket === revision) toast(err.message || 'Không tải được ví Xu.');
+    }
+  }
+
+  async function remoteCheckin() {
+    if (claiming) return;
+    claiming = true;
+    const owner = account;
+    try {
+      const data = await wallet.checkin();
+      if (account !== owner) return;
+      ++revision;
+      applyWallet(data);
+      return {ok:true, day:data.streakDay, reward:data.claimed};
+    } catch (err) {
+      toast(err.message || 'Chưa thể điểm danh.');
+      await syncWallet();
+    } finally { claiming = false; }
+  }
+
+  // Existing RPC score ranges: memory 0..8 groups, catch 0..30 shelves.
+  async function reserveRound(round, kind) {
+    try {
+      const session = await wallet.startGame(kind);
+      round.sessionId = session.sessionId;
+      round.readyAt = performance.now() + 5050;
+      syncWallet();
+      return round === game || round === fly;
+    } catch (err) {
+      if (round === game || round === fly) {
+        cancelGame();
+        cancelFly();
+        showView('hub');
+        toast(err.message || 'Không thể bắt đầu lượt chơi.');
+        syncWallet();
+      }
+      return false;
+    }
+  }
+
+  async function settleRound(round, score) {
+    const owner = account;
+    settling = true;
+    try {
+      // Display the result while the server minimum session duration elapses.
+      const wait = round.readyAt - performance.now();
+      if (wait > 0) {
+        toast('Đã kết thúc lượt. Đang xác nhận thưởng…');
+        await new Promise(resolve => setTimeout(resolve, wait));
+      }
+      if (owner !== account) return;
+      const data = await wallet.finishGame(round.sessionId, score);
+      await syncWallet();
+      if (owner === account) return data.reward;
+    } catch (err) {
+      toast(err.message || 'Chưa xác nhận được thưởng. Kiểm tra lịch sử Xu.');
+      await syncWallet();
+      if (isOpen()) showView('hub');
+    } finally { settling = false; }
+  }
 
   /* ===================================================================
    * 3. NGÀY THÁNG
@@ -128,7 +226,7 @@
     return `${date.getFullYear()}-${m}-${d}`;
   }
 
-  function today() { return fakeToday || dateKey(new Date()); }
+  function today() { return state.checkin?.today || fakeToday || dateKey(new Date()); }
 
   // Số ngày từ a đến b (b sau a thì kết quả dương)
   function daysBetween(a, b) {
@@ -145,6 +243,7 @@
   }
 
   function addXu(amount, note) {
+    if (wallet) return false;
     const latest = loadState();
     state.balance = latest.balance + amount;
     state.history = latest.history;
@@ -156,6 +255,7 @@
 
   // Trừ xu. Trả về false nếu không đủ xu (số dư không bao giờ âm).
   function spendXu(amount, note) {
+    if (wallet) return false;
     if (!Number.isInteger(amount) || amount <= 0 || amount > state.balance) return false;
     state.balance -= amount;
     addHistory(note, -amount);
@@ -172,6 +272,11 @@
    * - blocked: ngày trên thiết bị lùi về trước lần điểm danh gần nhất
    */
   function getCheckin() {
+    if (wallet && state.checkin) {
+      const c = state.checkin;
+      return {claimedToday:c.claimedToday, day:c.claimedToday ? c.streakDay : c.nextDay,
+        reward:c.claimedToday ? 0 : c.rewards[c.nextDay - 1], blocked:false, broken:false};
+    }
     const now = today();
     const last = state.lastCheckin;
 
@@ -187,6 +292,7 @@
   }
 
   function claimCheckin() {
+    if (wallet) return remoteCheckin();
     state = loadState();
     const info = getCheckin();
     if (info.claimedToday || info.blocked) return { ok: false, ...info };
@@ -204,7 +310,7 @@
     const now = today();
     if (state.playDate > now || state.lastCheckin > now) return {used:0,total:0,left:0};
     const used = state.playDate === now ? state.playsUsed : 0;
-    const total = 1 + (state.bonusDate === now ? 1 : 0);
+    const total = wallet ? 3 : 1 + (state.bonusDate === now ? 1 : 0);
     return { used, total, left: Math.max(0, total - used) };
   }
 
@@ -221,7 +327,7 @@
     const now = today();
     if (state.flyDate > now || state.lastCheckin > now) return {used:0,total:0,left:0};
     const used = state.flyDate === now ? state.flyUsed : 0;
-    const total = 1 + (state.bonusDate === now ? 1 : 0);
+    const total = wallet ? 3 : 1 + (state.bonusDate === now ? 1 : 0);
     return { used, total, left: Math.max(0, total - used) };
   }
 
@@ -243,6 +349,7 @@
 
   // Nếu số nhóm tăng so với lần kiểm tra trước thì tặng 1 lượt chơi (tối đa 1 lượt thưởng mỗi ngày)
   function checkBonusPlay() {
+    if (wallet) return false;
     const count = countMyGroups();
     if (state.groupCount === null) { state.groupCount = count; saveState(); return; }
     if (count === state.groupCount) return;
@@ -365,6 +472,7 @@
       const btn = e.target.closest('[data-wbr]');
       if (!btn) return;
       const action = btn.dataset.wbr;
+      if (settling && action !== 'close') return toast('Đang xác nhận thưởng…');
       if (action === 'close') closePopup();
       if (action === 'checkin') doCheckin();
       if (action === 'play') startGame();
@@ -377,6 +485,7 @@
   function isOpen() { return !!overlay && !overlay.hidden; }
 
   function openPopup() {
+    if (wallet) syncWallet();
     ensurePopup();
     if (isOpen() || otherPopupOpen()) return;
     lastFocus = document.activeElement;
@@ -437,6 +546,8 @@
   }
 
   function hubHtml() {
+    if (wallet && !state.checkin) return `<button class="wbr-btn" data-wbr="close">Đóng</button>
+      <p>${account ? 'Chưa tải được ví. Hãy đóng và mở lại.' : '<a href="login.html">Đăng nhập để nhận Xu</a>'}</p>`;
     const info = getCheckin();
     const plays = playInfo();
     const cells = CHECKIN_REWARDS.map((_, i) => dayCellHtml(i, info)).join('');
@@ -462,14 +573,14 @@
       ? '<button type="button" class="wbr-btn wbr-btn-lime" data-wbr="fly">Bay thôi</button>'
       : '<button type="button" class="wbr-btn wbr-btn-lime" disabled>Hết lượt</button>';
     const flyHint = flies.left > 0
-      ? `Chạm để vịt vỗ cánh, qua mỗi kệ hàng +${FLY.xuPerShelf} xu.`
-      : 'Tạo hoặc tham gia một nhóm mua để nhận thêm lượt.';
+      ? wallet ? "Qua 30 kệ để đạt 30 Xu." : `Chạm để vịt vỗ cánh, qua mỗi kệ hàng +${FLY.xuPerShelf} xu.`
+      : 'Hãy quay lại vào ngày mai.';
     const playButton = plays.left > 0
       ? '<button type="button" class="wbr-btn wbr-btn-orange" data-wbr="play">Chơi ngay</button>'
       : '<button type="button" class="wbr-btn wbr-btn-orange" disabled>Hết lượt</button>';
     const playHint = plays.left > 0
-      ? 'Bắt đủ 3 bạn là chốt đơn, mỗi nhóm +5 xu.'
-      : 'Tạo hoặc tham gia một nhóm mua để nhận thêm lượt.';
+      ? wallet ? 'Chốt 8 nhóm để đạt 30 Xu.' : 'Bắt đủ 3 bạn là chốt đơn, mỗi nhóm +5 xu.'
+      : 'Hãy quay lại vào ngày mai.';
 
     return `
       <header class="wbr-head">
@@ -536,8 +647,9 @@
       </footer>`;
   }
 
-  function doCheckin() {
-    const result = claimCheckin();
+  async function doCheckin() {
+    const result = wallet ? await claimCheckin() : claimCheckin();
+    if (!result || !isOpen() || view !== 'hub') return;
     if (!result.ok) { toast('Hôm nay bạn đã điểm danh rồi. Mai quay lại nha!'); renderPopup(); return; }
     showReward({
       amount: result.reward,
@@ -587,6 +699,11 @@
 
   /* ---- Thể lệ rút gọn (bản đầy đủ nằm ở trang Chính sách) ---- */
   function rulesHtml() {
+    if (wallet) return `<button class="wbr-btn" data-wbr="hub">Quay lại</button>
+      <h2>Thể lệ Xu</h2><ul>
+      <li>Điểm danh theo giờ Việt Nam. Chuỗi 7 ngày: ${CHECKIN_REWARDS.join(', ')} Xu. Bỏ lỡ một ngày sẽ bắt đầu lại.</li>
+      <li>Mỗi trò có 3 lượt mỗi ngày. Máy chủ tính thưởng 5–30 Xu mỗi lượt. Chốt 8 nhóm hoặc vượt 30 kệ để đạt tối đa.</li>
+      <li>1 Xu = 100đ. Xem số Xu có thể dùng khi thanh toán.</li></ul>`;
     return `
       <header class="wbr-head wbr-head-small">
         <div class="wbr-head-row">
@@ -646,13 +763,13 @@
         <span class="wbr-ring wbr-ring-1" aria-hidden="true"></span>
         <span class="wbr-ring wbr-ring-2" aria-hidden="true"></span>
         <span class="wbr-blob wbr-blob-ground" aria-hidden="true"></span>
-        <p class="wbr-field-hint">Mỗi nhóm chốt được +${GAME.xuPerGroup} xu · tối đa ${GAME.maxXu} xu một lượt</p>
+        <p class="wbr-field-hint">${wallet ? 'Chốt 8 nhóm' : 'Mỗi nhóm chốt được +5 xu'} · tối đa ${GAME.maxXu} xu một lượt</p>
         <strong class="wbr-count" data-wbr-count aria-live="assertive">3</strong>
       </div>`;
   }
 
   function startGame() {
-    if (playInfo().left <= 0) { toast('Bạn đã dùng hết lượt hôm nay. Tạo hoặc tham gia nhóm mua để nhận thêm lượt.'); return; }
+    if (playInfo().left <= 0) { toast('Bạn đã dùng hết lượt hôm nay. Hãy quay lại vào ngày mai.'); return; }
     cancelGame();
     showView('game');
 
@@ -681,10 +798,12 @@
     }, 700);
   }
 
-  function beginGame() {
-    state = loadState();
+  async function beginGame() {
+    if (!wallet) state = loadState();
     if (!playInfo().left) { cancelGame(); showView('hub'); return; }
-    usePlay(); // lượt chơi được tính từ lúc trò chơi thật sự bắt đầu
+    if (wallet) {
+      if (!await reserveRound(game, 'memory')) return;
+    } else usePlay(); // lượt chơi được tính từ lúc trò chơi thật sự bắt đầu
     for (let i = 0; i < GAME.buddies; i++) spawnBuddy(BUDDY_KINDS[i % BUDDY_KINDS.length]);
     spawnBuddy('le');
     game.running = true;
@@ -767,7 +886,7 @@
       if (game.slots.length === GAME.groupSize) {
         game.groups += 1;
         game.slots = [];
-        popText(buddy, `Chốt đơn! +${GAME.xuPerGroup} xu`);
+        popText(buddy, wallet ? 'Chốt đơn!' : `Chốt đơn! +${GAME.xuPerGroup} xu`);
       }
       respawn(BUDDY_KINDS[Math.floor(Math.random() * BUDDY_KINDS.length)], 350);
     }
@@ -791,7 +910,7 @@
     setTimeout(() => el.remove(), 900);
   }
 
-  function gameXu() { return Math.min(GAME.maxXu, game.groups * GAME.xuPerGroup); }
+  function gameXu() { return wallet ? Math.min(30, 5 + Math.floor(25 * game.groups / 8)) : Math.min(GAME.maxXu, game.groups * GAME.xuPerGroup); }
 
   // Vẽ lại ô "Nhóm đang gom" và điểm
   function renderGroup() {
@@ -810,13 +929,17 @@
       : 'Bấm vào các bạn đang chạy để rủ vào nhóm';
   }
 
-  function finishGame() {
+  async function finishGame() {
+    const round = game;
     if (!game) return;
     const groups = game.groups;
-    const reward = Math.max(GAME.minXu, gameXu());
+    let reward = Math.max(GAME.minXu, gameXu());
     stopGameLoop();
     game = null;
-    addXu(reward, `Gom nhóm ${GAME.seconds} giây · chốt ${groups} nhóm`);
+    if (wallet) {
+      reward = await settleRound(round, Math.min(8, groups));
+      if (reward == null || !isOpen() || view !== 'game') return;
+    } else addXu(reward, `Gom nhóm ${GAME.seconds} giây · chốt ${groups} nhóm`);
     showReward({
       amount: reward,
       lead: groups > 0 ? `Bạn chốt được ${groups} nhóm, nhận được` : 'Chưa chốt được nhóm nào, tặng bạn xu an ủi',
@@ -868,11 +991,11 @@
         <p class="wbr-field-hint" data-wbr-fly-hint>Chạm sân chơi, nhấn Space hoặc ↑ để vỗ cánh</p>
         <strong class="wbr-count" data-wbr-count aria-live="assertive">3</strong>
       </div>
-      <p class="wbr-fly-best">Kỷ lục của bạn: <b>${state.flyBest} kệ</b> · qua mỗi kệ +${FLY.xuPerShelf} xu, tối đa ${FLY.maxXu} xu</p>`;
+      <p class="wbr-fly-best">Kỷ lục của bạn: <b>${state.flyBest} kệ</b> · ${wallet ? 'qua 30 kệ' : 'qua mỗi kệ +2 xu'}, tối đa ${FLY.maxXu} xu</p>`;
   }
 
   function startFly() {
-    if (flyInfo().left <= 0) { toast('Bạn đã dùng hết lượt Vịt bay hôm nay. Tạo hoặc tham gia nhóm mua để nhận thêm lượt.'); return; }
+    if (flyInfo().left <= 0) { toast('Bạn đã dùng hết lượt Vịt bay hôm nay. Hãy quay lại vào ngày mai.'); return; }
     cancelGame();
     cancelFly();
     showView('fly');
@@ -911,14 +1034,16 @@
     let count = 3;
     fly.lastFrame = performance.now();
     fly.frameId = requestAnimationFrame(flyLoop); // vẽ sân ngay cả lúc đếm ngược
-    fly.countTimer = setInterval(() => {
+    fly.countTimer = setInterval(async () => {
       count -= 1;
       if (count > 0) { countEl.textContent = count; return; }
       clearInterval(fly.countTimer);
       countEl.remove();
-      state = loadState();
+      if (!wallet) state = loadState();
       if (!flyInfo().left) { cancelFly(); showView('hub'); return; }
-      useFly();          // lượt chơi được tính từ lúc trò chơi thật sự bắt đầu
+      if (wallet) {
+        if (!await reserveRound(fly, 'catch')) return;
+      } else useFly();          // lượt chơi được tính từ lúc trò chơi thật sự bắt đầu
       fly.started = true;
     }, 700);
   }
@@ -1002,7 +1127,7 @@
     return false;
   }
 
-  function flyXu() { return Math.min(FLY.maxXu, fly.passed * FLY.xuPerShelf); }
+  function flyXu() { return wallet ? Math.min(30, 5 + Math.floor(25 * fly.passed / 30)) : Math.min(FLY.maxXu, fly.passed * FLY.xuPerShelf); }
 
   function updateFlyHud() {
     popup.querySelector('[data-wbr-fly-passed]').textContent = fly.passed;
@@ -1070,15 +1195,19 @@
     ctx.restore();
   }
 
-  function finishFly() {
+  async function finishFly() {
+    const round = fly;
     if (!fly) return;
     const passed = fly.passed;
-    const reward = Math.max(FLY.minXu, flyXu());
+    let reward = Math.max(FLY.minXu, flyXu());
     const reachedMax = flyXu() >= FLY.maxXu;
     stopFlyLoop();
     fly = null;
     if (passed > state.flyBest) { state.flyBest = passed; saveState(); }
-    addXu(reward, `Vịt bay săn xu · qua ${passed} kệ`);
+    if (wallet) {
+      reward = await settleRound(round, Math.min(30, passed));
+      if (reward == null || !isOpen() || view !== 'fly') return;
+    } else addXu(reward, `Vịt bay săn xu · qua ${passed} kệ`);
     showReward({
       amount: reward,
       lead: reachedMax ? `Vịt bay qua ${passed} kệ, đạt mức xu tối đa!`
@@ -1195,15 +1324,16 @@
   }
 
   function changedWallet(amount, note) {
+    if (wallet) return false;
     if (!amount) return null;
-    const wallet = loadState();
-    wallet.balance += amount;
-    wallet.history.push({time:Date.now(), note, amount, balance:wallet.balance});
-    wallet.history = wallet.history.slice(-HISTORY_LIMIT);
-    return wallet;
+    const localWallet = loadState();
+    localWallet.balance += amount;
+    localWallet.history.push({time:Date.now(), note, amount, balance:localWallet.balance});
+    localWallet.history = localWallet.history.slice(-HISTORY_LIMIT);
+    return localWallet;
   }
   function orderDiscount(id, subtotal) {
-    state = loadState();
+    if (!wallet) state = loadState();
     const xuUsed = useXu ? maxXuForOrder(subtotal) : 0;
     return {xuUsed, discount:xuUsed * XU_VALUE, wallet:changedWallet(-xuUsed, `Dùng xu cho đơn #${id}`)};
   }
@@ -1273,6 +1403,7 @@
 
   // Tab khác của trình duyệt thay đổi dữ liệu thì cập nhật theo
   window.addEventListener('storage', e => {
+    if (wallet) return;
     if (e.key === STORAGE_KEY) { state = loadState(); refreshAll(); }
     if (e.key === STORAGE_PREFIX + 'groups') checkBonusPlay();
   });
@@ -1281,7 +1412,11 @@
   mountFab();
   checkBonusPlay();
   refreshAll();
-  scheduleAutoOpen();
+  if (wallet) {
+    api.auth.onChange(() => setTimeout(syncWallet, 0));
+    window.addEventListener('focus', syncWallet);
+    syncWallet().then(() => { if (state.checkin) scheduleAutoOpen(); });
+  } else scheduleAutoOpen();
 
   /* Cho bộ kiểm thử (tests/webuy-tests.js) và cho bạn thử nhanh trên Console, ví dụ:
    *   WeBuyRewards.debugSetToday('2026-11-16')  -> giả lập sang một ngày khác
@@ -1293,7 +1428,7 @@
     orderDiscount,
     updateCheckout:renderCheckoutXu,
     refund,
-    sync() { state = loadState(); useXu = false; refreshAll(); document.dispatchEvent(new Event('webuy:wallet')); },
+    sync() { if (wallet) return syncWallet(); state = loadState(); useXu = false; refreshAll(); document.dispatchEvent(new Event('webuy:wallet')); },
     claimCheckin,
     playInfo,
     flyInfo,
@@ -1302,7 +1437,7 @@
     maxXuForOrder,
     open: openPopup,
     close: closePopup,
-    debugSetToday(key) { fakeToday = key || null; refreshAll(); },
-    debugReset() { state = defaultState(); saveState(); refreshAll(); }
+    debugSetToday(key) { if (wallet) return; fakeToday = key || null; refreshAll(); },
+    debugReset() { if (wallet) return; state = defaultState(); saveState(); refreshAll(); }
   };
 })();

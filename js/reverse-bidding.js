@@ -1,4 +1,4 @@
-/* WeBuy reverse bidding. All seller quotations in this frontend MVP are demo data. */
+/* WeBuy reverse bidding. Supabase RPC in live mode, isolated fixtures in mock mode. */
 (() => {
   'use strict';
 
@@ -16,7 +16,42 @@
       return [];
     }
   };
-  let requests = readRequests();
+  const api = window.WeBuyAPI;
+  const live = api?.mode === 'supabase';
+  let requests = live ? [] : readRequests();
+  let revision = 0, saving = false;
+
+  async function reloadBids() {
+    const ticket = ++revision;
+    try {
+      const session = await api.auth.getSession();
+      const rows = session ? await api.bids('list') : [];
+      if (ticket !== revision) return;
+      requests = rows;
+      if (!session) toast('Đăng nhập để tạo yêu cầu hoặc gửi báo giá.');
+    } catch (err) {
+      if (ticket !== revision) return;
+      requests = [];
+      toast(err.message || 'Không tải được báo giá.');
+    }
+    renderAll();
+  }
+
+  async function submitBid(action, input, form) {
+    if (saving) return;
+    saving = true;
+    try {
+      if (!await api.auth.getSession()) return toast('Vui lòng đăng nhập trước.');
+      await api.bids(action, input);
+      form?.reset();
+      toast({create:'Đã tạo yêu cầu.', offer:'Đã lưu báo giá.', accept:'Đã chốt báo giá.'}[action]);
+      setActiveTab(action === 'offer' ? 'seller' : 'compare');
+      await reloadBids();
+    } catch (err) {
+      toast(err.message || 'Không thể lưu. Hãy thử lại.');
+      if (err.status === 409 || action === 'accept') await reloadBids();
+    } finally { saving = false; }
+  }
   const saveRequests = () => localStorage.setItem(KEY, JSON.stringify(requests));
   const toast = (message) => {
     const node = $('#app-toast');
@@ -50,7 +85,7 @@
         changed = true;
       }
     });
-    if (changed) saveRequests();
+    if (changed && !live) saveRequests();
     return changed;
   }
 
@@ -83,7 +118,7 @@
     updateExpiredRequests();
     const box = $('#bid-seller-requests');
     if (!box) return;
-    const sellerRequests = requests.slice().reverse();
+    const sellerRequests = requests.filter(r => !live || !r.mine).reverse();
     if (!sellerRequests.length) {
       box.innerHTML = '<div class="feature-empty"><h3>Chưa có yêu cầu mua nào</h3><p>Chuyển sang tab Người mua: Tạo yêu cầu để tạo nhu cầu mua trước.</p><button class="btn btn-outline" type="button" data-bid-go-create>Đi đến tạo yêu cầu</button></div>';
       return;
@@ -95,24 +130,24 @@
       const quoteCount = Array.isArray(request.quotes) ? request.quotes.length : 0;
       const formMarkup = status === 'open' ? `
           <form class="bid-seller-quote-form" data-bid-seller-form="${esc(request.id)}" novalidate>
-            <h4>Gửi báo giá của cửa hàng <span class="demo-pill">DEMO</span></h4>
+            <h4>Gửi báo giá của cửa hàng <span class="demo-pill">${live ? 'SHOP' : 'DEMO'}</span></h4>
             <div class="bid-seller-fields">
-              <label class="bid-field">Tên cửa hàng / người bán<input name="sellerName" type="text" minlength="2" maxlength="70" placeholder="Ví dụ: Cửa hàng Phương Nam" required></label>
+              ${live ? '<p>Tên cửa hàng lấy từ tài khoản bán hàng. Gửi lại để cập nhật báo giá.</p>' : `<label class="bid-field">Tên cửa hàng / người bán<input name="sellerName" type="text" minlength="2" maxlength="70" placeholder="Ví dụ: Cửa hàng Phương Nam" required></label>`}
               <label class="bid-field">Giá chào / sản phẩm (VNĐ)<input name="price" type="number" min="1000" step="1000" placeholder="Ví dụ: 235000" required></label>
               <label class="bid-field">Thời gian giao dự kiến (ngày)<input name="leadTime" type="number" min="1" max="90" step="1" value="3" required></label>
             </div>
             <label class="bid-field">Ghi chú báo giá<textarea name="note" rows="2" maxlength="240" placeholder="Ví dụ: Giá đã gồm phí vận chuyển nội thành."></textarea></label>
             <p class="bid-form-error" data-bid-seller-error role="alert" hidden></p>
-            <button class="btn btn-primary" type="submit">Gửi báo giá DEMO</button>
+            <button class="btn btn-primary" type="submit">Gửi báo giá${live ? '' : ' DEMO'}</button>
           </form>` : `<p class="bid-expiry-note">${status === 'expired' ? 'Yêu cầu đã hết hạn, không nhận thêm báo giá.' : 'Người mua đã chọn phương án và khóa yêu cầu.'}</p>`;
       return `
         <article class="bid-seller-request-card">
           <div class="bid-request-head">
-            <div><span class="demo-pill">YÊU CẦU MUA DEMO</span><h3>${esc(request.productType)}</h3>
+            <div><span class="demo-pill">YÊU CẦU MUA${live ? '' : ' DEMO'}</span><h3>${esc(request.productType)}</h3>
               <p>${esc(request.category || 'Chưa chọn danh mục')} · ${Number(request.people) || 0} người · Hạn: ${esc(deadlineText)}</p></div>
             ${statusMarkup(status)}
           </div>
-          <div class="bid-seller-request-facts"><span>Giá mục tiêu <strong>${money(request.targetPrice)}</strong></span><span>Đã có <strong>${quoteCount}</strong> báo giá</span></div>
+          <div class="bid-seller-request-facts"><span>Giá mục tiêu <strong>${money(request.targetPrice)}</strong></span><span>${live ? 'Báo giá của bạn' : 'Đã có'} <strong>${quoteCount}</strong></span></div>
           ${formMarkup}
         </article>`;
     }).join('');
@@ -123,14 +158,15 @@
     const box = $('#bid-requests');
     if (!box) return;
 
-    if (!requests.length) {
+    const own = requests.filter(r => !live || r.mine);
+    if (!own.length) {
       box.innerHTML = '<div class="feature-empty"><h3>Chưa có yêu cầu mua chung</h3><p>Tạo yêu cầu trước, sau đó người bán có thể gửi báo giá tại tab riêng.</p><button class="btn btn-outline" type="button" data-bid-go-create>Tạo yêu cầu mua</button></div>';
       return;
     }
 
-    box.innerHTML = requests.slice().reverse().map((request) => {
+    box.innerHTML = own.slice().reverse().map((request) => {
       const status = requestStatus(request);
-      const quotes = Array.isArray(request.quotes) ? request.quotes.filter((quote) => quote && quote.isDemo) : [];
+      const quotes = Array.isArray(request.quotes) ? request.quotes.filter((quote) => quote && (live || quote.isDemo)) : [];
       const bestQuote = quotes.length ? quotes.reduce((best, quote) => quote.price < best.price ? quote : best) : null;
       const deadlineText = Number.isFinite(new Date(request.deadline).getTime())
         ? new Date(request.deadline).toLocaleString('vi-VN')
@@ -138,10 +174,10 @@
 
       return `
         <article class="bid-request-card">
-          <div class="bid-request-head"><div><span class="demo-pill">YÊU CẦU DEMO</span><h3>${esc(request.productType)}</h3>
+          <div class="bid-request-head"><div><span class="demo-pill">YÊU CẦU${live ? '' : ' DEMO'}</span><h3>${esc(request.productType)}</h3>
             <p>${esc(request.category || 'Chưa chọn danh mục')} · ${Number(request.people) || 0} người · Hạn nhận báo giá: ${esc(deadlineText)}</p></div>${statusMarkup(status)}</div>
           <div class="bid-target"><span>Giá mục tiêu / sản phẩm</span><strong>${money(request.targetPrice)}</strong></div>
-          <div class="bid-quotes"><h4>Báo giá nhận được <span class="demo-pill">DỮ LIỆU MÔ PHỎNG</span></h4>
+          <div class="bid-quotes"><h4>Báo giá nhận được <span class="demo-pill">${live ? 'TỪ CỬA HÀNG' : 'DỮ LIỆU MÔ PHỎNG'}</span></h4>
             ${quotes.length ? quotes.map((quote) => {
               const selected = request.acceptedQuoteId === quote.id;
               const isBest = bestQuote && quote.id === bestQuote.id;
@@ -152,7 +188,7 @@
               else action = `<button type="button" data-bid-accept="${esc(request.id)}" data-quote-id="${esc(quote.id)}">Chọn phương án</button>`;
               return `<div class="bid-quote ${selected ? 'is-selected' : ''}">
                 <div class="bid-quote-info"><strong>${esc(quote.seller)} ${isBest ? '<span class="demo-pill">GIÁ THẤP NHẤT</span>' : ''}</strong>
-                  <small>${esc(quote.note || 'Không có ghi chú')} · Dự kiến ${Number(quote.leadTime) || 0} ngày${quote.source === 'seller-form' ? ' · Người bán nhập' : ' · Báo giá mẫu'}</small></div>
+                  <small>${esc(quote.note || 'Không có ghi chú')} · Dự kiến ${Number(quote.leadTime) || 0} ngày${live ? '' : quote.source === 'seller-form' ? ' · Người bán nhập' : ' · Báo giá mẫu'}</small></div>
                 <b>${money(quote.price)}</b>${action}
               </div>`;
             }).join('') : '<div class="feature-empty"><p>Chưa có báo giá cho yêu cầu này.</p></div>'}
@@ -219,6 +255,7 @@
       createdAt: Date.now(),
       quotes: []
     };
+    if (live) return submitBid('create', {productType, category: request.category, people, targetPrice, deadline: request.deadline}, event.currentTarget);
     request.quotes = createDemoQuotes(request);
     requests.push(request);
     saveRequests();
@@ -228,7 +265,7 @@
     setActiveTab('seller');
   });
 
-  // Seller submits a quote for a selected buyer request. This is a same-browser demo only.
+  // Seller submits a quote for a selected buyer request.
   document.addEventListener('submit', (event) => {
     const form = event.target.closest('[data-bid-seller-form]');
     if (!form) return;
@@ -251,11 +288,11 @@
     const leadTime = Number(data.get('leadTime'));
     const note = String(data.get('note') || '').trim();
     const errors = [];
-    if (seller.length < 2) errors.push('Nhập tên cửa hàng (ít nhất 2 ký tự).');
+    if (!live && seller.length < 2) errors.push('Nhập tên cửa hàng (ít nhất 2 ký tự).');
     if (!Number.isFinite(price) || price < 1000) errors.push('Giá chào phải từ 1.000đ trở lên.');
     if (!Number.isInteger(leadTime) || leadTime < 1 || leadTime > 90) errors.push('Thời gian giao phải từ 1 đến 90 ngày.');
     const duplicate = (request.quotes || []).some((quote) => String(quote.seller).trim().toLowerCase() === seller.toLowerCase());
-    if (duplicate) errors.push('Tên người bán này đã gửi báo giá cho yêu cầu.');
+    if (!live && duplicate) errors.push('Tên người bán này đã gửi báo giá cho yêu cầu.');
 
     const error = form.querySelector('[data-bid-seller-error]');
     if (errors.length) {
@@ -264,6 +301,7 @@
       return;
     }
 
+    if (live) return submitBid('offer', {id: request.id, price, leadTime, note}, form);
     request.quotes = Array.isArray(request.quotes) ? request.quotes : [];
     request.quotes.push({
       id: `${request.id}-seller-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
@@ -302,16 +340,17 @@
     const status = requestStatus(request);
     if (status !== 'open') {
       if (status === 'expired') request.status = 'expired';
-      saveRequests();
+      if (!live) saveRequests();
       renderBuyerQuotes();
       toast(status === 'expired' ? 'Yêu cầu đã hết hạn, không thể chọn báo giá.' : 'Yêu cầu này đã được khóa.');
       return;
     }
-    const quote = (Array.isArray(request.quotes) ? request.quotes : []).find((item) => item.id === button.dataset.quoteId && item.isDemo);
+    const quote = (Array.isArray(request.quotes) ? request.quotes : []).find((item) => item.id === button.dataset.quoteId && (live || item.isDemo));
     if (!quote) {
-      toast('Không tìm thấy báo giá DEMO hợp lệ.');
+      toast('Không tìm thấy báo giá hợp lệ.');
       return;
     }
+    if (live) return submitBid('accept', {id: request.id, quoteId: quote.id});
     request.acceptedQuoteId = quote.id;
     request.status = 'locked';
     request.lockedAt = Date.now();
@@ -322,12 +361,15 @@
   });
 
   $('#bid-tab-buyer').addEventListener('click', () => setActiveTab('buyer'));
-  $('#bid-tab-seller').addEventListener('click', () => setActiveTab('seller'));
-  $('#bid-tab-compare').addEventListener('click', () => setActiveTab('compare'));
+  $('#bid-tab-seller').addEventListener('click', () => { setActiveTab('seller'); if (live) reloadBids(); });
+  $('#bid-tab-compare').addEventListener('click', () => { setActiveTab('compare'); if (live) reloadBids(); });
 
   window.setInterval(() => {
     if (updateExpiredRequests()) renderAll();
   }, 15000);
 
-  renderAll();
+  if (live) {
+    api.auth.onChange(() => { requests = []; renderAll(); setTimeout(reloadBids, 0); });
+    reloadBids();
+  } else renderAll();
 })();

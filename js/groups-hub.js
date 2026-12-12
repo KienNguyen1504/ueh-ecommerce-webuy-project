@@ -53,6 +53,8 @@
   const WEIGHTS = { missing: 0.40, time: 0.25, price: 0.20, region: 0.15 };
   function scoreGroups(list, { budget = null, region = 'all', category = 'all' } = {}, now = Date.now()) {
     const candidates = list.filter(g => g.state === 'open' && g.endsAt > now && g.missing > 0
+      && (region === 'all' || g.regionCode === region || g.regionCode === 'all')
+      && Number(g.product.group) > 0
       && (budget == null || g.product.group <= budget)
       && (category === 'all' || g.product.category === category));
     const savings = g => g.product.retail > 0 ? (g.product.retail - g.product.group) / g.product.retail : 0;
@@ -143,20 +145,39 @@
   /* ---------- Smart Match UI ---------- */
   const matchForm = document.getElementById('smart-match-form');
   const matchOut = document.getElementById('smart-match-result');
+  let matchRevision = 0;
   async function runMatch(e) {
     e?.preventDefault();
-    const budgetRaw = matchForm.querySelector('[name=budget]').value.replace(/\D/g, '');
+    const ticket = ++matchRevision;
+    const raw = matchForm.elements.budget.value.trim();
+    if (raw && !/^(?:\d+|\d{1,3}(?:[., ]\d{3})+)$/.test(raw)) {
+      matchOut.textContent = 'Nhập ngân sách bằng số nguyên dương (VD 300.000).';
+      return;
+    }
+    const budgetRaw = raw.replace(/\D/g, '');
+    if (raw && (!Number.isSafeInteger(+budgetRaw) || +budgetRaw <= 0)) {
+      matchOut.textContent = 'Ngân sách không hợp lệ.';
+      return;
+    }
     const opts = {
       budget: budgetRaw ? Number(budgetRaw) : null,
       region: matchForm.querySelector('[name=region]').value,
       category: matchForm.querySelector('[name=category]').value
     };
-    let pool = readLocalGroups();
+    let pool = api ? [] : readLocalGroups();
     if (api) {
       try {
-        const res = await api.groups.listOpen({ region: opts.region, pageSize: 48 });
-        pool = res.items.map(fromApi);
-      } catch (err) { matchOut.innerHTML = `<p role="alert">${esc(window.WeBuyAPI.ui.errorMessage(err))}</p>`; return; }
+        matchOut.textContent = 'Đang tìm nhóm…';
+        for (let page = 1; ; page++) {
+          const res = await api.groups.listOpen({ region: opts.region, pageSize: 48, page,
+            category: opts.category === 'all' ? null : opts.category });
+          if (ticket !== matchRevision) return;
+          pool.push(...res.items.map(fromApi));
+          if (page >= (res.totalPages || 1)) break;
+        }
+        // RPC filters by category name, but returns category IDs.
+        opts.category = 'all';
+      } catch (err) { if (ticket !== matchRevision) return; matchOut.innerHTML = `<p role="alert">${esc(window.WeBuyAPI.ui.errorMessage(err))}</p>`; return; }
     }
     const ranked = scoreGroups(pool, opts).slice(0, 3);
     const pct = v => Math.round(v * 100);

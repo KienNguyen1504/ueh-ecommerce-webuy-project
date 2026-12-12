@@ -777,6 +777,8 @@
       remove: productId => v2('reviews.remove', 'delete_my_review', { p_product_id: String(productId) })
     },
 
+    bids: (action, input = {}) => v2('bids.' + action, 'webuy_bids', { p_action: action, p_input: input }),
+
     wallet: {
       get: (limit = 30) => v2('wallet.get', 'get_my_wallet', { p_limit: limit }, true),
       checkin: () => v2('wallet.checkin', 'claim_daily_checkin', {}),
