@@ -29,6 +29,21 @@ async function hmacHex(secret: string, message: string) {
   return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+
+// SH06: the transaction is committed before notifying the sandbox carrier.
+// Do not report a payment failure when the carrier is unavailable.
+async function afterPayment(client:Pick<ReturnType<typeof createClient>,'functions'>, orderId:string) {
+  const task = (async () => {
+    try {
+      const {error} = await client.functions.invoke('create-shipment',{body:{orderId}});
+      if (error && error.context?.status !== 409) console.warn('Shipment pending, retry from order details.');
+    } catch { console.warn('Shipment pending, retry from order details.'); }
+  })();
+  const runtime = (globalThis as {EdgeRuntime?:{waitUntil:(p:Promise<void>)=>void}}).EdgeRuntime;
+  if (runtime) runtime.waitUntil(task);
+  else await task;
+}
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return json(200, { ok: true });
   if (req.method !== 'POST') return json(405, { code: 'METHOD_NOT_ALLOWED' });
@@ -78,5 +93,6 @@ Deno.serve(async req => {
     console.error('payment_callback failed', { code: error.code, message: error.message }); // không log secret/chữ ký
     return json(502, { code: 'CALLBACK_FAILED' });
   }
+  if (data?.paymentStatus === 'SUCCEEDED') await afterPayment(admin, payment.orderId);
   return json(200, { ...data, paymentId: payment.paymentId, orderId: payment.orderId });
 });
