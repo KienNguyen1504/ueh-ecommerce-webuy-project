@@ -1,4 +1,4 @@
-// WeBuy | Edge Function "ghn-shipping"
+// WeBuy | Edge Function "ghn-shipping" (SH02 + SH04 + SH05 + SH07)
 // Actions: provinces | districts | wards | calculate_fee | quote_shipping | sync_status
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -246,22 +246,46 @@ Deno.serve(async (req) => {
       return json(200, { ok: true, action, carrier: 'GHN', ...res });
     }
 
-    // 5) SH04: Báo giá vận chuyển chuẩn WeBuy (GHN ưu tiên + Fallback bảng khu vực + Freeship)
+    // 5) SH04 + SH05: Báo giá vận chuyển chuẩn WeBuy (GHN ưu tiên + Fallback bảng khu vực + Freeship)
     if (action === 'quote_shipping') {
       const provinceId = Number(body.province_id) || 0;
       const toDistrictId = Number(body.to_district_id) || 0;
       const toWardCode = String(body.to_ward_code || '').trim();
-      const regionCode = String(body.region_code || REGION_BY_PROVINCE_ID[provinceId] || 'all').toLowerCase();
-      const netGoods = Math.max(0, Number(body.net_goods ?? body.subtotal) || 0);
-      const weight = Math.min(30000, Math.max(100, Number(body.weight) || 500));
+      // Only a verified cart can receive a redeemable quote. The legacy
+      // estimator may accept a subtotal, but never returns a checkout ID.
+      const checkout = body.cart_item_ids !== undefined;
+      const regionCode = checkout ? (REGION_BY_PROVINCE_ID[provinceId] || 'all')
+        : String(body.region_code || REGION_BY_PROVINCE_ID[provinceId] || 'all').toLowerCase();
+      let userId: string | null = null;
+      let itemIds: string[] = [];
+      let netGoods = Math.max(0, Number(body.net_goods ?? body.subtotal) || 0);
+      const weight = checkout ? 500 : Math.min(30000, Math.max(100, Number(body.weight) || 500));
+      if (checkout) {
+        if (!Number.isSafeInteger(provinceId) || provinceId <= 0 || !Number.isSafeInteger(toDistrictId) ||
+            toDistrictId <= 0 || !/^[a-z0-9_-]{1,20}$/i.test(toWardCode) ||
+            !Array.isArray(body.cart_item_ids) || body.cart_item_ids.length === 0) {
+          return json(400, { ok: false, code: 'INVALID_DESTINATION_OR_CART' });
+        }
+        const Authorization = req.headers.get('Authorization') || '';
+        const client = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization } } });
+        const { data: auth } = await client.auth.getUser();
+        if (!auth?.user) return json(401, { ok: false, code: 'UNAUTHORIZED' });
+        userId = auth.user.id;
+        itemIds = [...new Set(body.cart_item_ids.map(id => String(id).toLowerCase()))].sort();
+        const { data: cart, error } = await client.rpc('quote_checkout', {
+          p_cart_item_ids: itemIds, p_region_code: regionCode,
+        });
+        if (error || !cart?.subtotal) return json(409, { ok: false, code: 'CART_CHANGED' });
+        netGoods = cart.subtotal;
+      }
 
-      // Lấy cấu hình ngưỡng freeship & giá fallback từ bảng shipping_zones
-      const { data: zoneQuote } = await admin.rpc('shipping_quote', {
-        p_region: regionCode,
-        p_subtotal: netGoods,
+      const { data: zoneQuote, error: zoneError } = await admin.rpc('shipping_quote', {
+        p_region: regionCode, p_subtotal: netGoods,
       });
-
-      const freeThreshold = zoneQuote?.freeThreshold ? Number(zoneQuote.freeThreshold) : 499000;
+      if (checkout && (zoneError || !zoneQuote)) {
+        return json(503, { ok: false, code: 'ZONE_UNAVAILABLE' });
+      }
+      const freeThreshold = zoneQuote ? zoneQuote.freeThreshold : 499000;
       const fallbackRawFee = Number(zoneQuote?.baseFee ?? 32000);
       const fallbackEtaDays = Number(zoneQuote?.etaDays ?? 5);
 
@@ -276,17 +300,17 @@ Deno.serve(async (req) => {
       if (token && shopId && toDistrictId > 0 && toWardCode) {
         try {
           const ghn = await calcGhnFeeAndLead(base, token, shopId, {
-            fromDistrictId: Number(body.from_district_id || Deno.env.get('GHN_FROM_DISTRICT_ID') || 1452),
-            fromWardCode: String(body.from_ward_code || Deno.env.get('GHN_FROM_WARD_CODE') || '21012'),
+            fromDistrictId: Number((!checkout && body.from_district_id) || Deno.env.get('GHN_FROM_DISTRICT_ID') || 1452),
+            fromWardCode: String((!checkout && body.from_ward_code) || Deno.env.get('GHN_FROM_WARD_CODE') || '21012'),
             toDistrictId,
             toWardCode,
             weight,
-            length: Math.max(1, Number(body.length) || 20),
-            width: Math.max(1, Number(body.width) || 15),
-            height: Math.max(1, Number(body.height) || 10),
+            length: checkout ? 20 : Math.max(1, Number(body.length) || 20),
+            width: checkout ? 15 : Math.max(1, Number(body.width) || 15),
+            height: checkout ? 10 : Math.max(1, Number(body.height) || 10),
             insuranceValue: netGoods,
           });
-          if (ghn.rawFee > 0) {
+          if (Number.isSafeInteger(ghn.rawFee) && ghn.rawFee > 0) {
             rawShippingFee = ghn.rawFee;
             etaDays = ghn.etaDays;
             expectedDeliveryAt = ghn.expectedDeliveryAt;
@@ -305,11 +329,23 @@ Deno.serve(async (req) => {
         fallbackReason = 'Thiếu district_id/ward_code hoặc chưa cấu hình GHN';
       }
 
-      const qualifiesFree = netGoods > 0 && netGoods >= freeThreshold;
+      const qualifiesFree = netGoods > 0 && freeThreshold != null && netGoods >= freeThreshold;
       const shippingDiscount = qualifiesFree ? rawShippingFee : 0;
       const shippingFee = Math.max(0, rawShippingFee - shippingDiscount);
 
+      let shippingQuoteId: string | null = null;
+      if (userId) {
+        await admin.from('shipping_quotes').delete().lt('expires_at', new Date().toISOString());
+        const { data: saved, error } = await admin.from('shipping_quotes').insert({
+          user_id: userId, item_ids: itemIds, region_code: regionCode, province_id: provinceId,
+          district_id: toDistrictId, ward_code: toWardCode, subtotal: netGoods,
+          carrier, raw_fee: rawShippingFee, customer_fee: shippingFee, expected_delivery_at: expectedDeliveryAt,
+        }).select('id').single();
+        if (error || !saved?.id) return json(503, { ok: false, code: 'QUOTE_SAVE_FAILED' });
+        shippingQuoteId = saved.id;
+      }
       return json(200, {
+        shippingQuoteId,
         ok: true,
         action,
         carrier,
@@ -341,10 +377,15 @@ Deno.serve(async (req) => {
 
       const { data: order, error: orderErr } = await admin
         .from('orders')
-        .select('id, user_id, tracking_code, fulfillment_status, ghn_status')
+        .select('id, user_id, status, tracking_code, fulfillment_status, ghn_status, shipped_at, delivered_at')
         .eq('id', orderId)
         .single();
       if (orderErr || !order) return json(404, { ok: false, code: 'ORDER_NOT_FOUND' });
+      if (order.user_id !== authData.user.id) {
+        const { data: profile } = await admin.from('profiles').select('role').eq('id', authData.user.id).single();
+        if (profile?.role !== 'admin') return json(403, { ok: false, code: 'FORBIDDEN' });
+      }
+      if (order.status !== 'PAID_DEMO') return json(409, { ok: false, code: 'ORDER_NOT_PAID' });
       if (!order.tracking_code) {
         return json(409, { ok: false, code: 'NO_TRACKING_CODE', message: 'Đơn chưa có mã vận đơn GHN.' });
       }
@@ -353,19 +394,28 @@ Deno.serve(async (req) => {
         method: 'POST',
         body: { order_code: order.tracking_code },
       });
-      const ghnStatus = String(detail?.status || 'ready_to_pick').toLowerCase();
-      const mapped = GHN_TO_FULFILLMENT[ghnStatus] || order.fulfillment_status;
-
+      const ghnStatus = String(detail?.status || '').trim().toLowerCase();
+      if (!ghnStatus || (detail?.order_code && detail.order_code !== order.tracking_code)) {
+        return json(502, { ok: false, code: 'INVALID_SHIPMENT' });
+      }
+      const mapped = Object.hasOwn(GHN_TO_FULFILLMENT, ghnStatus)
+        ? GHN_TO_FULFILLMENT[ghnStatus] : order.fulfillment_status;
+      const stages = ['WAITING_PICKUP', 'SHIPPING', 'DELIVERED', 'RETURNED'];
+      if (stages.indexOf(mapped) < stages.indexOf(order.fulfillment_status)) {
+        return json(409, { ok: false, code: 'STALE_SHIPMENT' });
+      }
       const patch: Record<string, unknown> = { ghn_status: ghnStatus, fulfillment_status: mapped };
-      if (mapped === 'SHIPPING') patch.shipped_at = new Date().toISOString();
-      if (mapped === 'DELIVERED') patch.delivered_at = new Date().toISOString();
-
-      await admin.from('orders').update(patch).eq('id', order.id);
+      if (mapped === 'SHIPPING' && !order.shipped_at) patch.shipped_at = new Date().toISOString();
+      if (mapped === 'DELIVERED' && !order.delivered_at) patch.delivered_at = new Date().toISOString();
+      const { data: saved, error } = await admin.from('orders').update(patch)
+        .eq('id', order.id).eq('tracking_code', order.tracking_code).eq('status', 'PAID_DEMO')
+        .eq('fulfillment_status', order.fulfillment_status).select('id').maybeSingle();
+      if (error || !saved) return json(409, { ok: false, code: 'SHIPMENT_NOT_UPDATED' });
 
       if (mapped !== order.fulfillment_status && ['SHIPPING', 'DELIVERED'].includes(mapped)) {
         await admin.rpc('notify', {
-          p_user: order.user_id,
-          p_event: `order:${order.id}:ghn:${mapped}`,
+          p_user_id: order.user_id,
+          p_event_id: `order:${order.id}:ghn:${mapped}`,
           p_type: 'order',
           p_title: mapped === 'SHIPPING' ? `Đơn ${order.id} đang được GHN giao` : `Đơn ${order.id} đã giao thành công`,
           p_body: `Mã vận đơn GHN: ${order.tracking_code}`,
