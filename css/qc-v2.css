@@ -161,3 +161,44 @@ div.catalog-toolbar .catalog-advanced label.hub-check:has(input:checked){border-
 .admin-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 10px; background: #fff; border: 1px solid var(--color-border, #dfe5df); }
 .admin-thumb-lg { width: 96px; height: 96px; }
 .admin-image-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+
+/* P1-02 • Admin Center */
+.admin-page [hidden] { display: none !important; }
+.admin-page .admin-hero { padding: 24px clamp(16px, 3vw, 34px); }
+.admin-hero p { margin-bottom: 0; overflow-wrap: anywhere; }
+.admin-page .admin-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 20px 0 14px; }
+.admin-page .admin-tabs button { font-size: 14px; white-space: nowrap; }
+.admin-page .admin-tabs [aria-selected="true"] { background: #08634b; color: white; border-color: #08634b; }
+#admin-tools { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.admin-access { background: #fff; padding: 24px; border: 1px solid #d8e6df; border-radius: 18px; }
+.admin-access h2, #voucher-form h2 { margin-top: 0; }
+.admin-access .btn { margin: 15px 8px 0 0; }
+.admin-root { min-width: 0; }
+.admin-root[aria-busy="true"] { opacity: .75; cursor: progress; }
+.admin-root .admin-filter { margin: 0 0 14px; }
+.admin-filter input[type="search"] { width: min(300px, 100%); }
+.admin-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0; font-size: 14px; }
+.admin-pagination span { margin-right: auto; }
+.admin-page button:disabled { cursor: not-allowed; opacity: .55; }
+.admin-page .admin-table select { font: inherit; padding: 8px; border: 1px solid #ccdcd3; background: white; border-radius: 8px; }
+.admin-page .admin-table td { overflow-wrap: anywhere; min-width: 85px; }
+.admin-page .admin-table td:first-child { min-width: 178px; }
+.admin-page .admin-table th { white-space: nowrap; }
+.admin-order-detail summary { color: #08634b; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.admin-order-detail > div { width: min(260px, 75vw); padding: 8px 0; line-height: 1.5; }
+.admin-item { display: flex; gap: 10px; padding: 10px 0; align-items: center; border-block: 1px solid #edf2ed; }
+#voucher-form { grid-template-columns: repeat(auto-fit,minmax(min(100%,205px),1fr)); }
+#voucher-form label { min-width: 0; }
+#voucher-form input:not([type=checkbox]), #voucher-form select { width: 100%; min-width: 0; }
+#voucher-form .hub-check { display: flex; align-items: center; gap: 8px; }
+#voucher-form input[type=checkbox] { width: 18px; accent-color: #08634b; }
+@media(max-width:640px) {
+  .admin-page .admin-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+  .admin-page .admin-tabs button { white-space: normal; padding: 9px 5px; }
+  .admin-page .admin-filter label, .admin-page .admin-filter input, .admin-page .admin-filter select { width: 100%; min-width: 0; }
+  .admin-page .admin-filter button { flex: 1; }
+  .admin-page .admin-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .admin-page .admin-kpi { padding: 12px; overflow-wrap: anywhere; }
+  .admin-page .admin-kpi strong { font-size: 19px; }
+  .admin-pagination span { width: 100%; }
+}
