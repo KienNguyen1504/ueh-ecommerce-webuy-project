@@ -146,7 +146,37 @@
     put('reviews', list);
   }
 
-  async function renderReviews() {
+  // P1-05: chỉ người đã mua và thanh toán (server kiểm tra) mới viết, sửa, xóa đánh giá của chính mình.
+  const REVIEW_PAGE = 10;
+  let reviewRun = 0, reviewShown = REVIEW_PAGE;
+  function deleteLocalReview(productId) {
+    put('reviews', get('reviews', []).filter(r => !(r.productId === String(productId) && r.uid === uid())));
+  }
+  const reviewTitle = '<h2 id="reviews-title">Đánh giá từ người mua</h2>';
+  function reviewDistribution(data) {
+    if (!data.count || !data.distribution) return '';
+    return `<ul class="reviews-dist" aria-label="Phân bố số sao">${[5, 4, 3, 2, 1].map(n => {
+      const c = Number(data.distribution[n] || 0), pct = Math.round(c * 100 / data.count);
+      return `<li><span>${n}★</span><span class="reviews-dist-bar" aria-hidden="true"><span style="width:${pct}%"></span></span><span>${c}</span></li>`;
+    }).join('')}</ul>`;
+  }
+  function reviewForm(data) {
+    const signedIn = !api || !!window.WeBuyAuthUI?.getSession?.();
+    if (!data.canReview) {
+      if (api && !signedIn) return `<p class="muted review-hint">Chỉ người đã mua và thanh toán sản phẩm này mới viết được đánh giá. <a href="login.html?next=${encodeURIComponent('product-detail.html' + location.search)}">Đăng nhập</a> để đánh giá.</p>`;
+      return `<p class="muted review-hint">Chỉ người đã ${api ? 'mua và thanh toán' : 'đặt mua'} sản phẩm này mới viết được đánh giá.${data.myReview ? ' Đơn mua của bạn không còn hợp lệ nên không sửa được đánh giá cũ, bạn vẫn có thể xóa.' : ''}</p>
+        ${data.myReview ? '<button class="btn btn-outline btn-sm" type="button" data-review-delete>Xóa đánh giá của tôi</button>' : ''}`;
+    }
+    const mine = data.myReview;
+    return `<form class="review-form" id="review-form"><fieldset><legend>${mine ? 'Sửa đánh giá của bạn' : 'Viết đánh giá'}</legend>
+        ${mine && mine.status === 'hidden' ? '<p class="review-hidden-note" role="note">Đánh giá này đang bị quản trị viên ẩn nên người khác không thấy. Bạn vẫn sửa hoặc xóa được.</p>' : ''}
+        <div class="review-stars" role="radiogroup" aria-label="Số sao">${[5, 4, 3, 2, 1].map(n => `<label><input type="radio" name="rating" value="${n}" ${mine?.rating === n ? 'checked' : ''} required> ${n}★</label>`).join('')}</div>
+        <label class="sr-only" for="review-content">Nội dung</label><textarea id="review-content" name="content" maxlength="1000" rows="3" placeholder="Chất lượng, đóng gói, trải nghiệm mua chung...">${esc(mine?.content || '')}</textarea>
+        <div class="review-actions"><button class="btn btn-primary" type="submit">${mine ? 'Lưu thay đổi' : 'Gửi đánh giá'}</button>
+        ${mine ? '<button class="btn btn-outline" type="button" data-review-delete>Xóa đánh giá</button>' : ''}</div>
+        <p class="form-error" role="alert" data-review-error hidden></p></fieldset></form>`;
+  }
+  async function renderReviews(opts = {}) {
     const id = new URLSearchParams(location.search).get('id');
     const anchor = document.querySelector('.details-description') || document.querySelector('main');
     if (!id || !anchor || !byId(id) && !api) return;
@@ -158,36 +188,59 @@
       box.setAttribute('aria-labelledby', 'reviews-title');
       anchor.insertAdjacentElement('afterend', box);
     }
-    box.innerHTML = '<h2 id="reviews-title">Đánh giá từ người mua</h2><div class="fx-skeleton reviews-skeleton" aria-hidden="true"></div>';
+    const run = ++reviewRun;
+    if (!opts.keep) { reviewShown = REVIEW_PAGE; box.innerHTML = reviewTitle + '<div class="fx-skeleton reviews-skeleton" aria-hidden="true"></div>'; }
     let data;
-    try { data = api ? await api.reviews.list(id) : localReviews(id); }
-    catch (err) { box.innerHTML = `<h2 id="reviews-title">Đánh giá từ người mua</h2><p role="alert" class="muted">${esc(api ? api.ui.errorMessage(err) : err.message)}</p>`; return; }
-    const form = data.canReview ? `<form class="review-form" id="review-form"><fieldset><legend>${data.myReview ? 'Sửa đánh giá của bạn' : 'Viết đánh giá'}</legend>
-        <div class="review-stars" role="radiogroup" aria-label="Số sao">${[5, 4, 3, 2, 1].map(n => `<label><input type="radio" name="rating" value="${n}" ${data.myReview?.rating === n ? 'checked' : ''} required> ${n}★</label>`).join('')}</div>
-        <label class="sr-only" for="review-content">Nội dung</label><textarea id="review-content" name="content" maxlength="1000" rows="3" placeholder="Chất lượng, đóng gói, trải nghiệm mua chung...">${esc(data.myReview?.content || '')}</textarea>
-        <button class="btn btn-primary" type="submit">Gửi đánh giá</button></fieldset></form>`
-      : `<p class="muted review-hint">Chỉ người đã ${api ? 'mua và thanh toán' : 'đặt mua'} sản phẩm này mới viết được đánh giá.</p>`;
-    box.innerHTML = `<h2 id="reviews-title">Đánh giá từ người mua</h2>
+    try { data = api ? await api.reviews.list(id, reviewShown, 0) : localReviews(id); }
+    catch (err) { if (run === reviewRun) box.innerHTML = `${reviewTitle}<p role="alert" class="muted">${esc(api ? api.ui.errorMessage(err) : err.message)}</p>`; return; }
+    if (run !== reviewRun) return;
+    const items = api ? data.items : data.items.slice(0, reviewShown);
+    box.innerHTML = `${reviewTitle}
       <div class="reviews-summary"><strong class="reviews-avg">${data.count ? Number(data.average).toFixed(1) : '–'}</strong>
         <span class="reviews-stars" aria-label="${data.average} trên 5 sao">${data.count ? stars(data.average) : '☆☆☆☆☆'}</span>
-        <span>${data.count} đánh giá${api ? '' : ''}</span></div>
-      ${form}
-      <ul class="reviews-list">${data.items.length ? data.items.map(r => `<li><div><strong>${esc(r.author)}</strong> <span class="reviews-stars">${stars(r.rating)}</span>
+        <span>${data.count} đánh giá</span></div>
+      ${reviewDistribution(data)}
+      ${reviewForm(data)}
+      <ul class="reviews-list">${items.length ? items.map(r => `<li${r.mine ? ' class="is-mine"' : ''}><div><strong>${esc(r.author)}</strong> <span class="reviews-stars" aria-label="${r.rating} sao">${stars(r.rating)}</span>
         <small>${new Date(r.createdAt).toLocaleDateString('vi-VN')}${r.mine ? ' · của bạn' : ''} · Đã mua hàng</small></div>${r.content ? `<p>${esc(r.content)}</p>` : ''}</li>`).join('')
-        : '<li class="muted">Chưa có đánh giá. Đánh giá chỉ đến từ người đã mua, WeBuy không tạo đánh giá mẫu.</li>'}</ul>`;
+        : '<li class="muted">Chưa có đánh giá. Đánh giá chỉ đến từ người đã mua, WeBuy không tạo đánh giá mẫu.</li>'}</ul>
+      ${data.count > items.length ? `<button class="btn btn-outline btn-sm reviews-more" type="button" data-review-more>Xem thêm đánh giá (${data.count - items.length})</button>` : ''}`;
+    const fail = (err, target) => {
+      const msg = api ? api.ui.errorMessage(err) : err.message;
+      if (err && err.code === 'PURCHASE_REQUIRED') { toast(msg, true); renderReviews({ keep: true }); return; }
+      const slot = box.querySelector('[data-review-error]');
+      if (slot) { slot.textContent = msg; slot.hidden = false; }
+      else toast(msg, true);
+    };
     box.querySelector('#review-form')?.addEventListener('submit', async e => {
       e.preventDefault();
       const fd = new FormData(e.target);
       const btn = e.target.querySelector('[type=submit]');
+      const rating = Number(fd.get('rating')), content = String(fd.get('content') || '');
+      if (!(rating >= 1 && rating <= 5)) return fail(new Error('Hãy chọn từ 1 đến 5 sao.'));
       try {
-        if (api) await api.ui.withLoading(btn, () => api.reviews.save(id, Number(fd.get('rating')), fd.get('content')));
-        else saveLocalReview(id, Number(fd.get('rating')), fd.get('content'));
-        renderReviews();
-      } catch (err) {
-        const msg = api ? api.ui.errorMessage(err) : err.message;
-        e.target.insertAdjacentHTML('beforeend', `<p role="alert" class="form-error">${esc(msg)}</p>`);
-      }
+        if (api) await api.ui.withLoading(btn, () => api.reviews.save(id, rating, content));
+        else saveLocalReview(id, rating, content);
+        await renderReviews({ keep: true });
+        toast('Đã lưu đánh giá của bạn.');
+      } catch (err) { fail(err); }
     });
+    box.querySelectorAll('[data-review-delete]').forEach(btn => btn.addEventListener('click', async () => {
+      if (!confirm('Xóa đánh giá của bạn cho sản phẩm này?')) return;
+      try {
+        if (api) await api.ui.withLoading(btn, () => api.reviews.remove(id));
+        else deleteLocalReview(id);
+        await renderReviews({ keep: true });
+        toast('Đã xóa đánh giá.');
+      } catch (err) { fail(err, btn); }
+    }));
+    box.querySelector('[data-review-more]')?.addEventListener('click', () => { reviewShown = Math.min(reviewShown + REVIEW_PAGE, 50); renderReviews({ keep: true }); });
+  }
+  function toast(msg, error) {
+    const el = document.getElementById('app-toast');
+    if (!el) return;
+    el.textContent = msg; el.className = 'app-toast show' + (error ? ' is-error' : '');
+    setTimeout(() => el.classList.remove('show'), 2600);
   }
 
   /* ------------------------------------------------------------------ Hồ sơ: đã xem / đã mua */
@@ -212,6 +265,13 @@
       const id = new URLSearchParams(location.search).get('id');
       if (id) recordView(id);
       renderReviews();
+      // Đăng nhập/đăng xuất ở tab này: tải lại quyền đánh giá theo tài khoản mới.
+      let lastUser;
+      window.addEventListener('webuy:session', e => {
+        const u = e.detail?.session?.user?.id || null;
+        if (lastUser !== undefined && u !== lastUser) renderReviews();
+        lastUser = u;
+      });
     }
     if (page === 'cart.html') {
       renderCartSuggestions();
@@ -226,6 +286,6 @@
   window.WeBuyExtras = {
     SHIPPING_ZONES, shippingQuote, currentRegion,
     vouchers, voucherQuote, redeemVoucher, releaseVoucher, saveVouchers: list => put('vouchers', list), redemptions,
-    recordView, recent, purchased, cartSuggestions, localReviews, saveLocalReview
+    recordView, recent, purchased, cartSuggestions, localReviews, saveLocalReview, deleteLocalReview
   };
 })();

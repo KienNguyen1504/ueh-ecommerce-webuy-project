@@ -218,3 +218,13 @@ div.catalog-toolbar .catalog-advanced label.hub-check:has(input:checked){border-
 .admin-chart details { margin-top: 8px; }
 .admin-chart summary { cursor: pointer; color: var(--color-primary, #0d6b47); font-weight: 600; }
 @media (max-width: 640px) { .admin-bars { height: 140px; } }
+
+/* P1-05: đánh giá — phân bố sao, sửa/xóa đánh giá của mình */
+.reviews-dist { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 4px; max-width: 360px; }
+.reviews-dist li { display: grid; grid-template-columns: 32px 1fr 28px; align-items: center; gap: 8px; font-size: 13px; color: var(--color-text-muted, #5b665f); }
+.reviews-dist-bar { display: block; height: 8px; border-radius: 4px; background: #edf1ec; overflow: hidden; }
+.reviews-dist-bar span { display: block; height: 100%; background: #e3a008; border-radius: 4px; }
+.review-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.review-hidden-note { margin: 0; padding: 8px 10px; border-radius: 10px; background: #fff7e6; color: #7a4b00; font-size: 13px; }
+.reviews-list li.is-mine { background: #f5faf6; padding-left: 10px; padding-right: 10px; border-radius: 10px; }
+.reviews-more { margin-top: 10px; }
