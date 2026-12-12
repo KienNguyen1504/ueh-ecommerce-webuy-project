@@ -1027,7 +1027,7 @@ const normalizeSearchText = (text) =>
   renderCart();
   renderCheckout();
   renderProfile();
-  if (!get('location', null)) {
+  if (!(liveCommerce && page === 'checkout.html') && !get('location', null)) {
     let shouldPrompt = true;
     try {
       if (localStorage.getItem('webuy_location_prompted')) shouldPrompt = false;

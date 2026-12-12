@@ -29,6 +29,19 @@
   #shipping-options select { width: 100%; min-width: 0; padding: 12px; font: inherit; color: #224833; background: white; border: 1px solid #d7e6dd; border-radius: 9px; }
   #shipping-options select:disabled { background: #f5f8f6; }
   #ghn-note { font-size: 14px; }
+  #ghn-destination:not([hidden]) { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr)); }
+  #ghn-destination .form-field { min-width: 0; margin: 0; }
+  #ghn-note, #ghn-retry { grid-column: 1 / -1; justify-self: start; }
+  #ghn-note:empty, #ghn-retry[hidden], #delivery-info[hidden] { display: none; }
+  #delivery-info { margin: 16px 0; padding: 14px 16px; border-radius: 12px; background: #eff8f1; color: #164c36; font-size: 14px; }
+  #delivery-info strong { display: block; margin-bottom: 4px; color: #0d6041; }
+  .checkout-layout > * { min-width: 0; }
+  #checkout-summary { overflow-wrap: anywhere; }
+  @media (max-width: 580px) {
+    #checkout-form .form-field :is(input, textarea, select) { font-size: 16px; }
+    #checkout-summary .voucher-row { flex-wrap: wrap; }
+    #checkout-summary .voucher-row input { min-width: 0; flex: 1 1 120px; }
+  }
  </style>
  </head>
  <body>
@@ -197,8 +210,10 @@
          <div class="form-field"><label for="ghn-district">Quận / Huyện</label><select id="ghn-district"></select></div>
          <div class="form-field"><label for="ghn-ward">Phường / Xã</label><select id="ghn-ward"></select></div>
          <p id="ghn-note" class="muted" role="status"></p>
+         <button id="ghn-retry" type="button" class="btn btn-outline btn-sm" hidden>Thử lại</button>
         </div>
        </div>
+       <div id="delivery-info" role="status" hidden></div>
        <div class="method-note">
         <strong>
          Phương thức
@@ -309,9 +324,9 @@
   <script defer src="js/api-config.js"></script>
   <script defer src="js/api-client.js?v=20261213-wallet-sync"></script>
   <script defer src="js/auth-ui.js?v=20261212-img"></script>
-  <script defer src="js/supabase-commerce.js?v=20261213-wallet-sync"></script>
+  <script defer src="js/supabase-commerce.js?v=20261213-sh08"></script>
   <script defer src="js/commerce-extras.js"></script>
-  <script defer="" src="js/app.js?v=20261212-img">
+  <script defer="" src="js/app.js?v=20261213-sh08">
   </script>
   <script defer="" src="js/analytics.js?v=20261213-p210"></script>
   <!-- Tính năng 11: Xu WeBuy (điểm danh, trò chơi) -->

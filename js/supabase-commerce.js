@@ -295,6 +295,10 @@
     if (checkoutRequest) return;
     const seq = ++destinationSeq;
     const note = byId('ghn-note');
+    const retry = byId('ghn-retry');
+    retry.hidden = true;
+    retry.onclick = () => changeDestination({ target: event.target });
+    byId('checkout-address').placeholder = usesGhn() ? 'Số nhà, tên đường, tòa nhà' : 'Số nhà, đường, phường/xã, tỉnh/thành';
     const fields = [
       ['ghn-province','provinces','provinceId','provinceName','Chọn tỉnh / thành phố'],
       ['ghn-district','districts','districtId','districtName','Chọn quận / huyện'],
@@ -319,11 +323,16 @@
       });
       if (seq !== destinationSeq) return;
       const el = byId(id);
-      for (const row of data) el.add(new Option(row[label], String(row[key])));
-      el.disabled = !data.length;
-      note.textContent = data.length ? '' : 'Không có dữ liệu khu vực. Bạn có thể bỏ chọn GHN để dùng phí theo vùng.';
+      const options = data.filter(row => row[key] && row[label] && !/^test\b/i.test(row[label]));
+      options.sort((a, b) => a[label].localeCompare(b[label], 'vi'));
+      for (const row of options) el.add(new Option(row[label], String(row[key])));
+      retry.hidden = options.length > 0;
+      el.disabled = !options.length;
+      note.textContent = options.length ? '' : 'Không có dữ liệu khu vực. Bạn có thể bỏ chọn GHN để dùng phí theo vùng.';
     } catch (error) {
-      if (seq === destinationSeq) note.textContent = errorText(error);
+      if (seq !== destinationSeq) return;
+      note.textContent = errorText(error);
+      retry.hidden = false;
     }
   }
 
@@ -348,6 +357,8 @@
     if (!box || !ready.length || !session) return;
     if (checkoutRequest) return;
     const seq = ++quoteSeq;
+    const delivery = byId('delivery-info');
+    delivery.hidden = true;
     observedBalance = walletBalance();
     promo.quote = null;
     const submit = byId('checkout-form').querySelector('[type="submit"]');
@@ -396,6 +407,19 @@
         updateClocks();
       }
       const zoneText = ship ? (ship.fallbackUsed ? 'GHN chưa có giá, dùng phí theo vùng' : 'GHN') : (q.shipping?.zone || '');
+      if (!err && promo.quote) {
+        const carrier = ship && !ship.fallbackUsed ? 'GHN' : 'Giao theo khu vực';
+        const eta = q.shipping?.expectedDeliveryAt;
+        const days = Number(q.shipping?.etaDays);
+        let schedule = days > 0 ? ` · Dự kiến ${days} ngày` : '';
+        if (eta && Number.isFinite(Date.parse(eta))) {
+          const date = new Date(eta).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+          schedule = ' · Dự kiến giao ' + date;
+        }
+        const fee = q.shippingFee ? 'Phí giao hàng ' + money(q.shippingFee) : 'Miễn phí giao hàng';
+        delivery.innerHTML = `<strong>${carrier}${schedule}</strong>${fee} · Tổng thanh toán ${money(q.total)}`;
+        delivery.hidden = false;
+      }
       const support = Math.max(0, Number(q.shipping?.baseFee || 0) - q.shippingFee);
       const freeText = q.shipping?.freeThreshold ? ` · miễn phí từ ${money(q.shipping.freeThreshold)}` : '';
       const errHtml = err ? `<p class="form-error" role="alert">${esc(insufficient ? 'Ví chưa đủ 10 Xu. Bỏ chọn Dùng Xu để tiếp tục hoặc tích thêm Xu.' : err.message || err.code)}</p>` : '';
@@ -585,6 +609,18 @@
       if (!itemIds.length) return;
       const input = new FormData(form);
       const shipping = Object.fromEntries(['name', 'phone', 'address'].map(name => [name, input.get(name)]));
+      if (usesGhn()) {
+        const locality = ['ghn-ward', 'ghn-district', 'ghn-province'].map(id => byId(id).selectedOptions[0].text);
+        const street = shipping.address.trim();
+        shipping.address = [street, ...locality].join(', ');
+        if (!street || shipping.address.length > 200) {
+          byId('live-order-status').textContent = street
+            ? 'Vui lòng rút gọn địa chỉ. Tổng độ dài tối đa 200 ký tự.'
+            : 'Vui lòng nhập số nhà và tên đường.';
+          byId('checkout-address').focus();
+          return;
+        }
+      }
       shipping.regionCode = promo.quote.regionCode;
       if (promo.quote.shippingQuoteId) shipping.shippingQuoteId = promo.quote.shippingQuoteId;
       const coins = promo.coins ? Number(promo.quote?.coinUsed || 0) : 0;
