@@ -92,8 +92,8 @@ ok(r.status === 200, 'add cart', r.body);
 const items = r.body.items.map(i => i.id);
 r = await rpc(db, A, 'quote_checkout', { p_cart_item_ids: items, p_region_code: 'hcm', p_voucher_code: 'webuy10', p_use_coins: 500 });
 ok(r.status === 200, 'quote', r.body);
-// subtotal 299000; voucher 10% = 29900 (max 30000); coin cap = 10% of 299000 /100 = 299 Xu; ship hcm free >=299000 -> 0
-ok(r.body.subtotal === 299000 && r.body.voucherDiscount === 29900 && r.body.coinUsed === 299 && r.body.shippingFee === 0 && r.body.total === 299000 - 29900 - 29900, 'quote math', r.body);
+// subtotal 299000; voucher 10% = 29900 (max 30000); coin cap = 10% of 299000 /100 = 299 Xu; net 239200 below HCM threshold => 18000
+ok(r.body.subtotal === 299000 && r.body.voucherDiscount === 29900 && r.body.coinUsed === 299 && r.body.shippingFee === 18000 && r.body.total === 299000 - 29900 - 29900 + 18000, 'quote math', r.body);
 r = await rpc(db, A, 'quote_checkout', { p_cart_item_ids: items, p_region_code: 'ag', p_voucher_code: 'NOPE' });
 ok(r.body.voucherError?.code === 'VOUCHER_NOT_FOUND' && r.body.shippingFee === 32000, 'quote voucher error + ship other region', r.body);
 r = await rpc(db, A, 'quote_checkout', { p_cart_item_ids: items, p_use_coins: 5 });
@@ -102,8 +102,7 @@ ok(r.body.coinError?.code === 'COINS_BELOW_MIN', 'min 10 coins', r.body);
 const ship = { name: 'Nguyễn An', phone: '0912345678', address: '59C Nguyễn Đình Chiểu, Q3', regionCode: 'hcm', total: 1 };
 const key = randomUUID();
 r = await rpc(db, A, 'place_order', { p_cart_item_ids: items, p_shipping: ship, p_client_request_id: key, p_voucher_code: 'WEBUY10', p_use_coins: 500 });
-ok(r.status === 200 && r.body.total === 239200 && r.body.coinUsed === 299 && r.body.voucherDiscount === 29900 && r.body.shippingFee === 0, 'place order totals (client total ignored)', r.body);
-ok(r.body.rawShippingFee===18000 && r.body.shippingDiscount===18000 && !r.body.shippingFeeEstimated, 'SH05 free delivery keeps the full subsidy');
+ok(r.status === 200 && r.body.total === 257200 && r.body.coinUsed === 299 && r.body.voucherDiscount === 29900 && r.body.shippingFee === 18000, 'place order totals (client total ignored)', r.body);
 const O1 = r.body.id;
 let w = await rpc(db, A, 'get_my_wallet', {});
 ok(w.body.balance === 201 && w.body.ledgerTotal === 201, 'wallet debited', w.body);
@@ -132,7 +131,9 @@ ok((await q(`select used_count from vouchers where code='WEBUY10'`))[0].used_cou
 // new customer voucher
 r = await rpc(db, A, 'place_order', { p_cart_item_ids: items2, p_shipping: ship, p_client_request_id: randomUUID(), p_voucher_code: 'BANMOI50K' });
 ok(r.status === 200 && r.body.voucherDiscount === 50000, 'new customer voucher (no active orders)', r.body);
-const O2 = r.body.id; // 429000 - 50000, ship hcm free -> 379000
+ok(r.body.rawShippingFee===18000 && r.body.shippingDiscount===18000 && !r.body.shippingFeeEstimated, 'SH05 free delivery keeps the full subsidy');
+const O2 = r.body.id;
+ok(!(await q("select public.claim_waybill($1) as job",[O2]))[0].job,'SH06 unpaid order rejected'); // 429000 - 50000, ship hcm free -> 379000
 ok(r.body.total === 379000, 'O2 total', r.body.total);
 
 // voucher last slot race (sequential): limit 1
@@ -197,8 +198,19 @@ ok(r.body.items[0].rating.count === 1, 'rating in product_json');
 r = await rpc(db, A, 'save_my_review', { p_product_id: '3', p_rating: 9 });
 ok(r.status === 400, 'rating range');
 
-await q(`update orders set carrier='GHN',tracking_code='GHN-TEST',ghn_status='ready_to_pick',raw_shipping_fee=51500,
-  expected_delivery_at='2030-02-02' where id=$1`,[O2]);
+// SH06. A callback and a manual retry cannot both acquire the same waybill.
+const claim = async () => (await q('select public.claim_waybill($1) as job',[O2]))[0].job;
+const job = await claim();
+ok(job.claim && job.parcel.weight>0 && !(await claim()), 'SH06 single worker, stored parcel');
+await q("select public.finish_waybill($1,$2,p_error=>'GHN_UNAVAILABLE')",[O2,job.claim]);
+const retry = await claim();
+ok(retry.claim !== job.claim && !(await q("select public.finish_waybill($1,$2,'OLD') as done",[O2,job.claim]))[0].done,
+  'SH06 stale attempt cannot overwrite retry');
+ok((await q("select public.finish_waybill($1,$2,'GHN-TEST',51500,'2030-02-02') as done",[O2,retry.claim]))[0].done,
+  'SH06 records carrier response');
+ok((await claim()).trackingCode==='GHN-TEST', 'SH06 duplicate reuses tracking code');
+ok(!(await q("select has_function_privilege('authenticated','public.claim_waybill(text)','execute') as allowed"))[0].allowed,
+  'SH06 claim restricted to service');
 const stored=(await q('select * from orders where id=$1',[O2]))[0];
 ok(stored.carrier_shipping_fee===51500 && stored.raw_shipping_fee===18000 && stored.shipping_fee===0 &&
   stored.shipping_discount===18000 && stored.total===379000,'SH05 waybill cost cannot overwrite buyer price',stored.id);
