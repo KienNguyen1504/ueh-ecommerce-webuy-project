@@ -501,7 +501,7 @@ def _():
     assert after == (before[0] + 3, before[1] - 3)
 
 
-@case("Trạng thái đơn & thanh toán demo", "Đơn PENDING quá 15 phút tự hủy và trả hàng")
+@case("Trạng thái đơn & thanh toán demo", "Đơn PENDING quá 10 phút tự hủy và trả hàng")
 def _():
     with admin_conn() as c:
         c.execute("update public.orders set payment_expires_at = now() - interval '1 minute' where id = %s", (ORDER["second"],))
