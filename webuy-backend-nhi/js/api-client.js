@@ -548,7 +548,7 @@
             createdAt: new Date().toISOString(), paymentExpiresAt: expires, paidAt: null, cancelledAt: null, refundedAt: null, cancelReason: null, items };
           db.orders.push(o);
           db.carts[uid] = cart.filter(i => !itemIds.includes(i.id));
-          notify(db, uid, `order:${id}:PENDING`, 'order', `Đã tạo đơn ${id}`, 'Hoàn tất thanh toán mô phỏng trong 15 phút để giữ hàng.', `order-payment.html?id=${id}`);
+          notify(db, uid, `order:${id}:PENDING`, 'order', `Đã tạo đơn ${id}`, 'Hoàn tất thanh toán mô phỏng trong 10 phút để giữ hàng.', `order-payment.html?id=${id}`);
           return orderJson(o);
         }),
         get: id => tx(db => { releaseExpired(db); return orderJson(myOrder(db, needUser(), id)); }),
