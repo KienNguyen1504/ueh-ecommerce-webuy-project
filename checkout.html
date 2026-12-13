@@ -33,8 +33,15 @@
   #ghn-destination .form-field { min-width: 0; margin: 0; }
   #ghn-note, #ghn-retry { grid-column: 1 / -1; justify-self: start; }
   #ghn-note:empty, #ghn-retry[hidden], #delivery-info[hidden] { display: none; }
-  #delivery-info { margin: 16px 0; padding: 14px 16px; border-radius: 12px; background: #eff8f1; color: #164c36; font-size: 14px; }
-  #delivery-info strong { display: block; margin-bottom: 4px; color: #0d6041; }
+  #checkout-location-eta:empty { display: none; }
+  #delivery-info { margin: 18px 0; padding: 16px; border: 1px solid #cce8da; border-radius: 16px; background: #f3fbf6; color: #254c40; font-size: 14px; line-height: 1.45; }
+  #delivery-info .ship-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #d5eade; }
+  #delivery-info svg { flex: none; padding: 8px; width: 38px; height: 38px; box-sizing: border-box; border-radius: 12px; background: #d9f3e5; color: #086549; }
+  #delivery-info strong { display: block; color: #075b41; font-size: 16px; }
+  #delivery-info .ship-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 10px; margin-top: 10px; }
+  #delivery-info .ship-line b { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #delivery-info .ship-total { color: #083e30; font-weight: 700; }
+  #delivery-info .ship-total b { color: #076445; font-size: 19px; }
   .checkout-layout > * { min-width: 0; }
   #checkout-summary { overflow-wrap: anywhere; }
   @media (max-width: 580px) {
@@ -214,14 +221,7 @@
         </div>
        </div>
        <div id="delivery-info" role="status" hidden></div>
-       <div class="method-note">
-        <strong>
-         Phương thức
-        </strong>
-        <p>
-         Thanh toán qua cổng thử nghiệm VNPAY. Bạn có thể kiểm tra số tiền trước khi thanh toán.
-        </p>
-       </div>
+       <div id="checkout-location-eta" class="shipping-eta-box"></div>
        <button class="btn btn-primary full-button" type="submit">
         Đặt h&agrave;ng
        </button>
@@ -324,7 +324,7 @@
   <script defer src="js/api-config.js"></script>
   <script defer src="js/api-client.js?v=20261213-wallet-sync"></script>
   <script defer src="js/auth-ui.js?v=20261212-img"></script>
-  <script defer src="js/supabase-commerce.js?v=20261213-sh08"></script>
+  <script defer src="js/supabase-commerce.js?v=20261213-shipcard"></script>
   <script defer src="js/commerce-extras.js"></script>
   <script defer="" src="js/app.js?v=20261213-sh08">
   </script>
