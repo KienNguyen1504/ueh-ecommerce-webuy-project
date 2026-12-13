@@ -69,19 +69,31 @@
   }
 
   function orderHtml(o) {
+    const paid = o.status === 'PAID_DEMO';
+    const delivered = delivery.state(o) === 'DELIVERED';
     const actions = {
       PENDING: `<button type="button" class="wb-btn wb-btn-primary" data-action="pay">Thanh toán ${money(o.total)}</button>
                 <button type="button" class="wb-btn wb-btn-danger" data-action="cancel">Hủy đơn</button>`,
-      PAID_DEMO: '<button type="button" class="wb-btn wb-btn-ghost" data-action="refund">Hoàn tiền mô phỏng</button>'
+      PAID_DEMO: delivered
+        ? '<button type="button" class="wb-btn wb-btn-ghost" data-action="refund">Hoàn tiền mô phỏng</button>'
+        : '<button type="button" class="wb-btn wb-btn-ghost" data-action="cancel">Hủy đơn</button>'
     }[o.status] || '';
     const retryShipment = o.status === 'PAID_DEMO' && !o.trackingCode && delivery.state(o) === 'WAITING_PICKUP' && o.shipping?.wardCode;
     return `
+      ${paid ? `<header class="paid-hero wb-status-PAID_DEMO">
+        <svg aria-hidden="true" viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#ccfaab"/><path d="m14 24 7 7 14-15" stroke="#075442" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><h1>Thanh toán thành công</h1>
+          <span>Đơn ${esc(o.id)} · VNPAY Sandbox</span>
+          <small>${new Date(o.paidAt || o.createdAt).toLocaleString('vi-VN')}</small>
+        </div>
+        <div class="paid-value">Đã thanh toán<strong>${money(o.total)}</strong></div>
+      </header>` : ''}
       <div class="wb-pay">
         <section class="wb-card">
-          <p class="wb-alert wb-alert-info"><strong>Cổng thanh toán VNPAY Sandbox.</strong> Môi trường thử nghiệm: dùng thẻ test NCB để trải nghiệm quy trình thanh toán tự động.</p>
+          ${paid ? '<h2>Sản phẩm trong đơn</h2>' : `${o.status === 'PENDING' ? '<p class="wb-alert wb-alert-info"><strong>Cổng thanh toán VNPAY Sandbox.</strong> Môi trường thử nghiệm: dùng thẻ test NCB để trải nghiệm quy trình thanh toán tự động.</p>' : ''}
           <h1>Đơn ${esc(o.id)}</h1>
           <p><span class="wb-status wb-status-${esc(o.status)}">${STATUS[o.status] || esc(o.status)}</span>
-             · Tạo lúc ${new Date(o.createdAt).toLocaleString('vi-VN')}</p>
+             · Tạo lúc ${new Date(o.createdAt).toLocaleString('vi-VN')}</p>`}
           ${o.status === 'PENDING' ? `<p>Giữ hàng cho bạn trong <span class="wb-countdown" data-countdown>--:--</span>. Quá thời gian này đơn sẽ tự hủy và trả hàng về kho.</p>` : ''}
           ${o.status === 'CANCELLED' && o.cancelReason ? `<p>Lý do hủy: ${esc(o.cancelReason)}</p>` : ''}
           <ul class="wb-items">${o.items.map(i => `
@@ -91,6 +103,7 @@
               <strong>${money(i.lineTotal)}</strong></li>`).join('')}</ul>
         </section>
         <aside class="wb-card">
+          <h2>Chi tiết thanh toán</h2>
           <div class="wb-sum">
             <div class="wb-sum-row"><span>Tạm tính</span><strong>${money(o.subtotal)}</strong></div>
             ${o.shippingDiscount ? `<div class="wb-sum-row"><span>Phí vận chuyển gốc${o.shippingFeeEstimated ? ' (ước tính)' : ''}</span><strong>${money(o.rawShippingFee)}</strong></div>
@@ -104,7 +117,7 @@
             <div><strong>Giao tới</strong><br>${esc(o.shipping?.name)} · ${esc(o.shipping?.phone)}<br>${esc(o.shipping?.address)}</div>
           </div>
           <p class="wb-alert" id="pay-message" role="alert" hidden></p>
-          <div class="wb-actions">${retryShipment ? '<button type="button" class="wb-btn wb-btn-ghost" data-action="shipment">Kiểm tra vận đơn GHN</button>' : ''}${actions}<a class="wb-btn wb-btn-ghost" href="order-payment.html">Tất cả đơn hàng</a></div>
+          <div class="wb-actions">${retryShipment ? '<button type="button" class="wb-btn wb-btn-ghost" data-action="shipment">Kiểm tra vận đơn GHN</button>' : ''}${actions}<a class="wb-btn wb-btn-primary" href="order-payment.html">Tất cả đơn hàng</a></div>
         </aside>
       </div>`;
   }
@@ -142,12 +155,8 @@
       delivery.watch(root,[o],renderOrder);
       if (o.status === 'PENDING') countdown(o.paymentExpiresAt);
 
-      if (vnpRspCode !== null) {
+      if (vnpRspCode !== null && o.status !== 'PAID_DEMO') {
         const msg = root.querySelector('#pay-message');
-        if (o.status === 'PAID_DEMO') {
-          msg.textContent = 'Máy chủ đã xác nhận thanh toán thành công.';
-          msg.className = 'wb-alert wb-alert-ok';
-        } else {
           if (o.status === 'PENDING' && vnpRspCode === '00') {
             const pay = root.querySelector('[data-action="pay"]');
             pay.dataset.retry = '';
@@ -158,7 +167,6 @@
             ? 'Đang chờ máy chủ xác nhận thanh toán. Vui lòng kiểm tra lại đơn trước khi trả tiền lần nữa.'
             : 'Giao dịch chưa hoàn tất. Hãy kiểm tra trạng thái đơn hàng.';
           msg.className = 'wb-alert wb-alert-error';
-        }
         msg.hidden = false;
       }
     } catch (err) {
@@ -202,7 +210,7 @@
       return;
     }
 
-    if (action === 'cancel' && !confirm('Hủy đơn này? Hàng đang giữ sẽ được trả về kho.')) return;
+    if (action === 'cancel' && !confirm('Bạn có chắc muốn hủy đơn này?')) return;
     if (action === 'refund' && !confirm('Hoàn tiền mô phỏng cho đơn này?')) return;
     root.querySelectorAll('[data-action]').forEach(b => { b.disabled = true; });
     const msg = root.querySelector('#pay-message');
@@ -211,7 +219,7 @@
       await renderOrder();
       const done = root.querySelector('#pay-message');
       if (!done) return;
-      done.textContent = { cancel: 'Đã hủy đơn và trả hàng về kho.', refund: 'Đã hoàn tiền mô phỏng.' }[action];
+      done.textContent = { cancel: 'Đã hủy đơn hàng.', refund: 'Đã hoàn tiền mô phỏng.' }[action];
       done.className = 'wb-alert wb-alert-ok';
       done.hidden = false;
     } catch (err) {
