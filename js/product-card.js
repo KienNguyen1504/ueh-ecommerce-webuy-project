@@ -15,10 +15,23 @@
   const actionsHTML = p => {
     const id = esc(p.id), name = esc(p.name);
     return `<div class="fp-actions">
-            <a class="fp-btn fp-btn-main fx-press" href="${detailURL(p)}" aria-label="Mua chung ${name}">Mua chung</a>
+            <a class="fp-btn fp-btn-main fx-press" href="${detailURL(p)}#mua-chung" aria-label="Mua chung ${name}">Mua chung</a>
             <button class="fp-btn fp-btn-ghost fx-press" type="button" data-add-cart="${id}" aria-label="Thêm ${name} vào giỏ hàng" title="Thêm vào giỏ"><svg class="cart-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.1 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg></button>
           </div>`;
   };
+  // search_products trả về số suất còn thiếu của nhóm gần đủ nhất, null khi không có nhóm mở.
+  const progressHTML = p => {
+    const need = Number(p.minMembers);
+    const missing = p.openGroupMissing === undefined ? window.WeBuyCard.localMissing?.(p.id) : p.openGroupMissing;
+    if (missing === null) return '<span>Chưa có nhóm mở</span>';
+    if (!Number.isInteger(missing) || !Number.isInteger(need) || missing < 1 || missing > need) {
+      return '<span>Chưa có dữ liệu nhóm</span>';
+    }
+    const count = need - missing;
+    return `<span><b>${count}/${need}</b> thành viên</span>
+      <progress value="${count}" max="${need}" aria-label="Tiến độ nhóm mua" aria-valuetext="${count} trên ${need} thành viên"></progress>`;
+  };
+
   const productCard = p => {
     const id = esc(p.id);
     const retail = Number(p.retail ?? p.price) || 0;
@@ -42,10 +55,14 @@
           </div>
           <p class="fp-cond">Giá nhóm từ ${need} thành viên</p>
           ${Number.isInteger(p.cartUserCount) ? `<small>${p.cartUserCount} người đã thêm vào giỏ</small>` : ''}
+          <div class="fp-info">
+            <div class="fp-members">${progressHTML(p)}</div>
+            <a class="fp-details" href="${detailURL(p)}" aria-label="Xem chi tiết ${name}">Xem chi tiết <span aria-hidden="true">→</span></a>
+          </div>
           ${actionsHTML(p)}
         </div>
       </article>`;
   };
 
-  window.WeBuyCard = { productCard, toolsHTML, actionsHTML };
+  window.WeBuyCard = { productCard, toolsHTML, actionsHTML, progressHTML };
 })();

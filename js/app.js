@@ -373,9 +373,24 @@
     root.querySelector('[data-close-dialog]')?.focus();
   };
   const closeDialog=()=>{const root=document.getElementById('app-dialog-root');if(root?.firstChild){root.replaceChildren(); dialogOpener?.focus();}};
+  // Số chỗ còn thiếu nhỏ nhất của nhóm đang mở (còn hạn, chưa đủ) cho từng sản phẩm, theo khu vực nếu chọn
+  const openMissing = (id, myRegionOnly = false) => {
+    const list = groups.filter(g => g.productId === id && groupState(g) === 'open'
+      && (!myRegionOnly || currentLocation.code === 'all' || [currentLocation.code, 'all'].includes(g.regionCode || 'all')));
+    return list.length ? Math.min(...list.map(g => Math.max(0, g.need - groupCount(g)))) : null;
+  };
+  if (window.WeBuyCard && (lan || window.WeBuyAPI?.mode !== 'supabase')) {
+    window.WeBuyCard.localMissing = id => openMissing(id, page === 'products.html' && new URLSearchParams(location.search).get('region') === 'mine');
+  }
+
   const refreshProductProgress=()=>{
     document.querySelectorAll('article.product-card[data-product-id]').forEach(card=>{
       const p=product(card.dataset.productId);if(!p)return;
+      const progressBox = card.querySelector('.fp-members');
+      if (progressBox && window.WeBuyCard?.localMissing) {
+        progressBox.innerHTML = window.WeBuyCard.progressHTML(p);
+        return;
+      }
       const g=groups.find(g=>g.id==='demo-'+p.id);if(!g)return;
       const count=groupCount(g),state=groupState(g);
       const stat=card.querySelector('.group-stats > span:first-child b');if(stat)stat.textContent=`${count}/${g.need}`;
@@ -430,12 +445,6 @@ const normalizeSearchText = (text) =>
   const regionBox = document.getElementById('catalog-region-mine');
   if (regionBox) { regionBox.checked = myRegionOnly; regionBox.disabled = currentLocation.code === 'all'; }
   const savingsOf = p => Math.round((p.retail - p.group) / p.retail * 100);
-  // Số chỗ còn thiếu nhỏ nhất của nhóm đang mở (còn hạn, chưa đủ) cho từng sản phẩm, theo khu vực nếu chọn
-  const openMissing = id => {
-    const list = groups.filter(g => g.productId === id && groupState(g) === 'open'
-      && (!myRegionOnly || currentLocation.code === 'all' || [currentLocation.code, 'all'].includes(g.regionCode || 'all')));
-    return list.length ? Math.min(...list.map(g => Math.max(0, g.need - groupCount(g)))) : null;
-  };
   const api = window.WeBuyAPI && window.WeBuyAPI.mode === 'supabase' && !lan ? window.WeBuyAPI : null;
 
   const minInput = document.getElementById('catalog-group-min');
@@ -472,7 +481,7 @@ const normalizeSearchText = (text) =>
       (groupMax === null || p.group <= groupMax);
     const matchSavings = minSavings === null || savingsOf(p) >= minSavings;
     const matchMembers = maxMembers === null || Number(p.minMembers) <= maxMembers;
-    const missing = groupStatus || myRegionOnly ? openMissing(p.id) : null;
+    const missing = groupStatus || myRegionOnly ? openMissing(p.id, myRegionOnly) : null;
     const matchStatus = !groupStatus || (groupStatus === 'open' ? missing !== null
       : groupStatus === 'needs_one' ? missing === 1 : missing === null);
 
@@ -563,6 +572,11 @@ const normalizeSearchText = (text) =>
       return;
     }
     const detailGrid=document.querySelector('.detail-grid');if(detailGrid)detailGrid.hidden=false;
+    const actions = document.getElementById('mua-chung');
+    if (location.hash === '#mua-chung' && actions && !actions.dataset.scrolled) {
+      actions.dataset.scrolled = '1';
+      requestAnimationFrame(() => actions.scrollIntoView({block:'center', behavior:'instant'}));
+    }
     const description=document.querySelector('.details-description');if(description)description.hidden=false;
     const notFound=document.getElementById('detail-not-found');if(notFound)notFound.hidden=true;
     const setText=(selector,value)=>{const el=document.querySelector(selector);if(el)el.textContent=value;};

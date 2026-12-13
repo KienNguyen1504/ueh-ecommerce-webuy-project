@@ -129,3 +129,16 @@ a.fp-media:focus-visible,a.near-photo:focus-visible{outline:3px solid var(--gree
 .cmp-table .fp-actions { min-width:154px; max-width:238px; margin:auto; padding:0 }
 .cmp-table .fp-actions .fp-btn { min-height:40px }
 .related-products-grid .product-card { padding:0; gap:0 }
+
+/* Tiến độ và liên kết chi tiết dùng chung cho cả thẻ hẹp trong lưới hai cột. */
+.product-card .fp-info { display:flex; align-items:center; gap:2px 12px; flex-wrap:wrap; margin-top:auto; padding-top:8px }
+.product-card .fp-info + .fp-actions { margin-top:0; padding-top:8px }
+.fp-members { flex:1 0 104px; display:grid; gap:5px; font-size:12px; color:#536b60; line-height:1.35 }
+.fp-members b { color:var(--green-dark); font-size:13px }
+.fp-members progress { appearance:none; display:block; border:0; height:6px; width:100%; border-radius:9px; overflow:hidden; background:#e8efe1; color:#118052 }
+.fp-members progress::-webkit-progress-bar { background:#e8efe1 }
+.fp-members progress::-webkit-progress-value { background:linear-gradient(90deg,#0d6b47,#67ae36); border-radius:9px }
+.fp-members progress::-moz-progress-bar { background:#118052; border-radius:9px }
+.fp-details { position:relative; z-index:2; display:inline-flex; align-items:center; gap:4px; min-height:34px; font-size:13px; font-weight:700; color:var(--green); white-space:nowrap }
+.fp-details:hover,.fp-details:focus-visible { text-decoration:underline; text-underline-offset:3px }
+#mua-chung { scroll-margin-top:clamp(140px,28vh,260px) }

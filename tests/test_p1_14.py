@@ -101,7 +101,16 @@ def main():
                         assert page.locator('.product-card').evaluate_all('''cards => cards.every(card =>
                             card.querySelector('a.fp-media > img') &&
                             card.querySelector('a.fp-media').href === card.querySelector('.fp-link').href &&
+                            card.querySelector('.fp-details').href === card.querySelector('.fp-link').href &&
+                            card.querySelector('.fp-btn-main').href === card.querySelector('.fp-link').href + '#mua-chung' &&
                             !card.querySelector('a.fp-media [data-add-cart]'))''')
+                        assert page.locator('.product-grid .product-card').evaluate_all('''cards => cards.every(card => {
+                            const p = window.qaData.search_products.items.find(item => String(item.id) === card.dataset.productId);
+                            const meter = card.querySelector('.fp-members progress');
+                            if (p.openGroupMissing === null)
+                                return !meter && card.querySelector('.fp-members').textContent.includes('Chưa có nhóm mở');
+                            return meter && meter.max === p.minMembers && meter.value === p.minMembers - p.openGroupMissing;
+                        })'''), 'group progress'
                         assert page.locator('.fp-actions [data-add-cart]').count()==24
                         page.locator('.policy-toggle').click()
                         assert page.locator('#policy-links a:visible').count()==9
