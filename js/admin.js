@@ -412,9 +412,9 @@
         table(['Mã đơn và chi tiết', 'Ngày', 'Khách', 'Tổng', 'Thanh toán', 'Giao hàng', 'Thao tác'], list.map(o => `<tr>
         <td>${cloud ? orderDetails(o) : esc(o.id)}</td><td>${o.createdAt ? date(o.createdAt) : esc(o.date || '–')}</td>
         <td>${esc(o.shipping?.name)}</td><td>${money(o.total)}${o.voucherCode ? `<small> · ${esc(o.voucherCode)}</small>` : ''}</td>
-        <td>${esc(ORDER[o.status] || o.status)}</td><td>${cloud ? delivery.summary(o) : esc(FUL[o.fulfillmentStatus] || o.fulfillmentStatus)}</td><td><div class="admin-actions">
+        <td>${esc(o.status === 'CANCELLED' && o.refundedAt ? 'Đã hủy và hoàn tiền' : ORDER[o.status] || o.status)}</td><td>${cloud ? delivery.summary(o) : esc(FUL[o.fulfillmentStatus] || o.fulfillmentStatus)}</td><td><div class="admin-actions">
         ${cloud ? delivery.controls(o) : o.status === 'PAID_DEMO' && NEXT[o.fulfillmentStatus] ? `<button class="btn btn-outline btn-sm" data-ship="${esc(o.id)}" data-next="${NEXT[o.fulfillmentStatus]}">→ ${FUL[NEXT[o.fulfillmentStatus]]}</button>` : ''}
-        ${cloud && (o.status === 'PENDING' || (o.status === 'PAID_DEMO' && (delivery.state(o) === 'DELIVERED' || (delivery.state(o) === 'WAITING_GROUP' && !o.trackingCode)))) ? `<button class="plain-danger" data-admin-cancel="${esc(o.id)}">${o.status === 'PAID_DEMO' && delivery.state(o) === 'DELIVERED' ? 'Hoàn tiền mô phỏng' : 'Hủy đơn'}</button>` : ''}</div></td></tr>`)) +
+        ${cloud && (o.status === 'PENDING' || (o.status === 'PAID_DEMO' && (delivery.state(o) === 'DELIVERED' || (delivery.state(o) === 'WAITING_GROUP' && !o.trackingCode)))) ? `<button class="plain-danger" data-admin-cancel="${esc(o.id)}">${o.status === 'PAID_DEMO' && delivery.state(o) === 'DELIVERED' ? 'Hoàn tiền mô phỏng' : o.status === 'PAID_DEMO' ? 'Hủy đơn và hoàn tiền' : 'Hủy đơn'}</button>` : ''}</div></td></tr>`)) +
         (cloud ? pagination(f,res.total) : '');
     },
     async products() {
@@ -750,10 +750,10 @@
       if (!o) return;
       const refund = o.status === 'PAID_DEMO' && delivery.state(o) === 'DELIVERED';
       if (refund && !confirm(`Hoàn tiền mô phỏng đơn ${o.id} (${money(o.total)})? Xu và lượt voucher sẽ được hoàn.`)) return;
-      const reason = refund ? 'Hoàn tiền mô phỏng' : prompt(`Hủy đơn ${o.id} (${money(o.total)})? Nhập lý do hoặc bấm Hủy để quay lại.`, 'Quản trị viên xử lý');
+      const reason = refund ? 'Hoàn tiền mô phỏng' : prompt(`${o.status === 'PAID_DEMO' ? 'Hủy và hoàn tiền mô phỏng cho' : 'Hủy'} đơn ${o.id} (${money(o.total)})? Nhập lý do hoặc bấm Hủy để quay lại.`, 'Quản trị viên xử lý');
       if (reason === null) return;
       if (!reason.trim() || reason.length > 200) return flash('Nhập lý do từ 1 đến 200 ký tự.',true);
-      act(() => refund ? API.orders.refundDemo(o.id) : API.admin.resolveOrder(o.id,o.status,reason.trim()),refund ? 'Đã hoàn tiền mô phỏng.' : 'Đã hủy đơn.');
+      act(() => refund ? API.orders.refundDemo(o.id) : API.admin.resolveOrder(o.id,o.status,reason.trim()),refund ? 'Đã hoàn tiền mô phỏng.' : o.status === 'PAID_DEMO' ? 'Đã hủy và hoàn tiền mô phỏng.' : 'Đã hủy đơn.');
       return;
     }
     if (t.hasAttribute('data-product-new')) { productEditor(null); return; }
