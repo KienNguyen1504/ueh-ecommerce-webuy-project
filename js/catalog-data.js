@@ -98,7 +98,7 @@ window.WEBUY_PRODUCTS = [
     "id": "7",
     "name": "Tai nghe chụp tai Cozy Sound",
     "price": 699000,
-    "category": "Thiết bị gia dụng",
+    "category": "Thiết bị điện tử",
     "image": "images/product-07.webp",
     "description": "Tai nghe dạng chụp tai với thiết kế thoải mái, thích hợp nghe nhạc và học tập.",
     "retail": 699000,

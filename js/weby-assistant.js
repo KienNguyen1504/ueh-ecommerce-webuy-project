@@ -258,7 +258,7 @@
   /* ------------------------------------------------------------------ Nhóm */
   const isGroupQuestion = q => hasAny(q, ['nhom', 'keo', 'ghep don', 'ghep nhom', 'sap du', 'gan du', 'con thieu', 'thieu nguoi', 'du nguoi', 'du so luong', 'so luong', 'sap chot', 'sap het han', 'dang mo', 'ai dang mua', 'nguoi tham gia'])
     || (has(q, 'mua chung') && hasAny(q, ['nao', 'dang', 'co', 'con', 'sap', 'nhung']));
-  async function answerGroups(q) {
+  async function answerGroups(q, budget) {
     const all = await loadGroups();
     let open = all.filter(g => g.open);
     if (hasAny(q, ['cua toi', 'cua minh', 'toi da tham gia', 'minh da tham gia', 'toi dang tham gia', 'nhom toi'])) {
@@ -267,7 +267,7 @@
       return append(`Bạn đang ở ${mine.length} nhóm:` + mine.slice(0, 4).map(g => productCard(g.product, groupLine(g), `Giá nhóm ${money(g.product.group)}`)).join(''));
     }
     const filters = [];
-    const region = findRegion(q), budget = findBudget(q), nar = narrow(q);
+    const region = findRegion(q), nar = narrow(q);
     if (region) { open = open.filter(g => g.regionCode === region); filters.push(`ở <b>${esc(regionName(region))}</b>`); }
     if (nar) {
       const ids = new Set((nar.kind === 'one' ? [nar.product] : nar.products).map(p => String(p.id)));
@@ -302,8 +302,8 @@
   }
 
   /* ------------------------------------------------------------------ Sản phẩm */
-  async function answerProducts(q) {
-    const budget = findBudget(q), region = findRegion(q), nar = narrow(q), category = nar && nar.category;
+  async function answerProducts(q, budget) {
+    const region = findRegion(q), nar = narrow(q), category = nar && nar.category;
     const groups = await loadGroups();
     const openOf = p => groups.filter(g => g.open && String(g.product.id) === String(p.id)).sort((a, b) => a.missing - b.missing);
     const sortCheap = hasAny(q, ['re nhat', 'gia thap', 're', 'gia re', 'binh dan', 'tiet kiem tien']);
@@ -373,9 +373,11 @@
     /* Câu hỏi về NHÓM được ưu tiên trước FAQ "mua chung là gì" chỉ khi không phải câu hỏi cách làm */
     const faq = FAQ.find(f => f.test(q));
     if (faq && ['how', 'create'].includes(faq.id)) return append(faq.answer(q));
-    if (isGroupQuestion(q) && !faq) return answerGroups(q);
+    // Preserve decimal and thousands separators only within amounts.
+    const budget = findBudget(norm(text).replace(/(\d)[.,](?!\d)/g, '$1 ').replace(/[^a-z0-9.,]+/g, ' ').trim());
+    if (isGroupQuestion(q) && !faq) return answerGroups(q, budget);
     if (faq) return append(faq.answer(q));
-    if (await answerProducts(q)) return;
+    if (await answerProducts(q, budget)) return;
     append('Mình chưa hiểu rõ câu hỏi. Bạn thử hỏi theo các mẫu dưới đây, hoặc ghi rõ món cần mua và ngân sách (VD: “có 300k mua balo”).' + chips(DEFAULT_CHIPS));
   }
 
