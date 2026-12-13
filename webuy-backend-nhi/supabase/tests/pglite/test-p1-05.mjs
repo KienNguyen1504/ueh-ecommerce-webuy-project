@@ -54,6 +54,7 @@ ok(r.body.count === 0 && r.body.myReview.status === 'hidden', 'editing does not 
 r = await rpc(db, BUY, 'delete_my_review', { p_product_id: '2' });
 ok(r.status === 200 && r.body.myReview === null, 'owner deletes own review');
 
+await q(`update orders set fulfillment_status='DELIVERED' where id='RV-PAID'`);
 await q(`update orders set status='REFUNDED_DEMO' where id='RV-PAID'`);
 ok((await rpc(db, BUY, 'list_product_reviews', { p_product_id: '2' })).body.canReview === false, 'refunded order: cannot review');
 ok((await rpc(db, null, 'save_my_review', { p_product_id: '2', p_rating: 5 })).status !== 200, 'anon cannot review');
