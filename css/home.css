@@ -188,7 +188,10 @@
 .near-body{display:flex;flex-direction:column;gap:6px;flex:1;padding:16px;transform:translateZ(calc(var(--p,1) * var(--motion-scale) * 10px))}
 .near-cat{margin:0;font-size:12px;font-weight:700;color:var(--green)}
 .near-body h3{margin:0;font-size:16px;line-height:1.35;padding-right:52px}
-.near-body h3 a{color:var(--ink)}
+.near-body h3 a{color:#103c2d}
+.near-card .near-body{color:#103c2d;transform:none}
+.near-card .near-price s,.near-card .near-people span,.near-remaining{color:#52675f}
+.near-remaining{font-size:13px;margin-bottom:6px}
 .near-body h3 a:hover{color:var(--green)}
 .near-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .near-price strong{font-size:20px;color:var(--orange-deep);letter-spacing:-.02em}
@@ -199,9 +202,18 @@
 .near-people i.is-empty{background:var(--soft-lime);border:2px dashed var(--green);box-shadow:none}
 .near-people span{margin-left:14px;font-size:13px;color:var(--muted)}
 .near-people span b{color:var(--orange-deep)}
-.near-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.near-foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
 .near-cta{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 16px;border-radius:var(--r-pill);background:var(--green);color:#fff;font-weight:800;font-size:13px;white-space:nowrap}
+.near-foot a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 5px;white-space:nowrap;border-radius:var(--r-pill);font-size:13px;font-weight:800}
+.near-detail{border:1px solid #a9cdbc;color:#0d6b47;background:white}
+.near-detail:hover{background:#eaf7ef;border-color:#0d6b47}
 .near-cta:hover{background:var(--green-dark)}
+.near-card{container-type:inline-size}
+@container (max-width:255px){
+  .near-foot a{font-size:12px}
+  .near-foot .near-cta svg{display:none}
+  .near-card .near-body{padding:12px}
+}
 .near-cta svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .near-note{margin:16px 0 0;font-size:12px;color:#a9cdb9}
 

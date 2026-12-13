@@ -192,7 +192,7 @@
     }
     box.innerHTML = rows.map((r, i) => {
       const p = r.p, name = esc(p.name);
-      const people = Array.from({ length: r.need }, (_, k) => `<i class="${k < r.count ? '' : 'is-empty'}"></i>`).join('');
+      const people = Array.from({ length: Math.min(r.need,5) }, (_, k) => `<i class="${k < r.count ? '' : 'is-empty'}"></i>`).join('');
       return `
       <li class="near-slot" style="--i:${i};--ring-off:${(1 - r.count / r.need).toFixed(3)}">
         <article class="near-card fx-tilt" data-product-ref="${esc(p.id)}">
@@ -207,8 +207,10 @@
             <p class="near-cat">${esc(p.category)}</p>
             <h3><a href="${detailURL(p)}">${name}</a></h3>
             <div class="near-price"><strong>${money(p.group)}</strong><s>${money(p.retail)}</s></div>
-            <div class="near-people" aria-hidden="true">${people}<span>cần <b>${r.need}</b> người</span></div>
-            <div class="near-foot"><span>${esc(hoursLeft(r.ends) || 'Nhóm mẫu đang mở')}</span>
+            <div class="near-people" aria-hidden="true">${people}<span>Đã có <b>${r.count}/${r.need}</b> người</span></div>
+            <time class="near-remaining" datetime="${new Date(r.ends).toISOString()}">${esc(hoursLeft(r.ends))}</time>
+            <div class="near-foot">
+              <a class="near-detail fx-press" href="${detailURL(p)}" aria-label="Xem chi tiết ${name}">Xem chi tiết</a>
               <a class="near-cta fx-press fx-icon" href="${detailURL(p)}&group=${encodeURIComponent(r.id)}#group-${encodeURIComponent(r.id)}" aria-label="Vào nhóm mua ${name}">Vào nhóm <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a>
             </div>
           </div>
