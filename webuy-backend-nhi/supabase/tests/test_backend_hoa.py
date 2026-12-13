@@ -503,6 +503,40 @@ class GroupIntegration(unittest.TestCase):
         self.assertEqual((snap["group"]["occupied"], snap["group"]["confirmedCount"]), (0, 0))
         self.assertEqual(stock(product), (10, 0, 0, 1))
 
+    def test_group_refund_and_expiry(self):
+        product = product_fixture(3)
+        a, b = self.users[:2]
+        group, _ = self.create(product, a)
+        self.join(b, group)
+        orders = []
+        for user in (a, b):
+            order = self.place(user, self.start(user, group))[1]
+            self.callback(self.payment(user, order))
+            orders.append(order)
+        for _ in range(2):
+            self.assertTrue(request(a, "cancel_order", orders[0]["id"])[1]["refundedAt"])
+        self.assertEqual(request(b, "get_order", orders[1]["id"])[1]["deliveryState"], "WAITING_GROUP")
+        with admin() as conn:
+            conn.execute("update buying_groups set created_at=now()-interval '2 hours', ends_at=now()-interval '1 minute' where id=%s", (group,))
+            for _ in range(2):
+                conn.execute("select settle_expired_groups()")
+            for order in orders:
+                self.assertEqual(conn.execute("select amount from group_refunds where order_id=%s", (order["id"],)).fetchall(), [(order["total"],)])
+        self.assertEqual(stock(product)[:3], (10, 0, 0))
+
+    def test_final_payment_vs_cancel(self):
+        product = product_fixture()
+        a, b = self.users[:2]
+        group, _ = self.create(product, a)
+        self.join(b, group)
+        first = self.place(a, self.start(a, group))[1]
+        self.callback(self.payment(a, first))
+        last = self.payment(b, self.place(b, self.start(b, group))[1])
+        result, paid = parallel([lambda: request(a, "cancel_order", first["id"]), lambda: self.callback(last)])
+        self.assertEqual(paid["paymentStatus"], "SUCCEEDED")
+        snap = request(b, "get_buying_group", group)[1]["group"]
+        self.assertIn((result[0], snap["status"], snap["confirmedCount"]), [(200, "OPEN", 1), (409, "COMPLETED", 2)])
+
     def test_summary_and_rls_across_sessions(self):
         product = product_fixture()
         group, owner_slot = self.create(product)
