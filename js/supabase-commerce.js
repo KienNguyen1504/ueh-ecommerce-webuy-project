@@ -266,7 +266,6 @@
     if (groupItems.length) {
       document.querySelector('.page-title-row h1').textContent = 'Thanh toán mua chung';
       document.querySelector('.page-title-row h1 + p').textContent = 'Điền thông tin nhận hàng và kiểm tra tổng tiền trước khi thanh toán.';
-      form.querySelector('.method-note p').textContent = 'Thanh toán qua cổng thử nghiệm. Suất chỉ được xác nhận sau khi máy chủ ghi nhận thanh toán thành công.';
     }
     const deadline = groupItems.map(i => i.holdExpiresAt).filter(Boolean).sort((a, b) => Date.parse(a) - Date.parse(b))[0];
     summary.innerHTML = (deadline ? `<p>Giữ tạm · Chưa thanh toán · Còn <strong data-live-deadline="${esc(deadline)}"></strong></p>` : '') + ready.map(item => `<div class="checkout-line wb-checkout-product">${API.ui.productThumbnail(item)}<span>${esc(item.name)} <small>× ${item.quantity}</small></span>
@@ -411,13 +410,20 @@
         const carrier = ship && !ship.fallbackUsed ? 'GHN' : 'Giao theo khu vực';
         const eta = q.shipping?.expectedDeliveryAt;
         const days = Number(q.shipping?.etaDays);
-        let schedule = days > 0 ? ` · Dự kiến ${days} ngày` : '';
+        let schedule = days > 0 ? `Dự kiến ${days} ngày` : '';
         if (eta && Number.isFinite(Date.parse(eta))) {
           const date = new Date(eta).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
-          schedule = ' · Dự kiến giao ' + date;
+          schedule = 'Dự kiến giao ' + date;
         }
-        const fee = q.shippingFee ? 'Phí giao hàng ' + money(q.shippingFee) : 'Miễn phí giao hàng';
-        delivery.innerHTML = `<strong>${carrier}${schedule}</strong>${fee} · Tổng thanh toán ${money(q.total)}`;
+        const fee = q.shippingFee ? money(q.shippingFee) : 'Miễn phí';
+        delivery.innerHTML = `<div class="ship-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 17H2V5h13v12H8m7-9h4l3 5v4h-2m-5 0h1m-1-4h7"/><circle cx="5.5" cy="17.5" r="2.3"/><circle cx="18" cy="17.5" r="2.3"/>
+          </svg>
+          <div><strong>${carrier}</strong>${esc(schedule)}</div>
+        </div>
+        <div class="ship-line"><span>Phí giao hàng</span><b>${fee}</b></div>
+        <div class="ship-line ship-total"><span>Tổng thanh toán</span><b>${money(q.total)}</b></div>`;
         delivery.hidden = false;
       }
       const support = Math.max(0, Number(q.shipping?.baseFee || 0) - q.shippingFee);
