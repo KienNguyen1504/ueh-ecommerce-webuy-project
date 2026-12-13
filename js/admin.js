@@ -28,6 +28,48 @@
   const roles = { buyer: 'Người mua', seller: 'Người bán', admin: 'Quản trị viên' };
   const filters = { shipping:initialShipping(), orders: { q: '', status: '', fulfillment: '', offset: 0 }, users: { q: '', role: '', offset: 0 } };
   const limit = 15;
+  filters.sellers = {...filters.users, role:'seller'};
+  filters.coins = {...filters.users};
+  filters.payments = {...filters.orders};
+  const navigation = [
+    ['Tổng quan', [
+      ['dashboard','Dashboard','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z']]],
+    ['Quản lý vận hành', [
+      ['users','Người dùng','M16 20v-2a6 6 0 0 0-12 0v2M6 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M18 5q5 3 0 6m0 3q4 1 4 6'],
+      ['sellers','Người bán','M4 11v10h16V11M2 8l3-5h14l3 5q0 6-7 2-3 4-6 0-7 4-7-2M9 21v-6h6v6'],
+      ['products','Sản phẩm','M12 2l9 5v10l-9 5-9-5V7z M3 7l9 5 9-5M12 12v10M8 5l9 5'],
+      ['categories','Danh mục','M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1'],
+      ['groups','Nhóm mua chung','M8 6a4 4 0 1 0 8 0 4 4 0 1 0-8 0M5 21v-2a7 6 0 1 1 14 0v2M2 16q0-4 4-5M22 16q0-4-4-5'],
+      ['orders','Đơn hàng','M4 4h16v18l-4-2-4 2-4-2-4 2zM8 9h8M8 14h5'],
+      ['payments','Thanh toán','M2 5h20v14H2z M2 10h20M6 15h4'],
+      ['shipping','Vận chuyển','M3 17H2V5h12v12H8M14 9h5l3 4v4h-2M4 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0M16 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0']]],
+    ['Marketing & trải nghiệm', [
+      ['vouchers','Voucher & ưu đãi','M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM9 15l6-6M9 9h.1M15 15h.1'],
+      ['coins','Xu WeBuy','M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M7 9l3 7 2-6 2 6 3-7'],
+      ['auctions','Đấu giá ngược','M4 4v16h17M8 7l6 6 3-3 4 5M16 15h5v-5'],
+      ['reviews','Đánh giá & phản hồi','M3 3h18v14H9l-6 5zM7 8h10M7 12h6']]],
+    ['Quản trị hệ thống', [
+      ['analytics','Báo cáo & thống kê','M4 20V9M12 20V3M20 20v-6'],
+      ['logs','Nhật ký hoạt động','M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l4 2'],
+      ['settings','Cài đặt','M3 7h5m4 0h9M3 17h10m4 0h4M8 5h4v4H8zM13 15h4v4h-4z']]]
+  ];
+  const menu = document.getElementById('console-menu');
+  menu.innerHTML = navigation.map(([section,items]) => `<h2>${section}</h2>${items.map(([id,title,path]) =>
+    `<button data-admin-tab="${id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${title}</button>`).join('')}`).join('');
+  const toggle = document.getElementById('toggle-nav');
+  const narrow = matchMedia('(max-width: 960px)');
+  function setMenu(open) {
+    document.body.classList.toggle('nav-open',open);
+    toggle.setAttribute('aria-expanded', String(open));
+    tabs.inert = !open;
+    document.querySelector('.workspace').inert = open && narrow.matches;
+    if (open && narrow.matches) document.getElementById('close-nav').focus();
+  }
+  toggle.onclick = () => setMenu(!document.body.classList.contains('nav-open'));
+  const closeMenu = () => { setMenu(false); toggle.focus(); };
+  document.getElementById('console-shade').onclick = document.getElementById('close-nav').onclick = closeMenu;
+  document.addEventListener('keydown',e=>{ if (e.key==='Escape' && narrow.matches && !tabs.inert) closeMenu(); });
+  narrow.addEventListener('change',()=>setMenu(!!currentUser && !narrow.matches));
   let vouchers = new Map(), users = new Map(), orders = new Map();
   const options = (labels, selected) => Object.entries(labels).map(([value,label]) =>
     `<option value="${esc(value)}" ${value === selected ? 'selected' : ''}>${esc(label)}</option>`).join('');
@@ -39,7 +81,7 @@
     <label>Tìm kiếm<input type="search" name="q" maxlength="120" value="${esc(f.q)}" placeholder="${name === 'orders' ? 'Mã đơn, vận đơn, tên, điện thoại' : 'Email, tên, điện thoại'}"></label>
     ${name === 'orders' ? `<label>Thanh toán<select name="status">${options({'':'Tất cả',PENDING:ORDER.PENDING,PAID_DEMO:ORDER.PAID_DEMO,CANCELLED:ORDER.CANCELLED,REFUNDED_DEMO:ORDER.REFUNDED_DEMO},f.status)}</select></label>
       <label>Giao hàng<select name="fulfillment">${options({'':'Tất cả', ...FUL},f.fulfillment)}</select></label>`
-      : `<label>Vai trò<select name="role">${options({'':'Tất cả', ...roles},f.role)}</select></label>`}
+      : name === 'sellers' ? '' : `<label>Vai trò<select name="role">${options({'':'Tất cả', ...roles},f.role)}</select></label>`}
     <button type="submit" class="btn btn-primary btn-sm">Tìm</button><button type="button" class="btn btn-outline btn-sm" data-reset-filter>Bỏ lọc</button></form>`;
   const vnTime = value => value ? new Date(Date.parse(value)+7*3600000).toISOString().slice(0,16) : '';
   const isoTime = value => new Date(value + ':00+07:00').toISOString();
@@ -220,6 +262,56 @@
     document.addEventListener('visibilitychange',refreshShipping);
   } else tabs.querySelector('[data-admin-tab="shipping"]').hidden=true;
 
+  const groupLabels = {OPEN:'Đang mở',FULL:'Đủ người',COMPLETED:'Hoàn tất',EXPIRED:'Hết hạn',CANCELLED:'Đã hủy'};
+  function groupSummary(list) {
+    const counts = Object.keys(groupLabels).map(key=>list.filter(g=>g.group.status===key).length);
+    const colors = ['#0d6b47','#a3d839','#2984aa','#ff974b','#aab6bd'];
+    let end=0;
+    const stops = counts.map((count,i)=>{
+      const start=end;
+      end += 100*count/(list.length || 1);
+      return `${colors[i]} ${start}% ${end}%`;
+    });
+    const closed=counts[2]+counts[3]+counts[4];
+    return `<section class="panel"><h2>Trạng thái nhóm mua</h2>
+      ${list.length ? `<div class="distribution">
+      <div class="ring" style="background:conic-gradient(${stops.join(',')})"><b>${list.length}</b></div>
+      <div>${Object.values(groupLabels).map((label,i)=>`<div class="legend"><i style="background:${colors[i]}"></i>${label}<b>${counts[i]}</b></div>`).join('')}</div></div>
+      <p class="muted">${closed ? `Hoàn tất ${Math.round(counts[2]*100/closed)}% trong ${closed} nhóm đã kết thúc.` : 'Chưa có nhóm kết thúc.'} Tính trên ${list.length} nhóm gần nhất.</p>` : '<p>Chưa có nhóm mua.</p>'}
+      <button class="plain-link" data-admin-tab="groups">Xem nhóm mua →</button></section>`;
+  }
+  const groupTime = g => {
+    const remaining = Math.ceil((Date.parse(g.endsAt)-Date.now())/60000);
+    return ['OPEN','FULL'].includes(g.status) && remaining>0 ?
+      `Còn ${Math.floor(remaining/60)} giờ ${remaining%60} phút` : date(g.endsAt);
+  };
+  function groupPanel(list) {
+    return `<div class="admin-kpis group-summary">${Object.entries(groupLabels).map(([k,v])=>kpi(v,list.filter(x=>x.group.status===k).length)).join('')}</div>
+      <div class="admin-filter">
+        <label>Tìm nhóm<input type="search" id="group-keyword" placeholder="Tên sản phẩm, mã nhóm, khu vực"></label>
+        <label>Trạng thái<select id="group-state">${options({'':'Tất cả',...groupLabels},'')}</select></label>
+      </div>
+      <p class="muted">${list.length} nhóm gần nhất · Số liệu tại lúc tải. Chọn một nhóm để xem chi tiết.</p>
+      ${list.map(({group:g,productName,creatorId})=>`<details class="group-entry" data-state="${esc(g.status)}">
+        <summary><span>${esc(productName)}<small>${esc(g.regionCode)} · ${esc(g.id)}</small></span>
+          <span class="state state-${esc(g.status)}">${esc(groupLabels[g.status] || g.status)}</span>
+          <span>${g.occupied}/${g.capacity} suất<progress value="${g.occupied}" max="${g.capacity}"></progress></span>
+          <span>${groupTime(g)} ＋</span></summary>
+        <p>Người tạo · ${esc(creatorId)}<br>Mã sản phẩm · ${esc(g.productId)}<br>
+        Đã xác nhận · ${g.confirmedCount} &nbsp; Đang giữ · ${g.occupied-g.confirmedCount}<br>Hạn chót · ${date(g.endsAt)}<br>Khóa nhóm · ${date(g.lockedAt)}</p>
+      </details>`).join('')}
+      <p id="group-empty" ${list.length?'hidden':''}>Không có nhóm phù hợp.</p>
+      <p class="muted">API nhóm chưa trả về cửa hàng, danh sách thành viên, đơn liên quan và lịch sử trạng thái.</p>`;
+  }
+  root.addEventListener('input', e=>{
+    if (!e.target.matches('#group-keyword,#group-state')) return;
+    const term = root.querySelector('#group-keyword').value.trim().toLowerCase();
+    const status = root.querySelector('#group-state').value;
+    root.querySelectorAll('.group-entry').forEach(row=>{
+      row.hidden = (status && row.dataset.state!==status) || !row.textContent.toLowerCase().includes(term);
+    });
+    root.querySelector('#group-empty').hidden = !!root.querySelector('.group-entry:not([hidden])');
+  });
   const views = {
     async shipping(request) {
       const f=filters.shipping;
@@ -236,22 +328,39 @@
       const range = dashRange();
       const d = cloud ? await API.admin.dashboard(range.from, range.to) : local.dashboard(range);
       if (request !== revision) return '';
+      const optional = async load => {
+        try { return await load(); }
+        catch (error) { if ([401,403].includes(error.status)) throw error; return null; }
+      };
+      const [groups,latest] = cloud ? await Promise.all([
+        optional(()=>API.admin.groups()),optional(()=>API.admin.searchOrders({limit:5,offset:0}))
+      ]) : [null,null];
+      if (request !== revision) return '';
       const o = d.orders, prev = d.previousRevenue;
       const delta = prev == null ? '' : prev > 0
         ? `${d.revenue >= prev ? '▲' : '▼'} ${Math.abs(Math.round((d.revenue - prev) * 100 / prev))}% so với kỳ trước (${money(prev)})`
-        : (d.revenue > 0 ? 'Kỳ trước chưa có doanh thu' : 'Kỳ trước cũng chưa có doanh thu');
+        : (d.revenue > 0 ? 'Kỳ trước chưa có giao dịch' : 'Kỳ trước cũng chưa có giao dịch');
       return `${dashFilterForm(range)}
-        <div class="admin-kpis">${kpi('Doanh thu đã thanh toán', money(d.revenue), delta || range.label)}
-        ${kpi('Số đơn', o.total, `${o.paid} đã thanh toán · ${o.pending || 0} chờ thanh toán · ${o.cancelled} đã hủy${o.refunded ? ` · ${o.refunded} hoàn tiền` : ''}`)}
-        ${d.avgOrderValue != null ? kpi('Giá trị đơn trung bình', money(d.avgOrderValue), `${d.paidOrders} đơn đã thanh toán`) : ''}
-        ${kpi('Chờ giao', o.waitingPickup, `${o.shipping} đang giao · ${o.delivered} đã giao`)}
-        ${kpi('Khách đặt hàng', d.customers, 'Tài khoản có đơn trong kỳ')}
-        ${cloud ? kpi('Người dùng', d.users.total, `${d.users.buyers} người mua · ${d.users.sellers} người bán · ${d.users.admins} quản trị`) : ''}
-        ${kpi('Nhóm đang mở', d.groups.open, cloud ? `${d.groups.full} đã đủ · ${d.groups.completed} hoàn tất` : '')}
-        ${kpi('Voucher đang chạy', d.vouchers.active, `${d.vouchers.redemptions} lượt dùng`)}${kpi('Sản phẩm đang bán', d.products.published, cloud ? `${d.products.outOfStock} hết hàng` : '')}</div>
-        <p class="muted admin-kpi-note">Người dùng, nhóm, voucher và sản phẩm là số hiện tại, không phụ thuộc khoảng thời gian.</p>
-        ${Array.isArray(d.series) && d.series.length ? revenueChart(d.series) : ''}
-        <h2>Bán chạy</h2>${table(['Sản phẩm', 'Số lượng', 'Doanh thu'], d.bestSellers.map(b => `<tr><td>${esc(b.name)}</td><td>${b.quantity}</td><td>${b.revenue == null ? '–' : money(b.revenue)}</td></tr>`))}`;
+        <div class="admin-kpis dashboard-metrics">
+          ${kpi('Giá trị giao dịch', money(d.revenue), delta || range.label)}
+          ${kpi('Đơn hàng', o.total, `${o.paid} đã thanh toán · ${o.cancelled} đã hủy`)}
+          ${kpi('Nhóm đang mở', d.groups.open, cloud ? `${d.groups.full} đủ người · ${d.groups.completed} hoàn tất` : '')}
+          ${cloud ? kpi('Người dùng', d.users.total, `${d.users.buyers} người mua · ${d.users.admins} quản trị`) +
+            kpi('Người bán',d.users.sellers,'Tài khoản có vai trò bán hàng') : ''}
+          ${kpi('Giá trị đơn trung bình',d.avgOrderValue!=null ? money(d.avgOrderValue) : '–',`${d.customers} khách đặt hàng`)}
+        </div>
+        <p class="muted admin-kpi-note">Giá trị giao dịch là tổng tiền đơn đã thanh toán, chưa trừ chi phí và không phải doanh thu thực nhận của WeBuy. Tài khoản, nhóm, sản phẩm và voucher tính tại thời điểm tải.</p>
+        <div class="dash-row">${d.series?.length ? revenueChart(d.series,{title:'Giá trị giao dịch theo ngày',cols:['Ngày','Giá trị','Đơn mới']}) : '<section class="panel">Chưa có dữ liệu theo ngày.</section>'}
+          ${groups ? groupSummary(groups) : cloud ? '<p class="panel">Không tải được trạng thái nhóm.</p>':''}</div>
+        <section class="operations"><h2>Vận hành</h2>
+          <button data-admin-tab="shipping">Chờ lấy hàng <b>${o.waitingPickup}</b></button>
+          <button data-admin-tab="payments">Chờ thanh toán <b>${o.pending}</b></button>
+          <button data-admin-tab="products">Đang bán <b>${d.products.published}</b></button>
+          <button data-admin-tab="vouchers">Voucher đang chạy <b>${d.vouchers.active}</b></button>
+        </section>
+        ${cloud ? `<h2>Đơn hàng gần đây · Tất cả thời gian</h2>${latest ?
+          table(['Mã đơn','Ngày đặt','Giá trị','Thanh toán'], latest.items.map(item=>`<tr><td>${esc(item.id)}</td><td>${date(item.createdAt)}</td><td>${money(item.total)}</td><td>${esc(ORDER[item.status] || item.status)}</td></tr>`)) : '<p>Không tải được đơn gần đây.</p>'}` : ''}
+        <h2>Sản phẩm bán chạy</h2>${table(['Sản phẩm','Số lượng','Giá trị'],d.bestSellers.map(b=>`<tr><td>${esc(b.name)}</td><td>${b.quantity}</td><td>${b.revenue == null ? '–' : money(b.revenue)}</td></tr>`))}`;
     },
     async analytics(request) {
       // P2-10: lượt xem, phiên, phễu mua hàng — cùng bộ lọc thời gian với Tổng quan.
@@ -284,7 +393,7 @@
         <h2>Trang được xem nhiều</h2>${table(['Trang', 'Lượt xem'], a.topPages.map(x => `<tr><td>${esc(x.path)}</td><td>${x.views}</td></tr>`))}`;
     },
     async orders(request) {
-      const f = {...filters.orders};
+      const f = {...filters[tab]};
       const res = cloud ? await API.admin.searchOrders({...f,limit}) : {items:local.orders().reverse()};
       const list = res.items;
       if (request === revision && cloud) {
@@ -371,11 +480,17 @@
           <td><div class="admin-actions"><button type="button" class="btn btn-outline btn-sm" data-edit-voucher="${esc(v.code)}">Sửa</button>
           <button type="button" class="btn btn-outline btn-sm" data-toggle-voucher="${esc(v.code)}">${v.active ? 'Tắt' : 'Bật'}</button></div></td></tr>`))}`;
     },
+    sellers(request) { return views.users(request); },
+    coins(request) { return views.users(request); },
+    async payments(request) {
+      return '<p class="muted">Đối soát theo đơn hàng. Hoàn tiền chỉ áp dụng trong môi trường mô phỏng.</p>' + await views.orders(request);
+    },
+    auctions() { return '<p class="admin-access">API chưa hỗ trợ kiểm duyệt yêu cầu và báo giá từ Admin Center.</p>'; },
+    logs() { return '<p class="admin-access">Chưa có API đọc nhật ký thao tác quản trị.</p>'; },
+    settings() { return '<p class="admin-access">API chưa cho phép thay đổi quy tắc nghiệp vụ tại đây.</p>'; },
     async groups() {
       if (cloud) {
-        const list = await API.admin.groups();
-        return table(['Sản phẩm', 'Khu vực', 'Thành viên', 'Trạng thái', 'Hết hạn'], list.map(g => `<tr><td>${esc(g.productName)}</td><td>${esc(g.group.regionCode)}</td>
-          <td>${g.group.occupied}/${g.group.capacity}</td><td>${esc(g.group.status)}</td><td>${date(g.group.endsAt)}</td></tr>`));
+        return groupPanel(await API.admin.groups());
       }
       return table(['Sản phẩm', 'Khu vực', 'Thành viên', 'Trạng thái', 'Hết hạn'], get('groups', []).map(g => {
         const n = (g.demoCount || 0) + (g.members || []).length;
@@ -385,10 +500,14 @@
     },
     async users(request) {
       if (!cloud) return '<p class="muted">Quản lý người dùng và phân quyền chỉ có ở chế độ Supabase (tài khoản thật).</p>';
-      const f = {...filters.users};
+      const f = {...filters[tab]};
+      if (tab === 'sellers') f.role='seller';
       const { items, total } = await API.admin.searchUsers({...f,limit});
       if (request === revision) users = new Map(items.map(u => [u.id,u]));
-      return searchForm('users',f) + table(['Tài khoản', 'Họ tên', 'Vai trò', 'Cửa hàng', 'Đơn', 'Xu', 'Thao tác'], items.map(u => {
+      const exportButton = items.length ? '<button class="btn btn-outline btn-sm" data-export-users>Xuất CSV trang này</button>' : '';
+      if (tab === 'coins') return searchForm(tab,f) + '<p class="muted">Số dư hiện tại. API chưa hỗ trợ xem sổ Xu và điều chỉnh số dư từ Admin.</p>' +
+        table(['Tài khoản','Họ tên','Vai trò','Số dư Xu'],items.map(u=>`<tr><td>${esc(u.email)}</td><td>${esc(u.name)}</td><td>${esc(roles[u.role])}</td><td>${u.coins ?? '–'}</td></tr>`)) + pagination(f,total);
+      return searchForm(tab,f) + exportButton + `<p class="muted">${tab==='sellers'?'Quản lý vai trò người bán. API chưa hỗ trợ duyệt hoặc đình chỉ riêng từng gian hàng.':'API hỗ trợ phân quyền. Chưa có chức năng khóa tài khoản hoặc xem lịch sử hoạt động.'}</p>` + table(['Tài khoản', 'Họ tên', 'Vai trò', 'Cửa hàng', 'Đơn', 'Xu', 'Thao tác'], items.map(u => {
         const self = u.id === currentUser;
         return `<tr><td>${esc(u.email)}${self ? '<br><strong>Bạn</strong>' : ''}</td><td>${esc(u.name)}<br><small>${esc(u.phone)}</small></td>
           <td><select aria-label="Vai trò của ${esc(u.email)}" data-role-user="${esc(u.id)}" ${self?'disabled':''}>${options(roles,u.role)}</select></td>
@@ -476,7 +595,12 @@
     filters.orders = {q:'',status:'',fulfillment:'',offset:0};
     filters.users = {q:'',role:'',offset:0};
     tab = 'dashboard';
-    tools.hidden = tabs.hidden = true;
+    filters.sellers = {...filters.users,role:'seller'};
+    filters.coins = {...filters.users};
+    filters.payments = {...filters.orders};
+    setMenu(false);
+    toggle.hidden = tools.hidden = tabs.hidden = true;
+    document.getElementById('console-title').textContent = 'Quản trị WeBuy';
     note.textContent = message;
     root.innerHTML = `<section class="admin-access">
       <h2>${denied ? 'Tài khoản chưa có quyền quản trị' : 'Đăng nhập để tiếp tục'}</h2>
@@ -493,7 +617,9 @@
   async function render() {
     if (!currentUser) return;
     const request = ++revision;
-    tabs.querySelectorAll('[data-admin-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.adminTab === tab)));
+    menu.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.adminTab === tab ? 'page' : 'false'));
+    const label = menu.querySelector('[aria-current="page"]').textContent;
+    document.getElementById('console-title').textContent = tab === 'dashboard' ? 'Tổng quan hệ thống' : label;
     root.innerHTML = '<p class="muted" role="status">Đang tải dữ liệu…</p>';
     try {
       const html = await views[tab](request);
@@ -561,8 +687,24 @@
   document.addEventListener('click', e => {
     const t = e.target.closest('button');
     if (!t || !currentUser || saving) return;
+    if (t.hasAttribute('data-export-users')) {
+      const cell = v => {
+        let value = String(v ?? '').replace(/[\r\n\t]/g,' ');
+        if (/^\s*[=+\-@]/.test(value)) value = "'" + value;
+        return '"' + value.replaceAll('"','""') + '"';
+      };
+      const rows = [['Tài khoản','Họ tên','Vai trò','Cửa hàng','Đơn','Xu'],
+        ...Array.from(users.values(),u=>[u.email,u.name,roles[u.role],u.storeName,u.orderCount,u.coins])];
+      const file = new Blob(['\ufeff',rows.map(row=>row.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+      const a = document.createElement('a');
+      a.href=URL.createObjectURL(file); a.download='webuy-'+tab+'.csv'; a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+      return;
+    }
     if (t.dataset.adminTab) {
       tab=t.dataset.adminTab;
+      if (narrow.matches && !tabs.inert) closeMenu();
+      window.scrollTo(0,0);
       if (tab==='shipping' || location.hash==='#shipping') history.replaceState(null,'',location.pathname+location.search+(tab==='shipping'?'#shipping':''));
       render(); return;
     }
@@ -640,7 +782,7 @@
       }
       return;
     }
-    if (t.dataset.review) act(async () => {
+    if (t.dataset.review && confirm(t.dataset.status==='hidden' ? 'Ẩn đánh giá này?' : 'Hiển thị lại đánh giá này?')) act(async () => {
       if (cloud) return API.admin.setReviewStatus(Number(t.dataset.review), t.dataset.status);
       const list = get('reviews', []); const r = list.find(x => x.id === t.dataset.review); if (r) r.status = t.dataset.status; put('reviews', list);
     }, 'Đã cập nhật đánh giá.');
@@ -697,7 +839,8 @@
     if (currentUser) lockAdmin('');
     currentUser = profile.id;
     if (location.hash==='#shipping') tab='shipping';
-    tabs.hidden = tools.hidden = false;
+    toggle.hidden = tabs.hidden = tools.hidden = false;
+    setMenu(!narrow.matches);
     note.textContent = `${profile.email} · Quản trị viên`;
     render();
   }
@@ -709,7 +852,8 @@
     });
   } else if (API && window.WEBUY_API_CONFIG?.mode === 'mock') {
     currentUser = 'demo';
-    tabs.hidden = tools.hidden = false;
+    toggle.hidden = tabs.hidden = tools.hidden = false;
+    setMenu(!narrow.matches);
     note.textContent = 'Bản thử trên trình duyệt. Không kết nối dữ liệu quản trị WeBuy.';
     render();
   } else lockAdmin('Không thể kết nối với máy chủ. Hãy tải lại trang.');

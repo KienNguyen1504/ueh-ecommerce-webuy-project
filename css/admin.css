@@ -1,0 +1,87 @@
+.console { --side:248px; --green:#0d6b47; --ink:#103c2d; --line:#e1e8e5; background:#f5f7f9; color:#172f27; font:15px/1.5 "Reddit Sans",Arial,sans-serif; margin:0 }
+.console [hidden],#console-shade,#close-nav { display:none!important }
+.console button { cursor:pointer }
+.console svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.75 }
+.console :focus-visible { outline:3px solid #ff6b00; outline-offset:2px }
+#console-nav { position:fixed; inset:0 auto 0 0; width:min(var(--side),90vw); background:var(--ink); color:white; z-index:22; overflow:auto; padding:14px; transform:translateX(-100%); transition:transform .18s; scrollbar-width:thin; scrollbar-color:#3e6759 transparent }
+.nav-open #console-nav { transform:none }
+.console-brand,#console-menu button,.console-head,#admin-tools,.legend,.operations,.distribution { display:flex; align-items:center; gap:12px }
+.console-brand { padding:4px 6px 18px; border-bottom:1px solid #ffffff24; font-size:22px; font-weight:800; line-height:1.1 }
+.console-brand small { display:block; font-size:13px; font-weight:500; color:#d9ff4f }
+#console-menu h2 { margin:22px 10px 6px; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:#a7cbbd }
+#console-menu button,#console-nav a,.console-head button,#close-nav,.operations button { font:inherit; border:0; background:none; color:inherit; padding:9px 12px; border-radius:8px; font-weight:600 }
+#console-menu button { width:100%; margin:2px 0; font-size:14px }
+#console-nav a { display:block; margin-top:16px; font-size:14px; color:#c4e4d8 }
+#console-menu button:hover,#console-nav a:hover { background:#ffffff15 }
+#console-menu button[aria-current=page] { color:var(--ink); background:#d9ff4f }
+.nav-open .workspace { margin-left:var(--side) }
+.console-head { height:64px; position:sticky; top:0; z-index:15; padding:0 24px; border-bottom:1px solid var(--line); background:white; font-size:14px }
+#admin-mode-note { margin-left:auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#52675e; font-size:13px }
+.console-head button { display:grid; place-items:center; border:1px solid var(--line); white-space:nowrap; min-height:40px; padding:8px 10px }
+.console-head button:hover,.operations button:hover { background:#eff8f2 }
+.console #admin-tools { margin:0; gap:8px }
+.console .admin-page { max-width:1680px; margin:auto; padding:24px }
+.console h1 { color:var(--ink); font-size:clamp(24px,2.3vw,34px); line-height:1.25; letter-spacing:-.035em; margin:0 0 20px }
+.console h2 { font-size:18px; letter-spacing:-.02em; color:var(--ink) }
+.console .admin-root > .admin-filter { padding:14px; background:white; border:1px solid var(--line); border-radius:10px }
+.console .admin-filter label { min-width:0; max-width:100% }
+.console .admin-filter :is(input,select) { background:white; color:inherit; max-width:100% }
+.console .btn { border-radius:8px; box-shadow:none; min-height:40px }
+.console .btn-primary { color:white; background:var(--green) }
+.console .admin-kpi,.console .admin-chart,.console .admin-table-wrap,.console .panel,.group-entry,.operations,.console .admin-access { background:white; border-radius:10px; border:1px solid var(--line); min-width:0; box-shadow:0 2px 4px #103c2d04 }
+.console .panel,.operations,.console .admin-access { padding:18px }
+.console .admin-kpi { align-content:start; overflow-wrap:anywhere }
+.console .admin-kpi span { font-weight:700; font-size:14px }
+.console .admin-kpi strong { font-size:clamp(21px,2vw,28px); font-variant-numeric:tabular-nums; line-height:1.3 }
+.console .admin-kpi small,.console .muted { color:#586c65; font-size:13px }
+.dashboard-metrics { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.dashboard-metrics .admin-kpi:first-child { background:var(--green); border-color:var(--green) }
+.dashboard-metrics .admin-kpi:first-child :is(span,small) { color:white }
+.dashboard-metrics .admin-kpi:first-child strong { color:#d9ff4f }
+.dash-row { display:grid; grid-template-columns:minmax(0,1.8fr) minmax(325px,1fr); gap:16px; margin-bottom:16px }
+.dash-row :is(.admin-chart,.panel,.panel h2,.admin-chart h2),.operations h2 { margin:0 }
+.console .admin-bars { background:repeating-linear-gradient(to top,#eff2f0 0 1px,transparent 1px 25%); margin:18px 4px 0 }
+.console .admin-bar-fill { border-radius:4px 4px 0 0 }
+.distribution { justify-content:space-evenly; margin:22px 0; flex-wrap:wrap }
+.ring { width:130px; height:130px; border-radius:50%; display:grid; place-items:center }
+.ring b { display:grid; place-items:center; background:white; width:74%; height:74%; border-radius:50%; font-size:24px }
+.legend { gap:7px; font-size:14px; padding:3px 0 }
+.legend i { width:9px; height:9px; border-radius:50% }
+.legend b { margin-left:auto; padding-left:12px }
+.console .plain-link { border:none; color:var(--green); background:none; font:inherit; font-weight:700; padding:0 }
+.operations { flex-wrap:wrap; justify-content:space-between; gap:6px; font-size:14px }
+.operations button { background:#f5f7f9 }
+.operations b { color:var(--green); margin-left:6px }
+.console .admin-table th { background:#f0f6f3; color:#425c52 }
+.console .admin-table td { padding-block:14px }
+.console .admin-table tbody tr:hover { background:#fbfdfb }
+.group-entry { padding:16px; margin:10px 0; overflow-wrap:anywhere }
+.group-entry summary { display:grid; cursor:pointer; grid-template-columns:2fr 1fr 1fr 1fr; gap:16px; align-items:center; font-weight:700 }
+.group-entry small,.group-entry progress { display:block; max-width:100%; font-size:12px; accent-color:var(--green); color:#597169 }
+.group-entry .state { color:#435b51; background:#eef2f1; padding:4px 10px; width:fit-content; border-radius:16px; font-size:13px }
+.group-entry .state-OPEN,.group-entry .state-COMPLETED { background:#e4f9ea; color:#0d6b47 }
+.group-entry .state-FULL { background:#e8fbb5; color:#345407 }
+.group-entry .state-EXPIRED { background:#fff0da; color:#984900 }
+.group-entry .state-CANCELLED { background:#ffe7e4; color:#972911 }
+@media(max-width:960px) {
+  .nav-open .workspace { margin:0 }
+  .nav-open #console-shade { display:block!important; position:fixed; inset:0; background:#0a261f75; z-index:20; border:0 }
+  #close-nav { display:block!important; margin-left:auto }
+  .console-head,.console .admin-page { padding-inline:16px }
+}
+@media(max-width:800px) {
+  .dash-row { grid-template-columns:minmax(0,1fr) }
+  .group-entry summary { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) }
+  .dashboard-metrics { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .console .admin-chart { overflow:auto }
+  .console-head b { display:none }
+  .console .admin-root .admin-filter label { width:100% }
+}
+@media(max-width:520px) {
+  .console-head { gap:6px; padding-inline:10px }
+  .console .admin-page { padding:16px 12px }
+  .console .admin-kpi strong { font-size:18px }
+  .console .dashboard-metrics .admin-kpi:is(:first-child,:last-child) { grid-column:1/-1 }
+  .operations h2 { width:100% }
+  .console .admin-bars small { font-size:10px }
+}

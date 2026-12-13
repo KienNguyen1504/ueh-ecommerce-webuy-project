@@ -70,7 +70,13 @@
   const emailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
   /* ---- Sau khi đăng nhập ---- */
-  async function afterLogin() {
+  async function afterLogin(restore = false) {
+    const session = await API.auth.getSession();
+    if (!session) return show('Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.');
+    const p = await API.profile.get();
+    if (!p || p.id !== session.user.id) return show('Không xác minh được hồ sơ. Vui lòng đăng nhập lại.');
+    if (p.role === 'admin') return location.replace(next === 'admin.html#shipping' ? next : 'admin.html');
+    if (restore) return location.replace(next);
     // 1. Gộp giỏ localStorage cũ vào giỏ tài khoản (lỗi ở bước này không chặn đăng nhập)
     try {
       const local = JSON.parse(localStorage.getItem('webuy_demo_v2_cart') || '[]');
@@ -80,7 +86,6 @@
     } catch (e) { console.warn('Không gộp được giỏ hàng:', e); }
     // 2. Đồng bộ hồ sơ về bản demo để các trang cũ hiển thị đúng tên
     try {
-      const p = await API.profile.get();
       const old = JSON.parse(localStorage.getItem('webuy_demo_v2_profile') || '{}');
       localStorage.setItem('webuy_demo_v2_profile', JSON.stringify({ ...old, name: p.name || old.name || 'Khách WeBuy', email: p.email, phone: p.phone || old.phone || '', address: p.address || old.address || '' }));
     } catch (e) { console.warn('Không đồng bộ được hồ sơ:', e); }
@@ -142,5 +147,5 @@
   });
 
   // Đã đăng nhập sẵn thì không cần ở lại trang này
-  API.auth.getSession().then(s => { if (s && !params.has('stay')) location.replace(next); }).catch(() => {});
+  API.auth.getSession().then(s => { if (s && !params.has('stay')) return afterLogin(true); }).catch(() => show('Không tải được hồ sơ. Vui lòng đăng nhập lại.'));
 })();

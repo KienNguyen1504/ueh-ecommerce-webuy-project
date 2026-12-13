@@ -277,11 +277,18 @@
     });
   });
 
+  let refreshId = 0;
   async function refresh() {
+    const request = ++refreshId;
     try {
-      session = await API.auth.getSession();
-      profile = session ? await API.profile.get() : null;
+      const active = await API.auth.getSession();
+      const details = active ? await API.profile.get() : null;
+      if (request !== refreshId) return;
+      session = active;
+      profile = details;
     } catch (e) {
+      if (request !== refreshId) return;
+      profile = null;
       console.warn('auth-ui:', e);
       if (e.status === 401) { session = null; profile = null; }
     }

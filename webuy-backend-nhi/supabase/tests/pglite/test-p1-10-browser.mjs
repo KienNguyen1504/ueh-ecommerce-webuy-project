@@ -318,6 +318,28 @@ try {
   await start();
   await journey({product:'2',subtotal:189000,fee:20900,via:'seller-admin'});
   await journey({product:'1',subtotal:299000,fee:0,via:'ghn'});
+  // Verify role routing against the same isolated database as the checkout.
+  const buyerPage=await view(await actor('buyer'));
+  await go(buyerPage,'admin.html');
+  await buyerPage.locator('.admin-access').waitFor({timeout:6000});
+  assert.equal(await buyerPage.locator('.admin-kpi').count(),0);
+  await buyerPage.context().close();
+  const consolePage=await view(admin);
+  await go(consolePage,'login.html');
+  await consolePage.locator('.dashboard-metrics').waitFor({timeout:8000});
+  assert.equal(await consolePage.locator('.site-header,.site-footer,.header-cart').count(),0);
+  for(const width of [1440,375]) {
+    await consolePage.setViewportSize({width,height:920});
+    await record(consolePage,'body','admin-'+width);
+    for (const tab of ['groups','users','sellers','orders','products','payments','coins','dashboard']) {
+      if(width===375) await consolePage.locator('#toggle-nav').click();
+      await consolePage.locator('#console-menu [data-admin-tab="'+tab+'"]').click();
+      await consolePage.locator('#admin-root > :not([role=status])').first().waitFor({timeout:8000});
+      assert.equal(await consolePage.locator('#admin-root [role=alert]').count(),0,tab);
+      await fits(consolePage,tab);
+    }
+  }
+  await consolePage.context().close();
   assert.deepEqual(fixture.events,['00','00']);
   assert.deepEqual(fixture.errors,[]);
   console.log('PASS P1-10 browser: two independent checkouts, payment, dispatch, buyer status and receipt reload');
