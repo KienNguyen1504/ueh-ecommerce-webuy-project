@@ -497,7 +497,8 @@ class GroupIntegration(unittest.TestCase):
         self.assertEqual(self.callback(payment)["paymentStatus"], "SUCCEEDED")
         self.assertEqual(request(owner, "get_buying_group", group)[1]["group"]["confirmedCount"], 1)
         self.assertEqual(stock(product), (9, 0, 1, 1))
-        self.assertEqual(request(owner, "refund_order_demo", order["id"])[1]["status"], "REFUNDED_DEMO")
+        self.assertEqual(request(owner, "refund_order_demo", order["id"])[0], 409)
+        self.assertEqual(request(owner, "cancel_order", order["id"])[1]["status"], "CANCELLED")
         snap = request(owner, "get_buying_group", group)[1]
         self.assertEqual((snap["group"]["occupied"], snap["group"]["confirmedCount"]), (0, 0))
         self.assertEqual(stock(product), (10, 0, 0, 1))
