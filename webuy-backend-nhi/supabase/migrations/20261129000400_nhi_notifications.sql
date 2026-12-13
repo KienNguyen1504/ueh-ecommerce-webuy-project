@@ -60,7 +60,7 @@ begin
     else 'Đơn ' || new.id || ' cập nhật trạng thái'
   end;
   v_body := case new.status
-    when 'PENDING' then 'Hoàn tất thanh toán mô phỏng trong 15 phút để giữ hàng.'
+    when 'PENDING' then 'Hoàn tất thanh toán mô phỏng trong 10 phút để giữ hàng.'
     when 'CANCELLED' then coalesce(new.cancel_reason, '')
     else ''
   end;
