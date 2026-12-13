@@ -26,10 +26,10 @@ stateDiagram-v2
   CONFIRMED --> ORDERED: place_order thành công
 ```
 
-- Mỗi cặp sản phẩm và mã khu vực có tối đa một nhóm `OPEN` hoặc `FULL`. `all` là mã Toàn quốc, cùng quy tắc với các mã khác. Nhóm dùng `products.min_members` tại lúc tạo, có thời lượng 1, 6, 12, 24, 48, 72 hoặc 168 giờ. Suất của người tạo được ghi trong cùng transaction.
+- Mỗi cặp sản phẩm và mã khu vực có tối đa một nhóm `OPEN` hoặc `FULL`. `all` là mã Toàn quốc, cùng quy tắc với các mã khác. Nhóm dùng `products.min_members` tại lúc tạo, có thời lượng 1, 6, 12, 24, 48, 72 hoặc 168 giờ. Tạo nhóm không giữ suất. Người tạo cũng phải xác nhận suất và thanh toán.
 - Một tài khoản có tối đa một suất hoạt động mỗi nhóm, mỗi suất mua một đơn vị. Trước khi chốt, suất `HOLD` hoặc `CONFIRMED` có hạn tối đa 10 phút tính theo DB, giới hạn bởi hạn nhóm. Tham gia lại sau khi hủy/hết hạn tạo một ID suất mới.
-- `FULL` có nghĩa đã chiếm đủ chỗ. Khi đủ suất hợp lệ và tất cả đã xác nhận, DB ghi `locked_at`. Các suất xác nhận được đặt đơn đến `ends_at` và không còn chịu hạn giữ suất ban đầu. Chủ suất và người tạo chỉ hủy suất/nhóm trước khi chốt. Sau khi chốt, hủy đơn theo API của Nhi.
-- Khi nhóm hết hạn, suất chưa đặt đơn mất hiệu lực. Đơn đã tạo đi theo vòng đời của Nhi; việc hết hạn nhóm không kích hoạt hủy đơn, hoàn tiền hoặc hoàn Xu. `COMPLETED` ghi nhận mọi suất đã tạo đơn, kể cả khi các đơn còn `PENDING`.
+- `FULL` là đủ chỗ, `COMPLETED` là đủ người thanh toán. Khi còn `WAITING_GROUP` và chưa tạo vận đơn, hủy đơn đã trả tiền sẽ ghi `CANCELLED`, `refunded_at` và một dòng `group_refunds` bằng tổng thực trả. Giao dịch thu ban đầu được giữ nguyên.
+- `settle_expired_groups()` chạy mỗi phút trên Supabase, tự hủy đơn nhóm hết hạn chưa chốt. Đơn chưa thanh toán không phát sinh khoản hoàn. Đơn đã thanh toán được hoàn mô phỏng toàn bộ. Xu, voucher và tồn kho được trả một lần. Chờ lấy hàng và đang giao khóa cả hủy và hoàn. Đã giao chỉ cho hoàn theo chính sách đổi trả.
 - RPC nhóm chỉ giữ suất. Hàng được giữ bên trong `place_order`. Nếu `take_stock` trả `OUT_OF_STOCK`, toàn bộ thao tác đặt đơn rollback, gồm đơn, dòng đơn, kho và suất. Một suất có giá riêng được lưu bằng `price_for(product_id, 'group')` lúc giữ suất. Giá đó áp dụng cho giỏ, checkout, `order_items.unit_price`, thành tiền và tổng đơn.
 
 ## Request và response
