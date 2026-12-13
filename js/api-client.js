@@ -590,7 +590,7 @@
         cancel: (id, reason) => tx(db => {
           const o = myOrder(db, needUser(), id);
           if (o.status === 'CANCELLED') return orderJson(o);
-          if (!['DRAFT', 'PENDING', 'PAID_DEMO'].includes(o.status) || o.fulfillmentStatus === 'DELIVERED') fail(409, 'ORDER_NOT_CANCELLABLE', 'Không thể hủy đơn này.');
+          if (!['DRAFT', 'PENDING', 'PAID_DEMO'].includes(o.status) || (o.status === 'PAID_DEMO' && ((o.deliveryState || o.fulfillmentStatus) !== 'WAITING_GROUP' || o.trackingCode))) fail(409, 'ORDER_NOT_CANCELLABLE', 'Không thể hủy đơn này.');
           if (o.status === 'PAID_DEMO') {
             for (const i of o.items) { const p = db.products.find(x => x.id === i.productId); if (p) { p.sold = Math.max(0, p.sold - i.quantity); p.available += i.quantity; } }
           }
@@ -604,7 +604,7 @@
         refundDemo: id => tx(db => {
           const o = myOrder(db, needUser(), id);
           if (o.status === 'REFUNDED_DEMO') return orderJson(o);
-          if (o.status !== 'PAID_DEMO' || o.fulfillmentStatus !== 'DELIVERED') fail(409, 'ORDER_NOT_REFUNDABLE', 'Chỉ hoàn tiền sau khi đã giao hàng.');
+          if (o.status !== 'PAID_DEMO' || (o.deliveryState || o.fulfillmentStatus) !== 'DELIVERED') fail(409, 'ORDER_NOT_REFUNDABLE', 'Chỉ hoàn tiền sau khi đã giao hàng.');
           for (const i of o.items) { const p = db.products.find(x => x.id === i.productId); if (p) { p.sold = Math.max(0, p.sold - i.quantity); p.available += i.quantity; } }
           o.refundedAt = new Date().toISOString();
           setStatus(db, o, 'REFUNDED_DEMO');
