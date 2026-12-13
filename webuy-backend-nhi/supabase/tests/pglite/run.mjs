@@ -35,7 +35,7 @@ export async function rpc(db, user, fn, args = {}) {
     throw e;
   }
 }
-if (process.argv[1].endsWith('run.mjs')) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const db = await boot();
   console.log((await db.query('select count(*) from products')).rows);
   console.log((await rpc(db, null, 'search_products', {})).body.total);
