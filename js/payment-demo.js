@@ -42,7 +42,7 @@
               <span class="wb-status wb-status-${esc(o.status)}">${o.status === 'CANCELLED' && o.refundedAt ? 'Đã hủy và hoàn tiền (mô phỏng)' : STATUS[o.status] || esc(o.status)}</span>
               <span>${o.items.length} sản phẩm · ${money(o.total)}</span>
               <time>${new Date(o.createdAt).toLocaleString('vi-VN')}</time></a>
-              ${o.status==='PAID_DEMO' ? delivery.summary(o) : ''}</li>`).join('')}</ul>`
+              ${delivery.progress(o)}${o.status==='PAID_DEMO' ? delivery.summary(o) : ''}</li>`).join('')}</ul>`
           : '<p class="muted">Chưa có đơn hàng nào. <a href="products.html">Khám phá sản phẩm</a></p>'}
         </section>`;
     } catch (err) {
@@ -89,6 +89,7 @@
         </div>
         <div class="paid-value">Đã thanh toán<strong>${money(o.total)}</strong></div>
       </header>` : ''}
+      ${delivery.progress(o,'full')}
       <div class="wb-pay">
         <section class="wb-card">
           ${paid ? '<h2>Sản phẩm trong đơn</h2>' : `${o.status === 'PENDING' ? '<p class="wb-alert wb-alert-info"><strong>Cổng thanh toán VNPAY Sandbox.</strong> Môi trường thử nghiệm: dùng thẻ test NCB để trải nghiệm quy trình thanh toán tự động.</p>' : ''}

@@ -56,7 +56,30 @@ async function deliver({uid,id,total}){
 await deliver(await pay(buyer));
 const {group}=await call(buyer,'create_buying_group',{p_product_id:draft.id,p_region_code:'hcm',p_duration_hours:24,p_request_key:randomUUID()});
 const first=await pay(buyer,group.id);
+async function groupViews(stage) {
+  const [receipt,shop,platform]=await Promise.all([
+    call(buyer,'get_order',{p_order_id:first.id}),
+    call(seller,'seller_list_orders',{}),
+    call(admin,'admin_search_orders',{p_q:first.id})
+  ]);
+  for (const order of [receipt,shop.find(o=>o.id===first.id),platform.items.find(o=>o.id===first.id)]) {
+    assert.equal(order.deliveryState,stage);
+    assert.equal(order.shippingVersion,receipt.shippingVersion);
+    assert.ok(order.items.some(item=>item.kind==='group'));
+  }
+  console.log('PASS group views',stage);
+  return receipt.shippingVersion;
+}
+const waitingVersion=await groupViews('WAITING_GROUP');
+const tooSoon=await rpc(db,seller,'update_order_fulfillment',{p_order_id:first.id,p_status:'SHIPPING'});
+assert.equal(tooSoon.status,409);
 const second=await pay(member,group.id);
+assert.notEqual(await groupViews('WAITING_PICKUP'),waitingVersion);
+const skip=await rpc(db,admin,'update_order_fulfillment',{p_order_id:first.id,p_status:'DELIVERED'});
+assert.equal(skip.status,409);
+const unauthorized=await rpc(db,buyer,'update_order_fulfillment',{p_order_id:first.id,p_status:'SHIPPING'});
+assert.equal(unauthorized.status,403);
+console.log('PASS blocked early dispatch, skipping stages and buyer updates');
 await deliver(first);
 await deliver(second);
 await db.close();

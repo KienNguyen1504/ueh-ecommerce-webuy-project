@@ -458,6 +458,7 @@
         <ul class="sc-order-lines">${lines.map(it => `<li>${esc(it.name)} × ${Number(it.quantity) || 1} · ${money(it.lineTotal ?? it.unitPrice)}${it.kind === 'group' ? ' · mua chung' : ''}</li>`).join('')}</ul>
         <p>${o.canManageShipment===false ? 'Đơn nhiều shop · Admin quản lý vận đơn chung' : 'Tổng đơn '+money(o.total)}
           · Phí khách trả ${money(o.shippingFee)}${o.shipping?.address ? ' · '+esc(o.shipping.address) : ''}</p>
+        ${delivery.progress(o)}
         ${delivery.summary(o)}${delivery.controls(o,true)}</article>`;
     }).join('') : '<p class="sc-empty">Chưa có đơn hàng thuộc bộ lọc này.</p>';
   }

@@ -46,3 +46,71 @@ button.delivery-action:disabled { cursor:wait; opacity:.6; }
   .delivery-actions .delivery-action { flex:1 1 auto; min-height:42px; }
   .ship-row .delivery-actions { width:100%; }
 }
+
+/* Buyer, Seller and Admin share the same order timeline. */
+.order-route {
+  --route-green:#128041; --route-accent:#f36b12; --route-muted:#dce6e2;
+  --route-dot:32px; --route-line:3px;
+  container-type:inline-size; width:100%; min-width:0; box-sizing:border-box;
+  padding:16px 0; color:#103c2d; font:inherit;
+}
+.order-route.route-alert { --route-accent:#bc472f }
+.order-route.route-full {
+  --route-dot:48px; --route-line:4px;
+  background:white; border:1px solid #dfeae4; border-radius:20px;
+  padding:22px clamp(16px,3vw,32px) 26px; margin:0 0 20px;
+  box-shadow:0 8px 28px #103c2d0a;
+}
+.route-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; border-bottom:1px dashed #d8e5df; padding-bottom:16px; margin-bottom:28px }
+.route-heading h2 { font-size:17px; font-weight:800; margin:0; line-height:1.3; color:#134e39 }
+.route-heading strong { color:#075c41; background:#e2f7eb; font-size:13px; padding:6px 12px; border-radius:20px }
+[data-route-state=SHIPPING] .route-heading strong { color:#0668a5; background:#e2f4ff }
+.route-alert .route-heading strong { background:#fff0ea; color:#982f13 }
+.route-track { display:flex; width:100%; align-items:stretch }
+.route-step { position:relative; flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; gap:9px; text-align:center; color:#657874 }
+.route-step:not(:first-child)::before {
+  content:""; position:absolute; height:var(--route-line); width:100%; right:50%;
+  top:calc((var(--route-dot) - var(--route-line))/2); background:var(--route-muted);
+}
+.route-step.is-done::before { background:var(--route-green) }
+.route-step.is-now::before { background:linear-gradient(90deg,var(--route-green),var(--route-accent)) }
+.route-dot {
+  box-sizing:border-box; position:relative; z-index:1; display:grid; place-items:center;
+  width:var(--route-dot); height:var(--route-dot); flex:none; border-radius:50%;
+  border:2px solid var(--route-muted); background:white;
+}
+.route-dot svg { width:54%; height:54%; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
+.route-step.is-done { color:#0a743d }
+.route-step.is-done .route-dot { color:white; background:var(--route-green); border-color:var(--route-green) }
+.route-step.is-done svg { stroke-width:2.8 }
+.route-step.is-now { color:#103c2d }
+.route-step.is-now .route-dot { color:var(--route-accent); border-color:currentColor; box-shadow:0 0 0 5px color-mix(in srgb,currentColor 15%,transparent) }
+.route-label { line-height:1.35; font-size:13px; font-weight:700; padding:0 3px; text-wrap:balance }
+.route-full .route-label { font-size:15px }
+.route-step time { color:#5a706a; margin-top:-5px; font-size:12px; line-height:1.45; font-variant-numeric:tabular-nums }
+.route-full p { margin:18px 0 0; font-size:14px }
+.ship-row > .order-route { grid-column:1/-1; border-top:1px solid #e5eee9; padding-bottom:0 }
+.sc-order-card,.sc-group-list { min-width:0 }
+.sc-order-card .order-route { border-block:1px solid #e4ece7 }
+.admin-table .route-mini { width:178px; padding:5px 0 10px; --route-dot:22px; --route-line:2px }
+.route-mini .route-label { position:absolute; clip-path:inset(50%); height:1px; width:1px; overflow:hidden }
+.wb-order-list .order-route { padding-inline:6px }
+@container (max-width:570px) {
+  .order-route:not(.route-mini) .route-track { --route-dot:30px; --route-line:3px }
+  .order-route .route-label { padding-inline:2px; font-size:12px }
+  .order-route.route-full .route-track { flex-direction:column; gap:0; --route-dot:34px }
+  .route-full .route-step { flex:auto; flex-direction:row; gap:12px; text-align:left; padding-bottom:18px }
+  .route-full .route-step:last-child { padding-bottom:0 }
+  .route-full .route-step:not(:first-child)::before {
+    width:var(--route-line); height:52px; left:calc((var(--route-dot) - var(--route-line))/2);
+    top:calc(var(--route-dot)/2 - 52px);
+  }
+  .route-full .route-step.is-now::before { background:linear-gradient(var(--route-green),var(--route-accent)) }
+  .route-full .route-label { font-size:14px; padding:0 }
+  .route-step time { margin:0 0 0 auto; text-align:right; max-width:90px }
+  .route-heading { margin-bottom:20px }
+}
+@container (max-width:370px) {
+  .route-compact .route-track { --route-dot:25px; --route-line:2px }
+  .route-compact .route-label { font-size:11px; padding:0 1px }
+}

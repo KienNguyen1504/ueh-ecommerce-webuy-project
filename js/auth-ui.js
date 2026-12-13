@@ -197,6 +197,7 @@
           <span class="wb-status wb-status-${esc(o.status)}">${STATUS_LABEL[o.status] || esc(o.status)}</span>
           <span>${o.items.length} sản phẩm · ${money(o.total)}</span>
           <time>${new Date(o.createdAt).toLocaleString('vi-VN')}</time></a>
+          ${delivery?.progress?.(o) || ''}
           ${delivery && o.status==='PAID_DEMO' ? `<div class="account-delivery">${delivery.summary(o)}${delivery.syncButton(o)}<span role="status"></span></div>` : ''}</li>`).join('')}</ul>`
         : '<p class="muted">Tài khoản chưa có đơn hàng nào.</p>';
     } catch (e) {

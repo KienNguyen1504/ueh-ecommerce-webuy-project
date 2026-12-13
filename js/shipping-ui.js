@@ -26,6 +26,73 @@
     && !['WAITING_GROUP','DELIVERED','RETURNED','CARRIER_CANCELLED','EXCEPTION'].includes(state(o));
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const date = v => new Date(v).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'});
+  const icons = {
+    check:'M5 12l4 4L19 6',
+    placed:'M6 6h12v15H6z M9 6V3h6v3 M9 11h6 M9 15h4',
+    paid:'M2 5h20v14H2z M2 10h20 M6 15h3',
+    group:'M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0 M5 21v-2a7 6 0 0 1 14 0v2 M2 16q0-4 4-5 M22 16q0-4-4-5',
+    parcel:'M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M8 4l9 5',
+    truck:'M3 17H2V5h12v12H8 M14 9h5l3 4v4h-2 M4 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M16 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+    delivered:'M5 21V3 M5 4q4-3 8 0t7 0v10q-3 3-7 0t-8 0',
+    problem:'M12 6v7 M12 17v.1 M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0',
+    back:'M8 4l-6 6 6 6 M2 10h12a7 7 0 0 1 7 7v2'
+  };
+  // Derive the visible route from the server snapshot. A paid seat is not a completed group.
+  function progress(o,variant='compact') {
+    const key = state(o) || 'UNFULFILLED';
+    const grouped = key==='WAITING_GROUP' || o.items?.some(item=>item.kind==='group');
+    const stopped = ['CANCELLED','REFUNDED_DEMO'].includes(o.status) || key==='STOPPED';
+    const pending = o.status==='PENDING';
+    const steps=[['placed','Đã đặt đơn',o.createdAt]];
+    let phase=key, alert=false;
+    if (stopped) {
+      if (o.paidAt) steps.push(['paid','Đã thanh toán',o.paidAt]);
+      if (o.deliveredAt) steps.push(['delivered','Đã giao hàng',o.deliveredAt]);
+      if (o.status==='CANCELLED') steps.push(['problem','Đã hủy',o.cancelledAt]);
+      if (o.refundedAt || o.status==='REFUNDED_DEMO') steps.push(['back','Đã hoàn tiền',o.refundedAt]);
+      if (key==='STOPPED' && !['CANCELLED','REFUNDED_DEMO'].includes(o.status)) steps.push(['problem','Đã dừng']);
+      phase=o.refundedAt ? 'REFUNDED_DEMO' : key;
+      alert=true;
+    } else if (o.status==='DRAFT' || !labels[key] || (!pending && !['PAID_DEMO','demo'].includes(o.status))) {
+      steps[0]=['placed',o.status==='DRAFT'?'Đơn nháp':'Chờ cập nhật'];
+      phase=o.status==='DRAFT'?'DRAFT':'UNKNOWN';
+    } else {
+      steps.push(['paid',pending?'Chờ thanh toán':'Đã thanh toán',o.paidAt]);
+      if (grouped) steps.push(['group',pending || key==='WAITING_GROUP' ? 'Chờ đủ nhóm':'Đã đủ nhóm']);
+      if (['CARRIER_CANCELLED','EXCEPTION'].includes(key)) {
+        if (o.shippedAt) steps.push(['truck','Đã gửi hàng',o.shippedAt]);
+        steps.push(['problem',labels[key],o.shipmentUpdatedAt]);
+        alert=true;
+      } else {
+        const sent=['SHIPPING','DELIVERED','DELIVERY_FAILED','RETURNING','RETURNED'].includes(key);
+        steps.push(['parcel',sent?'Đã lấy hàng':key==='UNFULFILLED' && !pending?'Chờ xử lý':'Chờ lấy hàng']);
+        steps.push(['truck','Đang vận chuyển',o.shippedAt]);
+        if (['DELIVERY_FAILED','RETURNING','RETURNED'].includes(key)) {
+          steps.push([key==='DELIVERY_FAILED'?'problem':'back',labels[key],o.shipmentUpdatedAt]);
+          alert=true;
+        } else steps.push(['delivered','Đã giao hàng',o.deliveredAt]);
+      }
+      if (pending) phase='PENDING';
+    }
+    const active = {PENDING:'paid',WAITING_GROUP:'group',WAITING_PICKUP:'parcel',UNFULFILLED:'parcel',SHIPPING:'truck'}[phase];
+    const current = alert || !active ? steps.length-1 : steps.findIndex(([icon])=>icon===active);
+    const title = steps[current][1];
+    const items=steps.map(([icon,label,at],index)=>{
+      const here=index===current;
+      const done=index<current || (here && phase==='DELIVERED');
+      const glyph=done?'check':icon;
+      return `<div role="listitem" class="route-step ${done?'is-done':here?'is-now':'is-next'}"${here?' aria-current="step"':''}>
+        <span class="route-dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[glyph]}"/></svg></span>
+        <span class="route-label">${label}</span>
+        ${variant==='full' && at && index<=current ? `<time datetime="${esc(at)}">${date(at)}</time>` : ''}
+      </div>`;
+    }).join('');
+    return `<div class="order-route route-${variant}${alert?' route-alert':''}" data-route-state="${esc(phase)}" data-route-order="${esc(o.id)}">
+      ${variant==='full' ? `<div class="route-heading"><h2>Trạng thái đơn hàng</h2><strong>${title}</strong></div>` : ''}
+      <div class="route-track" role="list" aria-label="Tiến trình đơn ${esc(o.id)}">${items}</div>
+      ${variant==='full' && phase==='WAITING_GROUP' ? '<p>Suất của bạn đã được thanh toán. Đơn sẽ chuyển sang chờ lấy hàng khi nhóm đủ người thanh toán.</p>' : ''}
+    </div>`;
+  }
   function summary(o) {
     const key = state(o);
     const operator = {ADMIN:'Admin',SELLER:'Shop'}[o.shipmentSource];
@@ -76,5 +143,5 @@
     document.addEventListener('visibilitychange',poll);
     window.addEventListener('pageshow',e=>{if (e.persisted) void poll();});
   }
-  window.WeBuyShipping = {labels,state,next,summary,syncButton,controls,confirmation,watch};
+  window.WeBuyShipping = {labels,state,next,summary,progress,syncButton,controls,confirmation,watch};
 })();

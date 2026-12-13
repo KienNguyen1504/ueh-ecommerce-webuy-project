@@ -256,7 +256,17 @@ async function journey({product,subtotal,fee,via}) {
   const card=profile.locator('#wb-account-orders');
   const allOrders=list.locator('#pay-root .wb-order-list');
   const detail=b.locator('.wb-sum');
+  async function expectRoute(page,stage) {
+    const route=page.locator(`[data-route-order="${id}"][data-route-state="${stage}"]`).first();
+    await route.waitFor({timeout:30000});
+    const current=route.locator('[aria-current="step"] .route-label');
+    assert.equal(await current.textContent(),{WAITING_PICKUP:'Chờ lấy hàng',SHIPPING:'Đang vận chuyển',DELIVERED:'Đã giao hàng'}[stage]);
+    assert.equal(await route.locator('.is-done').count(),{WAITING_PICKUP:2,SHIPPING:3,DELIVERED:5}[stage]);
+    await fits(page,stage);
+    return route;
+  }
   async function observe(stage,label) {
+    await Promise.all([b,list,profile].map(page=>expectRoute(page,stage)));
     for (const box of [card,detail,allOrders]) {
       const tag=box.locator('[data-delivery-state="'+stage+'"] .delivery-tag');
       await tag.waitFor({timeout:22000});
@@ -280,17 +290,25 @@ async function journey({product,subtotal,fee,via}) {
     const s=await view(shop),a=await view(admin);
     await go(s,'seller-center.html');
     await s.locator('[data-sc-view=orders]').click();
-    await s.locator('[data-sc-ship="'+id+'"][data-next=SHIPPING]').click();
-    await observe('SHIPPING','Đang giao');
     await go(a,'admin.html#shipping');
     await a.locator('[data-reset-filter]').click();
+    await Promise.all([s,a].map(page=>expectRoute(page,'WAITING_PICKUP')));
+    await s.locator('[data-sc-ship="'+id+'"][data-next=SHIPPING]').click();
+    // Keep all three sessions open. No navigation, manual refresh or GHN sync.
+    await Promise.all([observe('SHIPPING','Đang giao'),expectRoute(s,'SHIPPING'),expectRoute(a,'SHIPPING')]);
+    await record(s,'.sc-order-card','route-seller');
+    await record(b,'.route-full','route-mobile');
+    await b.setViewportSize({width:1340,height:900});
+    await record(b,'.route-full','route-buyer');
+    await b.setViewportSize({width:390,height:844});
     const row=a.locator('[data-shipping-id="'+id+'"]');
     await row.waitFor();
     assert.ok((await row.innerText()).includes(code));
     assert.match(await row.innerText(),/52\.000/);
     await record(a,'.ship-panel',product+'-operations');
     await row.locator('[data-next=DELIVERED]').click();
-    await row.locator('[data-delivery-state=DELIVERED]').waitFor();
+    await Promise.all([observe('DELIVERED','Đã giao'),expectRoute(s,'DELIVERED'),expectRoute(a,'DELIVERED')]);
+    console.log('PASS Buyer, Seller and Admin timelines agreed without reloading');
     await a.context().close(); await s.context().close();
   } else {
     fixture.status='transporting';
@@ -299,7 +317,7 @@ async function journey({product,subtotal,fee,via}) {
     fixture.status='delivered';
     await detail.locator('[data-sync-ghn]').click();
   }
-  await observe('DELIVERED','Đã giao');
+  if (via!=='seller-admin') await observe('DELIVERED','Đã giao');
   await b.reload({waitUntil:'domcontentloaded'});
   await detail.locator('[data-delivery-state=DELIVERED]').waitFor();
   assert.equal(fixture.creates.length,startCount+1);
