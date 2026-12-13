@@ -10,6 +10,26 @@
   <link href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/auth.css?v=20261213-p110">
   <link rel="stylesheet" href="css/shipping.css?v=20261212-sh79">
+  <style>
+    #pay-root .paid-hero{display:flex;align-items:center;gap:20px;padding:30px 32px;margin-bottom:22px;border-radius:24px;background:radial-gradient(circle at 84% -80%,#1d9069,transparent 55%),#075442;color:white;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+    .paid-hero svg{width:60px;flex:none}
+    .paid-hero h1{margin:0 0 5px;font-size:clamp(22px,3vw,30px);line-height:1.15;letter-spacing:-.6px;color:white}
+    .paid-hero span,.paid-hero small{display:block;color:#d8f4e7}
+    .paid-value{margin-left:auto;text-align:right}
+    .paid-value strong{display:block;font-size:30px;color:#daffb8;white-space:nowrap}
+    .wb-pay h2{font-size:18px;margin:0 0 16px;color:#123f32}
+    .wb-pay .wb-sum-total{color:#076445}
+    .wb-pay .wb-sum>div:not(.wb-sum-row){border-top:1px solid #e0ece6;padding-top:14px;margin-top:4px;line-height:1.6}
+    .wb-pay [data-action="cancel"]{color:#a63426;border-color:#f2d6d2;background:white}
+    .paid-hero+.wb-pay .wb-actions a{order:-1}
+    @media(max-width:700px){
+      #pay-root .paid-hero{display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px 12px;padding:20px 16px;font-size:13px;margin-bottom:14px}
+      .paid-hero svg{width:40px}
+      .paid-value{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0;border-top:1px solid #ffffff40;padding-top:10px}
+      .paid-value strong{font-size:22px}
+      .wb-pay{gap:14px}
+    }
+  </style>
 </head>
 <body class="wb-page" data-require-auth="orders">
   <header class="wb-topbar">
@@ -28,9 +48,9 @@
   <script src="js/catalog-data.js"></script>
   <script src="js/api-config.js"></script>
   <script src="js/image-fallback.js?v=20261212-img"></script>
-  <script src="js/api-client.js?v=20261212-sh79"></script>
+  <script src="js/api-client.js?v=20261213-paid"></script>
   <script src="js/shipping-ui.js?v=20261212-sh79"></script>
   <script src="js/auth-ui.js?v=20261212-sh79"></script>
-  <script src="js/payment-demo.js?v=20261212-sh79"></script>
+  <script src="js/payment-demo.js?v=20261213-paid"></script>
 </body>
 </html>
