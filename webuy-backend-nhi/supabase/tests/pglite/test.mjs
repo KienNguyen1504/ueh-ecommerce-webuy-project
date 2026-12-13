@@ -292,7 +292,8 @@ ok((await rpc(db,C,'admin_search_users',{})).status===403,'revoked role effectiv
 await rpc(db,ADM,'admin_set_user_role',{p_user_id:C,p_role:'buyer'});
 
 // refund paid order -> coins none, ok; admin cancel paid -> refund
-r = await rpc(db, ADM, 'admin_cancel_order', { p_order_id: O2 });
+ok((await rpc(db, ADM, 'admin_cancel_order', { p_order_id: O2 })).status === 409, 'cannot cancel after delivery');
+r = await rpc(db, ADM, 'refund_order_demo', { p_order_id: O2 });
 ok(r.body.status === 'REFUNDED_DEMO' && r.body.fulfillmentStatus === 'RETURNED', 'admin refund', r.body);
 ok((await q(`select used_count from vouchers where code='BANMOI50K'`))[0].used_count === 0, 'voucher released on refund');
 
