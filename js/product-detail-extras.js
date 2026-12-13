@@ -3,7 +3,28 @@
  */
 (() => {
   'use strict';
-  if (window.WeBuyLiveCommerce) return;
+  const relatedCard = p => window.WeBuyCard.productCard({...p, related:true});
+  if (window.WeBuyLiveCommerce) {
+    document.addEventListener('webuy:live-product', async () => {
+      const product = window.WeBuyLiveCommerce.product;
+      if (!product || document.getElementById('related-products-grid')) return;
+      const api = window.WeBuyAPI;
+      try {
+        const {items} = await api.products.search({category:product.category,pageSize:5});
+        const suggestions = items.filter(p=>String(p.id)!==String(product.id) && p.category===product.category).slice(0,4);
+        if (!suggestions.length) return;
+        const section = document.createElement('section');
+        section.className = 'section related-products-section';
+        section.innerHTML = `<div class="container"><h2>Sản phẩm cùng danh mục</h2>
+          <div class="related-products-grid" id="related-products-grid">${suggestions.map(p=>
+            relatedCard({...p, image:api.imageUrl(p.image,p.id)})).join('')}</div></div>`;
+        document.querySelector('.details-description')?.after(section);
+      } catch {
+        // Gợi ý là phần phụ, không chặn xem sản phẩm hoặc chọn nhóm.
+      }
+    });
+    return;
+  }
   const products = () => window.WEBUY_PRODUCTS || [];
   const money = n => new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + 'đ';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -61,10 +82,10 @@
   const related = [...sameCategory, ...remaining].slice(0, 6);
   const grid = document.getElementById('related-products-grid');
   if (!related.length) grid.innerHTML = `<div class="feature-empty"><strong>Chưa có gợi ý phù hợp.</strong><p>Catalog hiện chưa có sản phẩm liên quan.</p><a class="btn btn-outline" href="products.html">Tìm sản phẩm khác</a></div>`;
-  else grid.innerHTML = related.map(p => `<article class="related-card"><a class="related-image" href="product-detail.html?id=${encodeURIComponent(p.id)}"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" decoding="async"></a><div class="related-card-body"><span class="related-category">${esc(p.category)}</span><a class="related-name" href="product-detail.html?id=${encodeURIComponent(p.id)}">${esc(p.name)}</a><strong>${money(p.group)}</strong><small>Giá nhóm · từ ${Number(p.minMembers)||1} người</small><a class="related-link" href="product-detail.html?id=${encodeURIComponent(p.id)}">Xem chi tiết →</a></div></article>`).join('');
+  else grid.innerHTML = related.map(relatedCard).join('');
 
-  document.querySelectorAll('.detail-main-image img, .related-card img').forEach(img => {
-    const host = img.closest('.detail-main-image, .related-image');
+  document.querySelectorAll('.detail-main-image img, .related-card .fp-media img').forEach(img => {
+    const host = img.closest('.detail-main-image, .fp-media');
     if (host && !img.complete) host.classList.add('is-loading');
     img.addEventListener('load', () => host?.classList.remove('is-loading'), { once: true });
     img.addEventListener('error', () => host?.classList.remove('is-loading'), { once: true });

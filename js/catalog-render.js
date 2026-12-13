@@ -16,8 +16,6 @@
   const money = value => new Intl.NumberFormat('vi-VN').format(Number(value) || 0) + 'đ';
   const all = () => window.WEBUY_PRODUCTS || [];
   const categories = window.WEBUY_CATEGORIES || [];
-  const ICON_HEART = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20.3s-7.4-4.4-9.2-9.1C1.5 7.7 3.7 4.6 7 4.6c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.3 0 5.5 3.1 4.2 6.6-1.8 4.7-9.2 9.1-9.2 9.1z"></path></svg>';
-  const ICON_COMPARE = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h12l-3-3M20 17H8l3 3"></path></svg>';
   const SORT_LABEL = {
     'price-asc': 'Giá lẻ tăng dần', 'price-desc': 'Giá lẻ giảm dần',
     'group-asc': 'Giá nhóm tăng dần', 'group-desc': 'Giá nhóm giảm dần', 'savings-desc': 'Tiết kiệm nhiều nhất'
@@ -73,62 +71,7 @@
    */
   function renderProducts(list) {
     const items = Array.isArray(list) ? list : [];
-    grid.innerHTML = items.map(p => {
-      const id = escapeHTML(p.id);
-      const name = escapeHTML(p.name);
-      const category = escapeHTML(p.category);
-      const image = escapeHTML(p.image);
-      const badge = escapeHTML(p.badge || 'Mua chung');
-      const need = Math.max(1, Number(p.minMembers) || 1);
-      const members = Math.max(0, Number(p.initialMembers) || 0);
-      const progress = Math.min(100, Math.round(members / need * 100));
-      const price = Number(p.price ?? p.retail) || 0;
-      const group = Number(p.group) || 0;
-      const detailURL = `product-detail.html?id=${encodeURIComponent(String(p.id))}`;
-
-      return `
-        <article class="product-card fx-tilt" data-product-id="${id}">
-          <div class="product-photo fx-skeleton">
-            <a class="product-photo-link" href="${detailURL}" tabindex="-1" aria-hidden="true"><img src="${image}" alt="Ảnh minh họa ${name}" width="400" height="400" loading="lazy" decoding="async" /></a>
-            <span class="tag tag-top">${badge}</span>
-          </div>
-          <div class="card-tools">
-            <button class="tool-btn wish-btn fx-press fx-pop" type="button" data-wish="${id}" aria-pressed="false" aria-label="Thêm ${name} vào yêu thích" title="Yêu thích">${ICON_HEART}</button>
-            <button class="tool-btn compare-btn fx-press fx-pop" type="button" data-compare="${id}" aria-pressed="false" aria-label="Thêm ${name} vào so sánh" title="So sánh">${ICON_COMPARE}</button>
-          </div>
-          <div class="product-details">
-            <div class="product-category">${category}</div>
-            <h3>${name}</h3>
-            <div class="prices">
-              <span class="price-row-label">Giá mua lẻ</span>
-              <strong class="retail">${money(price)}</strong>
-            </div>
-            <div class="prices group-price-row">
-              <span class="price-row-label">Giá mua chung</span>
-              <strong class="group-price">${money(group)}</strong>
-            </div>
-            <p class="tier-condition">Áp dụng từ ${need} thành viên hợp lệ</p>
-            <div class="group-stats">
-              <span>
-                <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"></circle><path d="M2 20v-2a6 6 0 0 1 12 0v2"></path><path d="M17 5a3 3 0 0 1 0 6m0 5a5 5 0 0 1 5 4"></path></svg>
-                <b>${members}/${need}</b> thành viên
-              </span>
-              <span>
-                <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
-                Đang cập nhật
-              </span>
-            </div>
-            <div class="progress-track" role="img" aria-label="Tiến độ nhóm mẫu: ${members} trên ${need} thành viên">
-              <span style="width:${progress}%"></span>
-            </div>
-            <a class="card-detail fx-icon" href="${detailURL}">Xem chi tiết <svg aria-hidden="true" class="arrow-icon" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a>
-            <div class="card-shop-actions">
-              <button class="card-add-button fx-press" data-add-cart="${id}" type="button">+ Thêm vào giỏ</button>
-              <a class="card-join-link fx-press" href="${detailURL}">Mua chung</a>
-            </div>
-          </div>
-        </article>`;
-    }).join('');
+    grid.innerHTML = items.map(window.WeBuyCard.productCard).join('');
 
     const empty = document.getElementById('empty-search');
     if (empty) empty.hidden = items.length !== 0;

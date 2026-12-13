@@ -72,7 +72,8 @@
     stage.classList.remove('is-slider');
     items.forEach(li => { li.style.removeProperty('--o'); li.style.opacity = ''; li.style.visibility = ''; li.style.zIndex = ''; });
     grid.querySelectorAll('[data-clone]').forEach(li => li.remove());
-    items = []; n = 0;
+    items = []; n = 0; drag = target = null; moved = vel = 0;
+    stage.classList.remove("is-dragging");
   }
 
   /* kéo / vuốt */
@@ -84,7 +85,9 @@
   window.addEventListener('pointermove', e => {
     if (!drag) return;
     const dx = e.clientX - drag.x; moved = Math.max(moved, Math.abs(dx));
-    if (moved > 6) stage.classList.add('is-dragging');
+    if (moved <= 6) return;
+    if (e.buttons && !stage.hasPointerCapture(e.pointerId)) stage.setPointerCapture(e.pointerId);
+    stage.classList.add('is-dragging');
     pos = drag.p - dx / pxPerCard();
     const now = performance.now(), dtm = Math.max(1, now - drag.t);
     vel = -((e.clientX - drag.lx) / pxPerCard()) / (dtm / 1000);
@@ -94,6 +97,9 @@
     if (!drag) return;
     drag = null; stage.classList.remove('is-dragging');
     vel = Math.max(-6, Math.min(6, vel));
+  });
+  window.addEventListener('pointercancel', () => {
+    drag = null; vel = moved = 0; stage.classList.remove('is-dragging');
   });
   // kéo xong thì không mở link
   stage.addEventListener('click', e => { if (moved > 6) { e.preventDefault(); e.stopPropagation(); moved = 0; } }, true);
@@ -119,7 +125,7 @@
   /* chờ js/home.js vẽ xong danh mục */
   const ready = () => grid.querySelectorAll('.cat-arc-card').length >= 3;
   const boot = () => { if (ready()) start(); };
-  if (ready()) boot();
-  else new MutationObserver((_, mo) => { if (ready()) { mo.disconnect(); boot(); } }).observe(grid, { childList: true });
+  grid.addEventListener('webuy:categories', () => { stop(); boot(); });
+  boot();
   mobile.addEventListener('change', () => { if (mobile.matches) stop(); else boot(); });
 })();

@@ -16,12 +16,12 @@
   <link href="css/webuy-theme.css" rel="stylesheet"/>
   <link href="css/fx.css" rel="stylesheet"/>
   <link href="css/features.css" rel="stylesheet"/>
-  <link href="css/rewards.css" rel="stylesheet"/>
-  <link href="css/advanced-features.css" rel="stylesheet"/>
+  <link href="css/rewards.css?v=wb-card-1214" rel="stylesheet"/>
+  <link href="css/advanced-features.css?v=wb-card-1214" rel="stylesheet"/>
   <link href="css/qc-v2.css?v=20261213-p105" rel="stylesheet">
-  <link rel="stylesheet" href="css/cards.css">
+  <link rel="stylesheet" href="css/cards.css?v=wb-card-1214">
   <link rel="stylesheet" href="css/motion.css">
-  <link href="css/auth.css" rel="stylesheet"/>
+  <link href="css/auth.css?v=wb-card-1214" rel="stylesheet"/>
 </head>
  <body>
   <a class="skip-link" href="#main">
@@ -128,34 +128,19 @@
         </div>
        </div>
        
-       <div class="tier-table-wrap" id="dynamic-tiers">
-        <h2>Giá tốt hơn khi nhóm đông hơn</h2>
-        <table class="tier-table">
-         <thead>
-          <tr>
-           <th>Hình thức</th>
-           <th>Điều kiện</th>
-           <th>Giá / sản phẩm</th>
-          </tr>
-         </thead>
-         <tbody></tbody>
-        </table>
-        <p class="table-note">Bậc giá và nhóm được tạo để minh họa; giá thực tế chỉ được xác định khi nhóm đóng.</p>
-       </div>
-       
+       <p id="cart-popularity" hidden></p>
        <div class="detail-actions">
         <!-- Nút Tham gia nhóm (Mặc định ẩn) -->
         <button class="btn btn-primary btn-purchase" id="join-group-btn" type="button"></button>
         <div class="detail-secondary-actions">
          <!-- Nút Tạo nhóm (Mặc định hiện) -->
-         <label class="group-deadline">Chốt nhóm sau <select id="group-hours"><option value="1">1 giờ</option><option value="6">6 giờ</option><option value="12">12 giờ</option><option value="24" selected>24 giờ</option><option value="48">48 giờ</option><option value="72">72 giờ</option><option value="168">168 giờ</option></select></label>
+         <label class="group-deadline">Hạn nhóm <select id="group-hours"><option value="6">¼ ngày</option><option value="12">½ ngày</option><option value="24" selected>1 ngày</option><option value="48">2 ngày</option><option value="72">3 ngày</option><option value="168">7 ngày</option></select></label>
          <button class="btn btn-outline" id="create-group-btn" type="button">Tạo nhóm</button>
-         <button class="btn btn-white-line" id="buy-retail-btn" type="button">Mua lẻ</button>
         </div>
        </div>
 
        <div class="detail-quantity">
-        <label for="detail-qty">Số lượng mua lẻ</label>
+        <label for="detail-qty">Số lượng</label>
         <div class="qty-stepper">
          <button aria-label="Giảm số lượng" id="qty-minus" type="button">−</button>
          <input id="detail-qty" inputmode="numeric" max="99" min="1" type="number" value="1"/>
@@ -168,7 +153,6 @@
   <p id="missing-group" hidden>Không tìm thấy nhóm tại địa chỉ này. Bạn có thể chọn một nhóm bên dưới.</p>
   <div class="available-groups" id="available-groups" aria-live="polite"></div>
 </div>
-       <p class="demo-action-notice">Giỏ hàng của bạn được lưu trên thiết bị.</p>
       </div>
      </div>
     </div>
@@ -224,7 +208,7 @@
      <a href="products.html">Khám phá sản phẩm →</a>
     </div>
    </div>
-   <div class="container footer-bottom"><nav class="help-links" aria-label="Hỗ trợ"><a href="policy.html">Chính sách</a><a href="faq.html">Câu hỏi thường gặp</a><a href="groups.html">Nhóm đang mở</a><a href="admin.html">Quản trị</a></nav>
+   <div class="container footer-bottom">
     <span>&copy; 2026 WeBuy. Giao diện phục vụ đồ án học tập.</span>
    </div>
   </footer>
@@ -233,25 +217,26 @@
   
   <script defer src="js/catalog-data.js"></script>
   <script defer src="js/wishlist.js"></script>
-  <script defer src="js/compare.js"></script>
+  <script defer src="js/product-card.js"></script>
+  <script defer src="js/compare.js?v=shared-card"></script>
   <script defer src="js/fx.js"></script>
   <script defer src="js/api-config.js"></script>
   <script defer src="js/api-client.js?v=20261213-p208"></script>
   <script defer src="js/auth-ui.js"></script>
-  <script defer src="js/supabase-commerce.js?v=20261213-p208"></script>
+  <script defer src="js/supabase-commerce.js?v=wb-card-1214"></script>
   <script defer src="js/commerce-extras.js?v=20261213-p105"></script>
-  <script defer src="js/app.js"></script><script defer src="js/analytics.js?v=20261213-p210"></script>
+  <script defer src="js/app.js?v=wb-card-1214"></script><script defer src="js/analytics.js?v=20261213-p210"></script>
   <!-- Tính năng 11: Xu WeBuy (điểm danh, trò chơi) -->
   <script defer="" src="js/rewards-art.js"></script>
   <script defer="" src="js/rewards.js"></script>
   <script defer src="js/group-sharing.js"></script><script defer src="js/vendor/qrcode-generator.js"></script><script defer src="js/group-cloud.js?v=20261213-p208"></script>
-  <script defer src="js/product-detail-extras.js"></script>
+  <script defer src="js/product-detail-extras.js?v=wb-card-1214"></script>
   <script src="js/image-features.js"></script>
   <script defer src="js/image-search.js?v=20261213-p207"></script>
   <script defer src="js/image-fallback.js"></script>
   <script defer src="js/weby-assistant.js"></script>
   <script defer src="js/notifications.js"></script>
-  <script defer src="js/feature-shell.js"></script>
+  <script defer src="js/feature-shell.js?v=wb-card-1214"></script>
   <script defer src="js/motion.js"></script>
 </body>
 </html>

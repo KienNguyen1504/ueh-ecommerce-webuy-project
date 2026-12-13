@@ -71,7 +71,7 @@
         byId('checkout-form').querySelector('[type="submit"]').disabled = true;
         byId('live-order-status').textContent = 'Đã hết thời gian giữ suất. Hãy quay lại sản phẩm để chọn nhóm còn chỗ.';
       }
-      node.textContent = minutes >= 60 ? Math.floor(minutes / 60) + ' giờ ' + (minutes % 60) + ' phút' : remaining ? `${minutes}:${String(remaining % 60).padStart(2, '0')}` : 'Hết giờ';
+      node.textContent = minutes >= 1440 ? `${Math.floor(minutes/1440)} ngày ${Math.floor(minutes/60)%24} giờ` : minutes >= 60 ? Math.floor(minutes / 60) + ' giờ ' + (minutes % 60) + ' phút' : remaining ? `${minutes}:${String(remaining % 60).padStart(2, '0')}` : 'Hết giờ';
     });
   }
 
@@ -96,7 +96,8 @@
     join.dataset.liveAction = 'groupCheckout';
     join.dataset.target = joinable?.group.id || '';
     join.disabled = busy || !joinable;
-    join.textContent = joinable ? payLabel(joinable.myReservation) : 'Chọn một nhóm bên dưới';
+    join.textContent = joinable ? payLabel(joinable.myReservation) : 'Chưa có nhóm phù hợp';
+    join.hidden = !joinable;
     byId('create-group-btn').disabled = busy;
     byId('missing-group').hidden = !requested || sorted.some(({ group }) => group.id === requested);
 
@@ -115,8 +116,8 @@
       const slot = r ? `<p>Suất của bạn · ${money(r.unitPriceSnapshot)} · ${({
         HOLD: 'Giữ tạm · Chưa thanh toán', CONFIRMED: 'Chưa thanh toán', ORDERED: r.paid ? 'Đã thanh toán · Đã xác nhận suất' : 'Đã tạo đơn', CANCELLED: 'Đã hủy', EXPIRED: 'Đã hết hạn'
       })[r.status]}${['HOLD', 'CONFIRMED'].includes(r.status) ? ` · Còn <span data-live-deadline="${esc(r.expiresAt)}"></span>` : ''}</p>` : '';
-      return `<article class="available-group" id="group-${esc(g.id)}">
-        <div class="group-row"><strong>Nhóm ${esc(g.id.slice(-6).toUpperCase())} · ${label}</strong><b>${g.occupied}/${g.capacity} chỗ</b></div>
+      return `<article class="available-group" data-group-status="${esc(g.status)}" id="group-${esc(g.id)}">
+        <div class="group-row"><strong>Nhóm ${esc(g.id.slice(-6).toUpperCase())}</strong><span class="group-status-label">${label}</span><b>${g.occupied}/${g.capacity} chỗ</b></div>
         <div class="mini-track"><span style="width:${100 * g.occupied / g.capacity}%"></span></div>
         <small>${esc(regionName)} · ${g.confirmedCount}/${g.capacity} đã thanh toán${end}</small>${slot}
         <div class="group-tools">${actions.join('')}${groupAction('share', g.id, 'Chia sẻ nhóm')}${active(r) || g.canCancel ? `<button type="button" data-chat-group="${esc(g.id)}" data-chat-product="${esc(product.id)}">Chat nhóm</button>` : ''}</div>
@@ -212,10 +213,7 @@
     document.dispatchEvent(new Event('webuy:live-product'));
     if (!product) return;
     document.querySelector('.available-groups-section h3').textContent = 'Nhóm mua';
-    document.querySelector('.group-deadline').firstChild.textContent = 'Hạn nhóm ';
-    document.querySelector('.demo-action-notice').textContent = 'Tạo nhóm chưa giữ chỗ. Bấm “Xác nhận suất” để vào thanh toán. Suất được giữ tạm tối đa 10 phút và chỉ xác nhận khi thanh toán thành công.';
     byId('create-group-btn').dataset.liveAction = 'create';
-    byId('buy-retail-btn').dataset.liveAction = 'retailCheckout';
     byId('detail-add-cart').dataset.liveAction = 'retailCart';
     byId('join-group-btn').disabled = true;
     await refreshGroups();
@@ -322,7 +320,8 @@
       });
       if (seq !== destinationSeq) return;
       const el = byId(id);
-      const options = data.filter(row => row[key] && row[label] && !/^test\b/i.test(row[label]));
+      const hasHanoi = index === 0 && data.some(row => row[key] && /^(?:thành phố )?hà nội$/i.test(row[label]?.trim()));
+      const options = data.filter(row => !(hasHanoi && /^(?:thành phố )?hà nội\s*0?2$/i.test(row[label]?.trim())) && row[key] && row[label] && !/^test\b/i.test(row[label]));
       options.sort((a, b) => a[label].localeCompare(b[label], 'vi'));
       for (const row of options) el.add(new Option(row[label], String(row[key])));
       retry.hidden = options.length > 0;

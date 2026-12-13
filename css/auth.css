@@ -50,6 +50,7 @@
 .wb-account-head strong { font-size: 16px; }
 .wb-account-head span { font-size: 13px; color: var(--wb-muted); overflow-wrap: anywhere; }
 .wb-role { justify-self: start; margin-top: 4px; padding: 2px 10px; border-radius: 999px; font: 700 12px/1.6 var(--wb-font); font-style: normal; background: var(--wb-surface); color: var(--wb-green); }
+.wb-role-buyer { background:#e2f6e9; color:#0d6b47; border:1px solid #b6e1c7; }
 .wb-role-seller { background: var(--wb-lime); color: var(--wb-ink); }
 .wb-role-admin { background: var(--wb-ink); color: #fff; }
 .wb-account-menu > a, .wb-account-menu > button {

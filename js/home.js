@@ -19,13 +19,7 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const motionScale = () => reduceMotion.matches ? 0 : (window.innerWidth < 768 ? 0.45 : 1);
   const detailURL = p => `product-detail.html?id=${encodeURIComponent(String(p.id))}`;
-  const ICON_HEART = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20.3s-7.4-4.4-9.2-9.1C1.5 7.7 3.7 4.6 7 4.6c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.3 0 5.5 3.1 4.2 6.6-1.8 4.7-9.2 9.1-9.2 9.1z"></path></svg>';
-  const ICON_COMPARE = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h12l-3-3M20 17H8l3 3"></path></svg>';
-  const toolsHTML = p => `
-        <div class="card-tools">
-          <button class="tool-btn wish-btn fx-press fx-pop" type="button" data-wish="${esc(p.id)}" aria-pressed="false" aria-label="Thêm ${esc(p.name)} vào yêu thích" title="Yêu thích">${ICON_HEART}</button>
-          <button class="tool-btn compare-btn fx-press fx-pop" type="button" data-compare="${esc(p.id)}" aria-pressed="false" aria-label="Thêm ${esc(p.name)} vào so sánh" title="So sánh">${ICON_COMPARE}</button>
-        </div>`;
+  const { productCard, toolsHTML } = window.WeBuyCard;
 
   /* ---------- Dots dùng chung cho carousel ---------- */
   function buildDots(box, count, labelPrefix, onPick) {
@@ -116,17 +110,18 @@
     const items = categories.map(c => `
       <li><a class="cat-arc-card" href="products.html?category=${encodeURIComponent(c.id)}#tat-ca-danh-muc">
         <img src="${esc(art(c.id))}" alt="" width="640" height="640" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${esc(c.image)}'">
-        <span class="cat-arc-text"><b>${esc(c.name)}</b><small>${count(c.name)} sản phẩm</small></span>
+        <span class="cat-arc-text"><b>${esc(c.name)}</b><small data-category-count="${esc(c.name)}">${count(c.name)} sản phẩm</small></span>
       </a></li>`);
     items.push(`
       <li><a class="cat-arc-card cat-arc-all" href="products.html#tat-ca-danh-muc">
         <span class="cat-arc-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"></rect><rect x="13.5" y="3.5" width="7" height="7" rx="2"></rect><rect x="3.5" y="13.5" width="7" height="7" rx="2"></rect><rect x="13.5" y="13.5" width="7" height="7" rx="2"></rect></svg></span>
-        <span class="cat-arc-text"><b>Tất cả danh mục</b><small>${products.length} sản phẩm</small></span>
+        <span class="cat-arc-text"><b>Tất cả danh mục</b><small data-category-count="Tất cả">${products.length} sản phẩm</small></span>
       </a></li>`);
     grid.innerHTML = items.join('');
     // vị trí trên vòng cung: 0 ở giữa, âm bên trái, dương bên phải
     const lis = [...grid.children], mid = (lis.length - 1) / 2;
     lis.forEach((li, i) => li.style.setProperty('--o', (i - mid).toFixed(1)));
+    grid.dispatchEvent(new Event('webuy:categories'));
   }
 
   /* ---------- 3. Nhóm sắp đủ người ----------
@@ -232,36 +227,6 @@
 
   /* ---------- 4. Sản phẩm nổi bật ---------- */
   const FEATURED_BADGES = ['Nổi bật', 'Đề xuất', 'Được yêu thích', 'Được quan tâm'];
-  const productCard = p => {
-    const id = esc(p.id);
-    const retail = Number(p.retail ?? p.price) || 0;
-    const group = Number(p.group) || 0;
-    const need = Math.max(1, Number(p.minMembers) || 1);
-    const off = retail > 0 && group > 0 && group < retail ? Math.round((1 - group / retail) * 100) : 0;
-    const name = esc(p.name);
-    return `
-      <article class="fp-card product-card fx-tilt" data-product-id="${id}">
-        <div class="fp-media fx-skeleton">
-          <img src="${esc(p.image)}" alt="Ảnh minh họa ${name}" width="320" height="288" loading="lazy" decoding="async" draggable="false">
-          ${off ? `<span class="fp-off">-${off}%</span>` : ''}
-        </div>
-        ${toolsHTML(p)}
-        <div class="fp-body">
-          <p class="fp-cat">${esc(p.category)}</p>
-          <h3 class="fp-name"><a class="fp-link" href="${detailURL(p)}">${name}</a></h3>
-          <div class="fp-prices">
-            <strong class="fp-group" aria-label="Giá mua chung ${money(group)}">${money(group)}</strong>
-            <s class="fp-retail" aria-label="Giá mua lẻ ${money(retail)}">${money(retail)}</s>
-          </div>
-          <p class="fp-cond">Giá nhóm từ ${need} thành viên</p>
-          <div class="fp-actions">
-            <a class="fp-btn fp-btn-main fx-press" href="${detailURL(p)}" tabindex="-1" aria-hidden="true">Xem chi tiết</a>
-            <button class="fp-btn fp-btn-ghost fx-press" type="button" data-add-cart="${id}" aria-label="Thêm ${name} vào giỏ hàng" title="Thêm vào giỏ"><svg class="cart-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.1 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg></button>
-          </div>
-        </div>
-      </article>`;
-  };
-
   const featuredList = () => {
     const featured = products.filter(p => FEATURED_BADGES.includes(p.badge));
     return (featured.length >= 5 ? featured : products).slice(0, 12);

@@ -123,7 +123,7 @@
           ${row('Tiết kiệm khi mua chung', p => { const d = p.retail - p.group; return `${money(d)} <small>(-${Math.round(d / p.retail * 100)}%)</small>`; })}
           ${row('Thành viên tối thiểu', p => `${Number(p.minMembers) || 1} người${list.length > 1 && (Number(p.minMembers) || 1) === minMembers ? '<em class="cmp-best">Dễ đủ nhóm</em>' : ''}`)}
           ${row('Mô tả ngắn', p => `<span class="cmp-desc">${esc(short(p.description))}</span>`)}
-          ${row('', p => `<a class="cmp-link" href="product-detail.html?id=${encodeURIComponent(p.id)}">Xem chi tiết →</a>`)}
+          ${row('', p => window.WeBuyCard.actionsHTML(p))}
         </tbody>
       </table>
     </div>

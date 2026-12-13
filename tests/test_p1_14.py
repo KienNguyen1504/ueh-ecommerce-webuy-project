@@ -54,7 +54,7 @@ def main():
         page=browser.new_page(service_workers='block')
         page.route('**/*',offline)
         page.set_default_timeout(11500)
-        page.add_init_script("""localStorage.setItem('webuy_location_prompted','1');
+        page.add_init_script("""sessionStorage.setItem('webuy_location_prompted','1');
         window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){}},rpc:async(name,args)=>{
          if(name==='search_products'){
                 await new Promise(r=>setTimeout(r,location.search.includes('slow')&&!window.failed?1900:80));
@@ -96,6 +96,14 @@ def main():
                         assert page.locator('.product-grid .product-card').count()==24,'count'
                         page.locator('.product-grid .product-card').first.scroll_into_view_if_needed()
                     page.wait_for_timeout(540)
+                    if name=='products':
+                        assert page.locator('.fp-btn-main').first.inner_text()=='Mua chung'
+                        assert page.locator('.fp-actions [data-add-cart]').count()==24
+                        page.locator('.policy-toggle').click()
+                        assert page.locator('#policy-links a:visible').count()==9
+                        page.locator('#policy-links a').nth(4).click(trial=True,timeout=3000)
+                        page.keyboard.press('Escape')
+                        assert not page.locator('#policy-links').is_visible()
                     width=page.evaluate('document.documentElement.scrollWidth')
                     snap(name.replace('?','-'))
                     assert width<=w+1,'width '+str(width)

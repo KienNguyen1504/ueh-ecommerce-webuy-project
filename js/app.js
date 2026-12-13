@@ -585,7 +585,11 @@ const normalizeSearchText = (text) =>
       if(paragraph)paragraph.textContent=p.description;
       const spec=desc.querySelector('.spec-table tbody');if(spec)spec.innerHTML=`<tr><th>Tên sản phẩm</th><td>${safe(p.name)}</td></tr><tr><th>Danh mục</th><td>${safe(p.category)}</td></tr><tr><th>Giá mua lẻ</th><td>${money(p.retail)}</td></tr><tr><th>Giá mua chung</th><td>${money(p.group)} (từ ${p.minMembers} người)</td></tr><tr><th>Tình trạng</th><td>${liveCommerce ? 'Đang bán · Đặt đơn thử nghiệm' : 'Đang bán'}</td></tr>`;
     }
-    const table=document.getElementById('dynamic-tiers');if(table){table.innerHTML=`<h2>So sánh giá theo hình thức mua</h2><table class="tier-table"><thead><tr><th>Hình thức</th><th>Điều kiện</th><th>Giá / sản phẩm</th></tr></thead><tbody><tr><td>Mua lẻ</td><td>1 người</td><td>${money(p.retail)}</td></tr><tr class="is-tier"><td>Mua chung</td><td>Từ ${p.minMembers} người</td><td>${money(p.group)}</td></tr></tbody></table><p class="table-note">Giá mua chung chỉ áp dụng khi nhóm đủ số thành viên trong thời hạn.</p>`;}
+    const popularity = document.getElementById('cart-popularity');
+    if (popularity) {
+      popularity.hidden = !Number.isInteger(p.cartUserCount);
+      if (!popularity.hidden) popularity.textContent = `${p.cartUserCount} người đã thêm vào giỏ`;
+    }
     if (liveCommerce) return;
     const currentGroups=groups.filter(g=>g.productId===p.id).sort((a,b)=>(groupState(a)==='open'?0:1)-(groupState(b)==='open'?0:1));
     const open=currentGroups.filter(g=>groupState(g)==='open');
@@ -606,7 +610,7 @@ const normalizeSearchText = (text) =>
       }).join('')||'<p class="muted">Chưa có nhóm nào. Hãy tạo nhóm mới để bắt đầu.</p>';
     }
     const hours = document.getElementById('group-hours');
-    if (hours && !hours.dataset.ready) { hours.value = String(p.groupDurationHours || 24); hours.dataset.ready = '1'; }
+    if (hours && !hours.dataset.ready) { hours.value = String(p.groupDurationHours || 24); if (!hours.value) hours.value='24'; hours.dataset.ready = '1'; }
     const join=document.getElementById('join-group-btn');if(join){
       const invited = params.get('group');
       const joinable=open.find(g=>(!invited || g.id===invited) && !(g.members||[]).includes(uid));
@@ -628,7 +632,6 @@ const normalizeSearchText = (text) =>
       const target=list?.querySelector(`[data-join-group="${CSS.escape(newGroup)}"]`);if(target){target.classList.add('attention-pulse');}
     }
     document.getElementById('create-group-btn')?.setAttribute('data-create-group',p.id);
-    document.getElementById('buy-retail-btn')?.setAttribute('data-buy-retail',p.id);
     document.getElementById('detail-add-cart')?.setAttribute('data-add-detail-cart',p.id);
   };
   const renderCart=()=>{
@@ -797,7 +800,6 @@ const normalizeSearchText = (text) =>
       if(!Number.isInteger(quantity)||quantity<1||quantity>99){flash('Vui lòng nhập số lượng nguyên từ 1 đến 99.','error');return;}
       addCart(target.dataset.addDetailCart,'retail',null,quantity);
     }
-    if(target.matches('[data-buy-retail]')){addCart(target.dataset.buyRetail,'retail',null,document.getElementById('detail-qty')?.value||1);location.href='cart.html';}
     if(target.matches('[data-join-group]')){if(target.dataset.joinGroup)joinGroup(target.dataset.joinGroup);}
     if (target.matches('[data-cancel-order]')) {
       showDialog(`<h2>Hủy đơn hàng?</h2><p>Xu đã dùng cho đơn sẽ được hoàn vào ví của bạn.</p>
@@ -1032,8 +1034,9 @@ const normalizeSearchText = (text) =>
   if (!(liveCommerce && page === 'checkout.html') && !get('location', null)) {
     let shouldPrompt = true;
     try {
-      if (localStorage.getItem('webuy_location_prompted')) shouldPrompt = false;
-      else localStorage.setItem('webuy_location_prompted', '1');
+      const promptStore = window.WeBuyAPI?.mode === 'supabase' ? sessionStorage : localStorage;
+      if (promptStore.getItem('webuy_location_prompted')) shouldPrompt = false;
+      else promptStore.setItem('webuy_location_prompted', '1');
     } catch (error) {
       console.warn('WeBuy: không thể ghi nhận lần mở popup địa điểm trong phiên này.', error);
     }

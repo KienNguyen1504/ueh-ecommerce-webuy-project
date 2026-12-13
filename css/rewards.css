@@ -590,3 +590,6 @@ body.wbr-lock { overflow: hidden; }
   .wbr-hop, .wbr-wiggle, .wbr-pulse, .wbr-fab-main, .wbr-fab-dot, .wbr-popup, .wbr-field.is-shake { animation: none; }
   .wbr-switch i::after { transition: none; }
 }
+
+button.wbr-fab-close,button.wbr-round[data-wbr="close"] { color:white; background:#0d6b47; border:2px solid white }
+button.wbr-fab-close:hover,button.wbr-round[data-wbr="close"]:hover { background:#103c2d }

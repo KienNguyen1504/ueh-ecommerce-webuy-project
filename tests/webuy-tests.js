@@ -347,7 +347,8 @@
     const w = await load('../index.html');
     await click(w, '.wbr-chip');
     await click(w, '[data-wbr="play"]');
-    await sleep(2400); // chờ đếm ngược 3-2-1 để lượt chơi được tính
+    // Đợi sự kiện kết thúc đếm ngược kể cả khi trình duyệt giảm tần suất timer.
+    for (let i=0; i<60 && w.WeBuyRewards.playInfo().left>0; i++) await sleep(100);
     eq(w.WeBuyRewards.playInfo().left, 0, 'Số lượt còn lại');
     w.WeBuyRewards.close(); // kết thúc sớm, nhận xu an ủi
     await sleep(250);
@@ -381,7 +382,8 @@
     await click(w, '.wbr-chip');
     await click(w, '[data-wbr="fly"]');
     ok($(w, '[data-wbr-fly-canvas]'), 'Không thấy sân chơi Vịt bay');
-    await sleep(2400); // chờ đếm ngược 3-2-1 để lượt chơi được tính
+    // Đợi sự kiện kết thúc đếm ngược kể cả khi trình duyệt giảm tần suất timer.
+    for (let i=0; i<60 && w.WeBuyRewards.flyInfo().left>0; i++) await sleep(100);
     eq(w.WeBuyRewards.flyInfo().left, 0, 'Số lượt Vịt bay còn lại');
     eq(w.WeBuyRewards.playInfo().left, 1, 'Số lượt Gom nhóm còn lại');
     w.WeBuyRewards.close(); // kết thúc sớm, nhận xu an ủi
@@ -746,7 +748,7 @@
     ok(!r.claimCheckin().ok && !r.playInfo().left && !r.flyInfo().left,'Ngày lùi vẫn có lượt');
     eq(r.getState().balance,140,'Số dư'); return '7 lần cộng, tổng 140 xu';
   });
-  tc('TC75','Đơn và Xu','Gửi checkout hai lần, tải lại, hủy hai lần','Một đơn, một lần trừ, một lần hoàn',async () => {
+  tc('TC75','Đơn và Xu','Checkout hai lần, khóa hủy khi chờ lấy hàng, hủy hai lần khi chưa xử lý','Một đơn, một lần trừ, một lần hoàn',async () => {
     localStorage.setItem(PREFIX+'cart',JSON.stringify([{productId:'1',kind:'retail',quantity:1,groupId:null,addedAt:1}]));
     let w=await load('../checkout.html');
     const r=w.WeBuyRewards; r.addXu(350,'Xu kiểm thử');
@@ -759,6 +761,13 @@
     ok($(w,'#app-dialog-root').textContent.includes(fmt(order.total)),'Sai tổng thông báo');
     w=await load('../profile.html');
     ok($(w,'.order-item').textContent.includes(fmt(order.total)),'Sai tổng lịch sử đơn');
+    eq(order.fulfillmentStatus,'WAITING_PICKUP','Trạng thái sau checkout');
+    ok(!$(w,'[data-cancel-order]'),'Không cho hủy khi đang chờ lấy hàng');
+    eq(w.WeBuyRewards.getState().balance,51,'Số dư trước hoàn');
+    // Tạo tình huống khác với đơn chưa bàn giao, vẫn được phép hủy.
+    order.fulfillmentStatus='UNFULFILLED';
+    localStorage.setItem(PREFIX+'orders',JSON.stringify(orders));
+    w=await load('../profile.html');
     await click(w,'[data-cancel-order]');const confirm=$(w,'[data-confirm-cancel]'); confirm.click(); confirm.click();
     await sleep(250); w=await load('../profile.html');
     eq(w.WeBuyRewards.getState().balance,350,'Số dư sau hoàn');

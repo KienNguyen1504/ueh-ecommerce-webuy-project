@@ -29,6 +29,22 @@
       .paid-value strong{font-size:22px}
       .wb-pay{gap:14px}
     }
+    #pay-root .wb-pay{align-items:start;gap:clamp(14px,2vw,24px)}
+    #pay-root .wb-card{border:1px solid #dfeae4;box-shadow:0 8px 28px #103c2d0a;border-radius:20px;min-width:0;overflow-wrap:anywhere}
+    .wb-pay aside h2{padding-bottom:16px;border-bottom:1px solid #e2ece6}
+    .wb-pay .wb-items li{align-items:center;gap:14px;padding-block:16px}
+    .wb-pay .wb-items li:last-child{padding-bottom:0}
+    .wb-pay .wb-items img{border-radius:12px;background:#f4f7f4}
+    .wb-pay .wb-items small{display:block;margin-top:5px;color:#516a60}
+    .wb-pay .wb-sum-row{gap:12px;align-items:baseline;font-variant-numeric:tabular-nums}
+    .wb-pay .wb-sum .wb-sum-total{display:flex;justify-content:space-between;flex-wrap:wrap;background:#eff9e2;padding:12px 14px;border-radius:12px;border:0;font-size:20px}
+    .wb-pay .wb-actions .wb-btn{min-height:44px}
+    @media(max-width:540px){
+      #pay-root .wb-card{padding:16px}
+      .wb-pay .wb-items li{display:grid;grid-template-columns:54px minmax(0,1fr);gap:6px 12px}
+      .wb-pay .wb-items img{width:54px;height:54px}
+      .wb-pay .wb-items li>strong{grid-column:2}
+    }
   </style>
 </head>
 <body class="wb-page" data-require-auth="orders">
