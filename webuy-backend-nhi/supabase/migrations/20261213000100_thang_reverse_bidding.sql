@@ -1,5 +1,5 @@
 -- P2-05. All writes go through RPC. The demand row serializes bids and acceptance.
-create table public.buyer_demands (
+create table if not exists public.buyer_demands (
   id uuid primary key default gen_random_uuid(),
   buyer_id uuid not null references public.profiles(id) on delete cascade,
   product_type text not null check (length(btrim(product_type)) between 2 and 100),
@@ -10,7 +10,7 @@ create table public.buyer_demands (
   accepted_offer_id uuid,
   created_at timestamptz not null default now()
 );
-create table public.seller_offers (
+create table if not exists public.seller_offers (
   id uuid primary key default gen_random_uuid(),
   demand_id uuid not null references public.buyer_demands(id) on delete cascade,
   store_id uuid not null references public.stores(id),
@@ -19,15 +19,28 @@ create table public.seller_offers (
   note text not null check (length(note)<=500),
   unique (demand_id,store_id), unique (demand_id,id)
 );
-alter table public.buyer_demands add foreign key (id,accepted_offer_id)
-  references public.seller_offers(demand_id,id);
-create index buyer_demands_owner on public.buyer_demands(buyer_id);
-create index buyer_demands_open on public.buyer_demands(deadline) where accepted_offer_id is null;
+-- Reuse the name assigned by PostgreSQL on the original installation.
+-- Add the circular FK only after both tables exist, without dropping existing bids.
+do $$
+begin
+  if not exists (
+    select 1 from pg_catalog.pg_constraint
+    where conrelid = 'public.buyer_demands'::regclass
+      and conname = 'buyer_demands_id_accepted_offer_id_fkey'
+      and contype = 'f' and confrelid = 'public.seller_offers'::regclass
+  ) then
+    alter table public.buyer_demands
+      add constraint buyer_demands_id_accepted_offer_id_fkey
+      foreign key (id,accepted_offer_id) references public.seller_offers(demand_id,id);
+  end if;
+end $$;
+create index if not exists buyer_demands_owner on public.buyer_demands(buyer_id);
+create index if not exists buyer_demands_open on public.buyer_demands(deadline) where accepted_offer_id is null;
 alter table public.buyer_demands enable row level security;
 alter table public.seller_offers enable row level security;
 revoke all on public.buyer_demands, public.seller_offers from public, anon, authenticated;
 
-create function public.webuy_bids(p_action text, p_input jsonb default '{}')
+create or replace function public.webuy_bids(p_action text, p_input jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
   u uuid := public.require_user();
