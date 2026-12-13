@@ -28,9 +28,9 @@
       <section class="detail-info-panel detail-qa-panel">
         <div class="feature-section-heading"><span class="eyebrow">HỎI ĐÁP</span><h2>Câu hỏi thường gặp</h2></div>
         <div class="demo-qa-list">
-          <details><summary>Giá mua chung được áp dụng khi nào?</summary><p>Giá mua chung được xem là điều kiện tham khảo và áp dụng khi nhóm đạt đủ số thành viên tối thiểu trước thời hạn.</p></details>
-          <details><summary>Tôi có thể theo dõi nhóm đã tham gia ở đâu?</summary><p>Mở mục Hồ sơ → Nhóm mua của tôi. Dữ liệu nhóm hiện lưu trong localStorage của trình duyệt này.</p></details>
-          <details><summary>Thông tin bảo hành và đổi trả được xác nhận thế nào?</summary><p>Catalog hiện chưa cung cấp chính sách riêng cho sản phẩm này. Vui lòng xác nhận trực tiếp với người bán trước khi đặt mua.</p></details>
+          <details><summary><span class="demo-pill">DEMO</span> Giá mua chung được áp dụng khi nào?</summary><p>Giá mua chung được xem là điều kiện tham khảo và áp dụng khi nhóm đạt đủ số thành viên tối thiểu trước thời hạn.</p></details>
+          <details><summary><span class="demo-pill">DEMO</span> Tôi có thể theo dõi nhóm đã tham gia ở đâu?</summary><p>Mở mục Hồ sơ → Nhóm mua của tôi. Dữ liệu nhóm hiện lưu trong localStorage của trình duyệt này.</p></details>
+          <details><summary><span class="demo-pill">DEMO</span> Thông tin bảo hành và đổi trả được xác nhận thế nào?</summary><p>Catalog hiện chưa cung cấp chính sách riêng cho sản phẩm này. Vui lòng xác nhận trực tiếp với người bán trước khi đặt mua.</p></details>
         </div>
       </section>
     </div>

@@ -205,6 +205,12 @@
 
 body.wbr-has-fab #weby-assistant { right:auto; left:16px; }
 body.wbr-has-fab .assistant-panel { left:0; right:auto; }
+/* On the small catalog grid keep the product buttons reachable. Rewards remain in the header. */
+@media(max-width:600px){
+  body:has(#product-grid) .wbr-fab { display:none }
+  body:has(#product-grid) #weby-assistant .assistant-launch { width:44px;min-height:44px;justify-content:center;padding:0 }
+  body:has(#product-grid) .assistant-launch b { display:none }
+}
 @media(max-width:599px) {
   .group-chat form { padding-bottom:max(12px,env(safe-area-inset-bottom)); }
 }

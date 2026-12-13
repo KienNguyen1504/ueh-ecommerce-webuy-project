@@ -7,7 +7,9 @@
 .catalog-advanced label { display: grid; gap: 4px; font-size: var(--fs-sm, 14px); font-weight: 600; color: var(--color-text, #17201b); }
 .catalog-advanced label.hub-check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .catalog-advanced select { min-height: 44px; min-width: 160px; padding: 0 12px; border: 1px solid var(--color-border, #dfe5df); border-radius: 12px; background: #fff; font: inherit; }
-.catalog-skeleton { height: 320px; border-radius: 18px; }
+.catalog-skeleton { height: 320px; border-radius: 18px; background: #edf2ee; }
+.product-grid > .empty-panel { grid-column: 1 / -1; scroll-margin-top: 14rem; }
+.product-grid [data-catalog-retry] { scroll-margin-top: 14rem; }
 
 /* ---------- Group Hub: tab + Smart Match ---------- */
 .hub-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 12px; }
