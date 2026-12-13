@@ -76,7 +76,8 @@
                 <button type="button" class="wb-btn wb-btn-danger" data-action="cancel">Hủy đơn</button>`,
       PAID_DEMO: delivered
         ? '<button type="button" class="wb-btn wb-btn-ghost" data-action="refund">Hoàn tiền mô phỏng</button>'
-        : '<button type="button" class="wb-btn wb-btn-ghost" data-action="cancel">Hủy đơn</button>'
+        : delivery.state(o) === 'WAITING_GROUP' && !o.trackingCode
+          ? '<button type="button" class="wb-btn wb-btn-ghost" data-action="cancel">Hủy đơn</button>' : ''
     }[o.status] || '';
     const retryShipment = o.status === 'PAID_DEMO' && !o.trackingCode && delivery.state(o) === 'WAITING_PICKUP' && o.shipping?.wardCode;
     return `
