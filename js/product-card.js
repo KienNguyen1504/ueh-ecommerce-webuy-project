@@ -28,10 +28,10 @@
     const name = esc(p.name);
     return `
       <article class="fp-card product-card fx-tilt${p.related ? ' related-card' : ''}" data-product-id="${id}">
-        <div class="fp-media fx-skeleton">
+        <a class="fp-media fx-skeleton" href="${detailURL(p)}" aria-label="Xem ${name}" draggable="false">
           <img src="${esc(p.image)}" alt="Ảnh minh họa ${name}" width="320" height="288" loading="lazy" decoding="async" draggable="false">
           ${off ? `<span class="fp-off">-${off}%</span>` : ''}
-        </div>
+        </a>
         ${toolsHTML(p)}
         <div class="fp-body">
           <p class="fp-cat">${esc(p.category)}</p>

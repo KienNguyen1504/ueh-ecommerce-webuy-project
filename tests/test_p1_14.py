@@ -98,6 +98,10 @@ def main():
                     page.wait_for_timeout(540)
                     if name=='products':
                         assert page.locator('.fp-btn-main').first.inner_text()=='Mua chung'
+                        assert page.locator('.product-card').evaluate_all('''cards => cards.every(card =>
+                            card.querySelector('a.fp-media > img') &&
+                            card.querySelector('a.fp-media').href === card.querySelector('.fp-link').href &&
+                            !card.querySelector('a.fp-media [data-add-cart]'))''')
                         assert page.locator('.fp-actions [data-add-cart]').count()==24
                         page.locator('.policy-toggle').click()
                         assert page.locator('#policy-links a:visible').count()==9
@@ -120,6 +124,9 @@ def main():
         page.route('**/*',offline)
         page.add_init_script("localStorage.setItem('webuy_api_mode','mock');localStorage.setItem('webuy_location_prompted','1')")
         page.goto(base+'index.html')
+        # A fresh demo session opens check-in automatically. Dismiss it before testing hover.
+        page.locator('.wbr-overlay [data-wbr="close"]').first.click(timeout=10000)
+        page.locator('.wbr-overlay').wait_for(state='hidden')
         a=page.locator('.btn-hero-primary.fx-press.fx-icon').first
         a.hover()
         page.wait_for_function("""button => button.matches(':hover') &&

@@ -87,7 +87,7 @@
     if (!n) { tray.innerHTML = ''; return; }
     const slots = ids.map(id => {
       const p = byId(id);
-      return `<li class="ct-item"><img src="${esc(p.image)}" alt="" width="44" height="44"><span class="ct-name">${esc(p.name)}</span>
+      return `<li class="ct-item"><a href="product-detail.html?id=${encodeURIComponent(p.id)}" aria-label="Xem ${esc(p.name)}"><img src="${esc(p.image)}" alt="" width="44" height="44"></a><span class="ct-name">${esc(p.name)}</span>
         <button class="ct-remove" type="button" data-compare-remove="${esc(id)}" aria-label="Bỏ ${esc(p.name)} khỏi so sánh">×</button></li>`;
     }).join('') + Array.from({ length: MAX - n }, () => '<li class="ct-item ct-empty" aria-hidden="true"><span>+</span></li>').join('');
     tray.innerHTML = `<div class="container ct-inner">
@@ -114,7 +114,7 @@
       <table class="cmp-table" style="--cols:${list.length}">
         <caption class="sr-only">So sánh ${list.length} sản phẩm theo giá lẻ, giá nhóm, số thành viên tối thiểu và mô tả</caption>
         <thead><tr><th scope="col" class="cmp-corner">Tiêu chí</th>${list.map(p => `<th scope="col">
-          <div class="cmp-head"><img src="${esc(p.image)}" alt="" width="96" height="96"><span>${esc(p.name)}</span>
+          <div class="cmp-head"><a href="product-detail.html?id=${encodeURIComponent(p.id)}" aria-label="Xem ${esc(p.name)}"><img src="${esc(p.image)}" alt="" width="96" height="96"></a><span>${esc(p.name)}</span>
           <button class="cmp-remove" type="button" data-compare-remove="${esc(p.id)}" aria-label="Xóa ${esc(p.name)} khỏi bảng so sánh">Xóa mục</button></div></th>`).join('')}</tr></thead>
         <tbody>
           ${row('Danh mục', p => esc(p.category))}

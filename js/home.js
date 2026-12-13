@@ -196,7 +196,7 @@
       return `
       <li class="near-slot" style="--i:${i};--ring-off:${(1 - r.count / r.need).toFixed(3)}">
         <article class="near-card fx-tilt" data-product-ref="${esc(p.id)}">
-          <div class="near-photo fx-skeleton"><img src="${esc(p.image)}" alt="Ảnh minh họa ${name}" width="320" height="240" loading="lazy" decoding="async"></div>
+          <a class="near-photo fx-skeleton" href="${detailURL(p)}" aria-label="Xem ${name}" draggable="false"><img src="${esc(p.image)}" alt="Ảnh minh họa ${name}" width="320" height="240" loading="lazy" decoding="async" draggable="false"></a>
           <span class="near-badge">Còn thiếu ${r.left} người</span>
           <div class="near-ring" role="img" aria-label="Đã có ${r.count} trên ${r.need} thành viên">
             <svg viewBox="0 0 44 44" aria-hidden="true"><circle class="ring-bg" cx="22" cy="22" r="18"></circle><circle class="ring-fg" cx="22" cy="22" r="18" pathLength="1"></circle></svg>
