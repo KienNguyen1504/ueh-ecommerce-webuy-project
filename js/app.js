@@ -710,6 +710,8 @@ const normalizeSearchText = (text) =>
       coEta.innerHTML = `📍 Khu vực nhận hàng: <strong>${safe(currentLocation.name)}</strong>`;
     }
   };
+  const canCancelLocal = o => o && o.status !== 'cancelled' && !o.trackingCode &&
+    ['UNFULFILLED','WAITING_GROUP'].includes(o.deliveryState || o.fulfillmentStatus);
   const renderProfile=()=>{
     if(page!=='profile.html')return;
     // Đã đăng nhập tài khoản Supabase: js/auth-ui.js + js/profile-account.js hiển thị dữ liệu từ server (P1-04)
@@ -732,7 +734,7 @@ const normalizeSearchText = (text) =>
         ${o.voucherCode ? `<small>Voucher ${safe(o.voucherCode)} · −${money(o.voucherDiscount)}${cancelled ? ' (đã trả lượt)' : ''}</small>` : ''}
         ${o.shippingFee !== undefined ? `<small>Phí ship ${o.shippingFee ? money(o.shippingFee) : 'miễn phí'}${cancelled ? '' : ` · ${({WAITING_PICKUP:'Chờ lấy hàng',SHIPPING:'Đang giao',DELIVERED:'Đã giao'})[o.fulfillmentStatus] || 'Chờ xử lý'}`}</small>` : ''}
         ${orderGroups.filter(id => groups.some(g => g.id === id && g.members.includes(uid))).map(id => groupActions(id)).join('')}
-        ${cancelled ? '' : `<button class="plain-danger" type="button" data-cancel-order="${safe(o.id)}">Hủy đơn</button>`}</article>`;
+        ${!canCancelLocal(o) ? '' : `<button class="plain-danger" type="button" data-cancel-order="${safe(o.id)}">Hủy đơn</button>`}</article>`;
     }).join('') : '<p class="muted">Chưa có đơn hàng nào được xác nhận.</p>';
 
   };
@@ -805,7 +807,7 @@ const normalizeSearchText = (text) =>
     if (target.matches('[data-confirm-cancel]')) {
       withOrderLock(() => {
         const order = get('orders', []).find(o => o.id === target.dataset.confirmCancel);
-        if (order && order.status !== 'cancelled') {
+        if (canCancelLocal(order)) {
           writeOrder({...order, status:'cancelled'}, null, window.WeBuyRewards.refund(order));
           window.WeBuyExtras?.releaseVoucher(order.id);
         }
