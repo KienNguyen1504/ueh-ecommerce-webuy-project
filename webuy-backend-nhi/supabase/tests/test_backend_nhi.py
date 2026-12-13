@@ -479,7 +479,7 @@ def _():
 
 @case("Trạng thái đơn & thanh toán demo", "Chuyển trạng thái sai sơ đồ bị chặn (409); B không xem/hủy đơn của A (404)")
 def _():
-    expect_error(409, A.rpc, "cancel_order", p_order_id=ORDER["id"])
+    expect_error(409, A.rpc, "refund_order_demo", p_order_id=ORDER["id"])
     expect_error(404, B.rpc, "get_order", p_order_id=ORDER["id"])
     expect_error(404, B.rpc, "pay_order_demo", p_order_id=ORDER["id"])
     assert B.sql("select count(*) from public.orders")[0][0] == 0
@@ -494,6 +494,7 @@ def _():
 @case("Trạng thái đơn & thanh toán demo", "Hoàn tiền mô phỏng PAID_DEMO -> REFUNDED_DEMO trả hàng về kho")
 def _():
     with admin_conn() as c:
+        c.execute("update public.orders set fulfillment_status = 'DELIVERED' where id = %s", (ORDER["id"],))
         before = c.execute("select stock_available, stock_sold from public.products where id = '1'").fetchone()
     assert A.rpc("refund_order_demo", p_order_id=ORDER["id"])["status"] == "REFUNDED_DEMO"
     with admin_conn() as c:
