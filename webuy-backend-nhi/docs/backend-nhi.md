@@ -80,7 +80,7 @@ Frontend gọi qua `WeBuyAPI.*` trong `js/api-client.js`. Phía Supabase, mỗi 
   - `PENDING` → `PAID_DEMO` hoặc `CANCELLED`
   - `PAID_DEMO` → `REFUNDED_DEMO`
 
-  Đơn `PENDING` giữ hàng 15 phút, quá hạn thì tự hủy và trả hàng về kho.
+  Đơn `PENDING` giữ hàng 10 phút, quá hạn thì tự hủy và trả hàng về kho.
 - **Chống tạo đơn trùng:** mỗi lần bấm "Xác nhận", frontend tạo một `requestId` (`WeBuyAPI.newRequestId()`). Gửi lại cùng `requestId` thì nhận về đúng đơn đã tạo.
 - **Giá:** giỏ hàng không lưu giá. `order_items` lưu đơn giá, giá lẻ và giá nhóm tại lúc đặt, và không ai sửa được sau đó.
 - **Gộp giỏ khi đăng nhập:** dòng trùng thì lấy số lượng **lớn hơn**, không cộng dồn, nên gộp nhiều lần vẫn ra cùng kết quả.
