@@ -103,6 +103,13 @@ async function deliver(order,mode) {
     equal(await service('finish_waybill($1,$2,$3,52000)',[id,job.claim,order.code]),true,'waybill saved');
     equal((await service('claim_waybill($1)',[id])).trackingCode,order.code,'tracking code reused');
   }
+  const locked = async () => {
+    await as(user,'cancel_order',{p_order_id:id},409);
+    await as(admin,'admin_cancel_order',{p_order_id:id},409);
+    await as(admin,'admin_resolve_order',{p_order_id:id,p_expected_status:'PAID_DEMO'},409);
+    for (const actor of [user,admin]) await as(actor,'refund_order_demo',{p_order_id:id},409);
+  };
+  await locked();
   await check(order,'WAITING_PICKUP');
   await advance(user,'SHIPPING',403);
   await advance(admin,'DELIVERED',409);
@@ -111,6 +118,7 @@ async function deliver(order,mode) {
   const sync=async(status,target)=>service('apply_ghn_status($1,$2,$3,$4,clock_timestamp())',[id,order.code,target.version,status]);
   if (mode==='ghn') equal((await sync('transporting',await snapshot())).ok,true,'carrier pickup');
   else await advance(seller,'SHIPPING');
+  await locked();
   await check(order,'SHIPPING');
   const target=order.code ? await snapshot() : null;
   if (mode==='ghn') equal((await sync('delivered',target)).ok,true,'carrier delivery');
