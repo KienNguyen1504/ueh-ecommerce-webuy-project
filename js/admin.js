@@ -305,7 +305,7 @@
         <td>${esc(o.shipping?.name)}</td><td>${money(o.total)}${o.voucherCode ? `<small> · ${esc(o.voucherCode)}</small>` : ''}</td>
         <td>${esc(ORDER[o.status] || o.status)}</td><td>${cloud ? delivery.summary(o) : esc(FUL[o.fulfillmentStatus] || o.fulfillmentStatus)}</td><td><div class="admin-actions">
         ${cloud ? delivery.controls(o) : o.status === 'PAID_DEMO' && NEXT[o.fulfillmentStatus] ? `<button class="btn btn-outline btn-sm" data-ship="${esc(o.id)}" data-next="${NEXT[o.fulfillmentStatus]}">→ ${FUL[NEXT[o.fulfillmentStatus]]}</button>` : ''}
-        ${cloud && ['PENDING', 'PAID_DEMO'].includes(o.status) ? `<button class="plain-danger" data-admin-cancel="${esc(o.id)}">${o.status === 'PAID_DEMO' && delivery.state(o) === 'DELIVERED' ? 'Hoàn tiền mô phỏng' : 'Hủy đơn'}</button>` : ''}</div></td></tr>`)) +
+        ${cloud && (o.status === 'PENDING' || (o.status === 'PAID_DEMO' && (delivery.state(o) === 'DELIVERED' || (delivery.state(o) === 'WAITING_GROUP' && !o.trackingCode)))) ? `<button class="plain-danger" data-admin-cancel="${esc(o.id)}">${o.status === 'PAID_DEMO' && delivery.state(o) === 'DELIVERED' ? 'Hoàn tiền mô phỏng' : 'Hủy đơn'}</button>` : ''}</div></td></tr>`)) +
         (cloud ? pagination(f,res.total) : '');
     },
     async products() {
