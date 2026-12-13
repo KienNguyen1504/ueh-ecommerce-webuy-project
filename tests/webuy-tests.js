@@ -17,6 +17,8 @@
       .filter(testKey)
       .forEach(k => localStorage.removeItem(k));
     localStorage.setItem('webuy_location_prompted','1');
+    // These cases seed local fixtures and must never send changes to the shared API.
+    localStorage.setItem('webuy_api_mode','mock');
   }
   /* Nap mot trang vao iframe, cho script chay xong, tra ve window cua trang. */
   function load(url) {
@@ -272,13 +274,13 @@
   });
   tc('TC28', 'Trang chủ', 'Bố cục trang chủ mới: hero 3D + 2 CTA, danh mục, nhóm sắp đủ, nổi bật, 3 bước, tin cậy', 'Đúng thứ tự khối; ảnh và giá lấy từ dữ liệu chung', async () => {
     const w = await load('../index.html');
-    const order = ['.hero3d', '.home-cats', '#nhom-sap-du', '.section-products', '#quy-trinh', '.trust-section'];
+    const order = ['.hero3d', '.home-cats', '#nhom-sap-du', '.section-products', '#quy-trinh', '.trust2'];
     const tops = order.map(sel => { const el = $(w, sel); ok(el, 'Thiếu khối ' + sel); return el.getBoundingClientRect().top + w.scrollY; });
     ok(tops.every((t, i) => i === 0 || t > tops[i - 1]), 'Sai thứ tự khối trang chủ');
     ok($(w, '.hero3d a[href="#nhom-sap-du"]') && $(w, '.hero3d a[href="products.html#tat-ca-danh-muc"]'), 'Thiếu 2 CTA Xem nhóm / Khám phá sản phẩm');
     ok($(w, '.hero3d-scene .scene-stage .people-cut') && $$(w, '.hero3d-scene .coin').length >= 3, 'Hero chưa có cảnh 3D');
-    eq($$(w, '#home-cat-grid .cat-tile').length, (w.WEBUY_CATEGORIES || []).length + 1, 'Số ô danh mục (gồm Tất cả)');
-    eq($$(w, '.step-card').length, 3, 'Số bước mua chung');
+    eq($$(w, '#home-cat-grid li:not([data-clone]) .cat-arc-card').length, (w.WEBUY_CATEGORIES || []).length + 1, 'Số ô danh mục (gồm Tất cả)');
+    eq($$(w, '#quy-trinh .hw-slide').length, 3, 'Số bước mua chung');
     eq($(w, '.journey-cta').getAttribute('href'), 'products.html', 'Đường dẫn CTA');
     const firstCard = $(w, '.fp-card');
     const p = P().find(x => x.id === firstCard.dataset.productId);
@@ -369,7 +371,8 @@
     await sleep(400);
     const order = JSON.parse(localStorage.getItem(PREFIX + 'orders')).slice(-1)[0];
     eq(order.xuUsed, use, 'Số xu đã dùng');
-    eq(order.total, total - use * 100, 'Tổng sau giảm');
+    eq(order.shippingFee, 32000, 'Phí vận chuyển mặc định');
+    eq(order.total, total - use * 100 + 32000, 'Tổng đã gồm phí vận chuyển');
     eq(w.WeBuyRewards.getState().balance, 300 - use, 'Số dư còn lại');
     return `Dùng ${use} xu, giảm ${fmt(use * 100)}`;
   });
@@ -546,6 +549,7 @@
     await click(w,'.assistant-launch');
     const input = $(w,'#weby-assistant input[name="question"]');input.value='có 300k mua balo';
     $(w,'#weby-assistant form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
+    await sleep(100);
     const links = $$(w,'.assistant-product');ok(links.length>0,'Không có gợi ý');
     ok(links.some(a=>a.textContent.toLowerCase().includes('balo')),'Không gợi ý đúng danh mục balo');
     const p = P().find(x=>x.id===links[0].href.split('id=')[1]);
@@ -553,18 +557,24 @@
     ok(links.every(a=>a.querySelector('small').textContent.includes('249.000đ') || P().some(p=>a.href.includes('id='+p.id))),'Thiếu lý do/giá gợi ý');
     return `${links.length} gợi ý được lấy từ catalog cho ngân sách 300.000đ`;
   });
-  tc('TC52', 'Tìm kiếm hình ảnh', 'Mở camera, chọn ảnh mẫu và danh mục dự phòng', 'Hiển thị preview và tối đa 3 gợi ý tương tự; không tải ảnh lên server', async () => {
+  tc('TC52', 'Tìm kiếm hình ảnh', 'Chọn ảnh sản phẩm đầu tiên khi ở chế độ mock', 'Xem trước bằng blob và nhận tối đa 3 gợi ý so khớp cục bộ', async () => {
     const w = await load('../products.html');
     await click(w,'.header-image-search');
     const input = $(w,'#image-search-file');
-    const dt = new w.DataTransfer();dt.items.add(new w.File(['demo-image'],'sample.png',{type:'image/png'}));input.files=dt.files;
+    const response = await w.fetch(new URL(P()[0].image, w.location.href));
+    ok(response.ok, 'Không tải được ảnh thử');
+    const blob = await response.blob();
+    const dt = new w.DataTransfer();
+    dt.items.add(new w.File([blob],'sample.webp',{type:'image/webp'}));
+    input.files=dt.files;
     input.dispatchEvent(new w.Event('change',{bubbles:true}));
-    $(w,'#image-search-category').value='Balo & túi ví';$(w,'#image-search-category').dispatchEvent(new w.Event('change',{bubbles:true}));
-    await click(w,'.image-search-submit');
-    ok(!$(w,'#image-search-preview').getAttribute('src')?.startsWith('data:'),'Ảnh không được preview local');
-    ok($$(w,'.image-match-card').length>0&&$$(w,'.image-match-card').length<=3,'Số gợi ý không nằm trong 1–3');
-    ok($(w,'.image-search-result-heading').textContent.includes('danh mục dự phòng'),'Không ghi rõ chế độ dự phòng');
-    return `${$$(w,'.image-match-card').length} gợi ý từ danh mục; ảnh chỉ preview local`;
+    for(let i=0;i<50 && !$(w,'.image-search-result-heading');i++) await sleep(100);
+    ok($(w,'#image-search-preview').src.startsWith('blob:'),'Thiếu ảnh xem trước cục bộ');
+    const matches=$$(w,'.image-match-card');
+    ok(matches.length>0 && matches.length<=3,'Số gợi ý không trong 1–3');
+    ok(matches.some(a=>new URL(a.href).searchParams.get('id')===String(P()[0].id)),'Thiếu ảnh sản phẩm gốc');
+    ok($(w,'.image-search-result-heading').textContent.includes('So khớp'),'Không ghi rõ chế độ so khớp');
+    return matches.length+' kết quả có sản phẩm gốc';
   });
   tc('TC53', 'Chi tiết sản phẩm', 'Kiểm tra thông tin chi tiết, Q&A DEMO và gợi ý liên quan', 'Không lặp sản phẩm hiện tại; Q&A có nhãn DEMO và dữ liệu tên/giá khớp catalog', async () => {
     const w=await load('../product-detail.html?id=1');
@@ -699,13 +709,31 @@
       const form = $(w,'.assistant-form');
       form.elements.question.value = question;
       form.requestSubmit();
+      await sleep(100);
       const rows = $$(w,'.assistant-product');
+      if (i===5 || i===7) ok($(w,'.assistant-messages').textContent.includes(fmt(budget)), 'Không nhận đúng số tiền thập phân');
+      const message = $(w,'.assistant-messages').textContent;
       const groups = JSON.parse(localStorage.getItem(PREFIX+'groups'));
-      const expected = P().filter(p=>(!category || p.category===category) && p.group<=budget &&
-        (!region || groups.some(g=>g.productId===p.id && g.regionCode===region && g.endsAt>Date.now())))
-        .sort((a,b)=>a.group-b.group).slice(0,3);
-      eq(rows.map(a=>new URL(a.href).searchParams.get('id')).join(),expected.map(p=>p.id).join(),'ID sản phẩm');
-      if (!expected.length) ok($(w,'.assistant-messages').textContent.includes('chưa tìm thấy'),'Thiếu trạng thái rỗng');
+      const ids = rows.map(a=>new URL(a.href).searchParams.get('id'));
+      if (i===11) {
+        ok(!ids.length && message.includes('chưa hiểu rõ'),'Cần yêu cầu người mua làm rõ');
+      } else if (i===8) {
+        const cheapest=P().filter(p=>p.category===category).sort((a,b)=>a.group-b.group)[0];
+        ok(cheapest.group>budget && message.includes('chưa thấy') && message.includes('Cần thêm') && ids.join()===String(cheapest.id),'Thiếu cảnh báo vượt ngân sách');
+      } else if (region) {
+        const open=groups.filter(g=>g.regionCode===region && g.endsAt>Date.now() &&
+          (g.demoCount||0)+(g.members?.length||0)<g.need && (i!==9 || /balo/i.test(P().find(p=>p.id===g.productId).name)));
+        eq(ids.length,Math.min(open.length,i===9?3:4),'Số gợi ý trong khu vực');
+        ok(ids.every(id=>open.some(g=>String(g.productId)===id)),'Sai khu vực');
+        if (!open.length) ok(/chưa thấy|không có nhóm/.test(message),'Thiếu trạng thái rỗng');
+      } else {
+        // Product keywords narrow the category. Suggestions closest to budget come first.
+        const term=[/balo/i,null,/túi/i,null,null,/tai nghe/i,null,/son/i][i];
+        const expected=P().filter(p=>p.category===category && p.group<=budget && (!term || term.test(p.name)))
+          .sort((a,b)=>b.group-a.group).slice(0,3);
+        ok(expected.length,'Thiếu dữ liệu mẫu');
+        eq(ids.join(),expected.map(p=>p.id).join(),'ID sản phẩm');
+      }
       return rows.length + ' gợi ý khớp dữ liệu';
     });
   });
@@ -727,7 +755,7 @@
     Object.assign(form.elements.name,{value:'Minh Thư'});form.elements.phone.value='0912345678';form.elements.address.value='Quận 1';
     form.requestSubmit(); form.requestSubmit(); await sleep(300);
     const orders=JSON.parse(localStorage.getItem(PREFIX+'orders')); eq(orders.length,1,'Số đơn');
-    const order=orders[0]; eq(order.xuUsed,299,'Số xu');eq(order.total,269100,'Tổng sau giảm');
+    const order=orders[0]; eq(order.xuUsed,299,'Số xu');eq(order.shippingFee,32000,'Phí vận chuyển');eq(order.total,301100,'Tổng đã gồm phí vận chuyển');
     ok($(w,'#app-dialog-root').textContent.includes(fmt(order.total)),'Sai tổng thông báo');
     w=await load('../profile.html');
     ok($(w,'.order-item').textContent.includes(fmt(order.total)),'Sai tổng lịch sử đơn');
