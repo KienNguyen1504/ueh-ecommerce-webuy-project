@@ -556,7 +556,7 @@
             if (p.available < l.quantity) fail(409, 'OUT_OF_STOCK', `Sản phẩm "${p.name}" không còn đủ hàng.`);
           }
           const id = 'WB' + new Date().toISOString().slice(2, 10).replace(/-/g, '') + uuid().replace(/-/g, '').slice(0, 6).toUpperCase();
-          const expires = Date.now() + 15 * 60000;
+          const expires = Date.now() + 10 * 60000;
           const items = lines.map(l => {
             const p = db.products.find(x => x.id === l.productId);
             p.available -= l.quantity; p.held += l.quantity;
