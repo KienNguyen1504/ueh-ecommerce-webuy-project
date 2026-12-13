@@ -126,6 +126,14 @@
 .wb-demo-note { margin-top: 16px; font-size: 13px; color: var(--wb-muted); text-align: center; }
 
 /* ---------- Trang thanh toán mô phỏng / danh sách đơn ---------- */
+[data-require-auth="orders"] .wb-topbar .avatar-caption {
+  max-width: 26vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+[data-require-auth="orders"] .wb-account-menu {
+  box-sizing: border-box; max-width: calc(100vw - 40px); overflow-wrap: anywhere;
+}
+#pay-root .wb-card { min-width: 0; overflow-wrap: anywhere; }
+#pay-root .wb-sum-row strong { flex-shrink: 0; }
 .wb-pay { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 24px; align-items: start; }
 .wb-pay h1 { margin: 0 0 6px; font-size: 28px; color: var(--wb-ink); }
 .wb-product-thumb { display: block; flex: none; width: 48px; height: 48px; object-fit: cover; border-radius: 10px; background: var(--wb-surface); }
@@ -163,6 +171,12 @@
   .wb-order-list a { grid-template-columns: minmax(0, 1fr) auto; }
 }
 @media (max-width: 540px) {
+  [data-require-auth="orders"] .wb-topbar { flex-wrap: wrap; }
+  [data-require-auth="orders"] .wb-topbar .wb-back { flex: 1; font-size: 14px; text-align: center; }
+  [data-require-auth="orders"] .wb-topbar .header-avatar { min-width: 44px; padding: 0; }
+  [data-require-auth="orders"] .wb-topbar .avatar-caption { display: none; }
+  #pay-root .wb-card { padding: 18px; }
+  #pay-root h1 { font-size: 22px; }
   .wb-order-list a { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .wb-items li { grid-template-columns: 48px minmax(0, 1fr); }
   .wb-items li > strong { grid-column: 2; }
