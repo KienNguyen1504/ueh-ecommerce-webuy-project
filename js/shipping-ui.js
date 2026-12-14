@@ -23,8 +23,8 @@
   const state = o => o.deliveryState || (['CANCELLED','REFUNDED_DEMO'].includes(o.status) ? 'STOPPED' : o.fulfillmentStatus);
   const needsWaybill = o => o.status==='PAID_DEMO' && state(o)==='WAITING_PICKUP'
     && !o.trackingCode && (o.carrier==='GHN' || Boolean(o.shipping?.wardCode));
-  const next = o => o.status==='PAID_DEMO' && o.canManageShipment!==false && !needsWaybill(o) ? (actions[state(o)] || []) : [];
-  const canSync = o => o.status==='PAID_DEMO' && o.canManageShipment!==false && o.trackingCode && o.carrier==='GHN'
+  const next = o => o.status==='PAID_DEMO' && o.canManageShipment!==false && (!needsWaybill(o) || o.status==='PAID_DEMO') ? (actions[state(o)] || []) : [];
+  const canSync = o => o.status==='PAID_DEMO' && o.canManageShipment!==false && o.trackingCode && !String(o.trackingCode).startsWith('DEMO-WB-') && o.carrier==='GHN'
     && !['WAITING_GROUP','DELIVERED','RETURNED','CARRIER_CANCELLED','EXCEPTION'].includes(state(o));
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const date = v => new Date(v).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'});
@@ -98,13 +98,13 @@
   function summary(o) {
     const key = state(o);
     const operator = {ADMIN:'Admin',SELLER:'Shop'}[o.shipmentSource];
-    const carrier = o.ghnStatus ? 'GHN · '+(ghn[o.ghnStatus] || o.ghnStatus) : '';
+    const carrier = String(o.trackingCode||'').startsWith('DEMO-WB-') ? 'Vận chuyển mô phỏng' : o.ghnStatus ? 'GHN · '+(ghn[o.ghnStatus] || o.ghnStatus) : '';
     const detail = operator ? operator+' cập nhật' :
       (o.ghnStatus && ghn[o.ghnStatus]===labels[key] ? 'GHN' : carrier);
     return `<div class="delivery-info" data-delivery-state="${esc(key)}">
       <strong class="delivery-tag">${esc(labels[key] || 'Chưa xử lý')}</strong>
       ${o.trackingCode ? `<span>Mã vận đơn <b>${esc(o.trackingCode)}</b></span>` :
-        needsWaybill(o) ? '<span>Đang chờ mã GHN. Cần có mã trước khi bắt đầu giao.</span>' :
+        needsWaybill(o) ? '<span>Giao hàng mô phỏng · không cần mã GHN.</span>' :
         o.status==='PAID_DEMO' && key==='WAITING_GROUP' ? '<span>Nhóm đủ người thanh toán thì WeBuy mới xử lý giao hàng.</span>' :
         o.status==='PAID_DEMO' && o.carrier==='WEBUY_FALLBACK' && !o.shipping?.wardCode ? '<span>Giao theo khu vực</span>' : ''}
       ${detail ? `<small>${esc(detail)}${o.shipmentUpdatedAt?' · '+date(o.shipmentUpdatedAt):''}</small>` : ''}
@@ -116,7 +116,7 @@
     const attr = seller ? 'data-sc-ship' : 'data-ship';
     return `<div class="delivery-actions">${syncButton(o)}
       ${next(o).map(to=>`<button type="button" class="delivery-action ${to==='RETURNED'?'is-return':'is-next'}"
-        ${attr}="${esc(o.id)}" data-next="${to}">${to==='SHIPPING'?'Bắt đầu giao':to==='DELIVERED'?'Xác nhận đã giao':'Xác nhận hoàn hàng'}</button>`).join('')}
+        ${attr}="${esc(o.id)}" data-next="${to}">${to==='SHIPPING'?'Chuyển sang đang vận chuyển':to==='DELIVERED'?'Xác nhận đã giao hàng':'Xác nhận hoàn hàng'}</button>`).join('')}
     </div>`;
   }
   function confirmation(id,to) {
