@@ -1435,6 +1435,19 @@
     });
     window.addEventListener('focus', requestWalletSync);
     window.addEventListener('online', requestWalletSync);
+    // Referral credits come from a different account, outside this tab's channel.
+    let checkingInviteCredit = false;
+    setInterval(async () => {
+      if (!account || document.hidden || checkingInviteCredit || claiming || settling) return;
+      const ticket = revision;
+      checkingInviteCredit = true;
+      try {
+        const latest = await wallet.get(1);
+        if (ticket === revision && (Number(latest.balance) !== state.balance ||
+            latest.checkin.today !== state.checkin?.today)) requestWalletSync();
+      } catch { /* Retry on the next visibility change or interval. */ }
+      finally { checkingInviteCredit = false; }
+    }, 20000);
     window.addEventListener('pageshow', e => { if (e.persisted) requestWalletSync(); });
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) requestWalletSync();

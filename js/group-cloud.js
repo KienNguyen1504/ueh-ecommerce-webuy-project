@@ -22,7 +22,7 @@
     : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
 
   /* ---------------- Chia sẻ: liên kết + QR tạo tại chỗ ---------------- */
-  const groupUrl = (productId, groupId) => new URL(`product-detail.html?${new URLSearchParams({ id: productId, group: groupId })}#group-${groupId}`, location.href).href;
+  const groupUrl = (productId, groupId, token) => new URL(`product-detail.html?${new URLSearchParams({ id: productId, group: groupId, ...(token ? { invite: token } : {}) })}#group-${groupId}`, location.href).href;
   function qrSvg(text) {
     if (typeof window.qrcode !== 'function') return '';
     const qr = window.qrcode(0, 'M');
@@ -34,15 +34,23 @@
     catch { const input = document.getElementById('group-share-link'); input?.select(); toast('Hãy nhấn Ctrl+C để sao chép liên kết.'); }
   }
   let lastFocus = null;
-  function share(productId, groupId) {
+  async function share(productId, groupId) {
     if (!productId || !groupId) return;
-    const url = groupUrl(productId, groupId), p = products().find(x => String(x.id) === String(productId));
+    let token;
+    try {
+      if (await API.auth.getSession()) token = await API.groups.inviteLink(groupId);
+    } catch (error) {
+      toast('Chưa tạo được liên kết mời. ' + errText(error), true);
+      return;
+    }
+    const url = groupUrl(productId, groupId, token), p = products().find(x => String(x.id) === String(productId));
     const root = document.getElementById('app-dialog-root') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'app-dialog-root' }));
     lastFocus = document.activeElement;
     root.innerHTML = `<div class="app-modal-backdrop" data-cloud-share-backdrop><section class="app-modal share-modal" role="dialog" aria-modal="true" aria-labelledby="share-title">
       <button type="button" class="modal-close" data-cloud-share-close aria-label="Đóng">×</button>
       <h2 id="share-title">Chia sẻ nhóm mua</h2>
       <p>${p ? `Rủ bạn bè mua chung <strong>${esc(p.name)}</strong>. ` : ''}Liên kết mở đúng nhóm này, bạn bè đăng nhập là tham gia được.</p>
+      <p>${token ? 'Bạn nhận 10 Xu cho mỗi bạn đã có tài khoản dùng link này, thanh toán từ 100.000đ tiền hàng sau giảm và nhóm đủ người thanh toán. Tối đa 50 Xu/nhóm, 200 Xu/tháng.' : 'Link chia sẻ thông thường, không tính Xu. Đăng nhập và tạo nhóm hoặc tham gia nhóm trước khi lấy link thưởng.'}</p>
       <div class="share-field"><input id="group-share-link" value="${esc(url)}" readonly aria-label="Liên kết nhóm"><button type="button" data-cloud-share-copy>Sao chép</button></div>
       <div class="share-qr-wrap cloud-qr">${qrSvg(url)}<span>Quét mã bằng camera điện thoại để mở nhóm</span></div>
       <div class="share-modal-actions">${navigator.share ? '<button class="btn btn-primary" type="button" data-cloud-share-native>Chia sẻ qua ứng dụng</button>' : ''}

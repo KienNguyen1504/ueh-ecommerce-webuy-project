@@ -503,7 +503,13 @@
     const { liveAction: action, target } = button.dataset;
     if (action === 'share') {
       if (window.WeBuyGroupCloud) { window.WeBuyGroupCloud.share(product.id, target); return; }
-      const href = new URL(detailUrl(product.id, target), location.href).href;
+      const link = new URL(detailUrl(product.id, target), location.href);
+      try {
+        const token = session && await API.groups.inviteLink(target);
+        if (token) link.searchParams.set('invite', token);
+        else return window.prompt('Link thường, không tính Xu', link.href);
+      } catch (err) { toast(errorText(err), true); return; }
+      const href = link.href;
       try { await navigator.clipboard.writeText(href); toast('Đã sao chép liên kết nhóm.'); }
       catch { window.prompt('Sao chép liên kết nhóm', href); }
       return;
@@ -525,7 +531,9 @@
         await API.groups[action](target);
         toast('Đã hủy.');
       } else if (action === 'groupCheckout') {
-        const result = await API.groups.startCheckout(target);
+        const token = params.get('invite');
+        const invited = params.get('group')?.toLowerCase() === target && uuid.test(token || '');
+        const result = await API.groups.startCheckout(target, invited ? token : null);
         if (result.orderId) {
           location.href = result.paid ? paymentUrl(result.orderId) : gatewayUrl(result.orderId);
         } else if (result.itemId && result.groupId === target) {

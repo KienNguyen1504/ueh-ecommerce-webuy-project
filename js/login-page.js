@@ -17,6 +17,11 @@
     return /^[a-z0-9-]+\.html(\?[^#\s]*)?(#[\w-]*)?$/i.test(raw) && !/^login\.html/i.test(raw) ? raw : 'index.html';
   })();
   q('[data-back]').href = next;
+  const referral = q('#signup-referral');
+  if (API.mode === 'supabase') {
+    const fromGroup = new URL(next, location.href).searchParams.get('invite');
+    referral.value = params.get('ref') || fromGroup || '';
+  } else referral.parentElement.hidden = true;
 
   const message = q('#auth-message');
   function show(text, type = 'error') {
@@ -128,9 +133,9 @@
     show('');
     try {
       const callback = new URL('login.html', location.href);
-      if (next.startsWith('../')) callback.searchParams.set('next', next);
+      if (next.startsWith('../') || next.startsWith('product-detail.html?')) callback.searchParams.set('next', next);
       const res = await API.ui.withLoading(f.querySelector('[type="submit"]'),
-        () => API.auth.signUp({ name, email, password, emailRedirectTo: callback.href }), 'Đang tạo tài khoản…');
+        () => API.auth.signUp({ name, email, password, referral: referral.value.trim(), emailRedirectTo: callback.href }), 'Đang tạo tài khoản…');
       if (res.needsConfirmation) {
         show(`Đã gửi email xác nhận tới ${email}. Bấm vào liên kết trong email rồi quay lại đăng nhập.`, 'ok');
         selectTab(tabs[0]);

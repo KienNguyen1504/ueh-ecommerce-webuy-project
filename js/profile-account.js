@@ -122,10 +122,37 @@
       <h2>Sản phẩm đã xem gần đây <small class="muted">(trên thiết bị này)</small></h2>${recent.length ? `<div class="extras-grid">${recent.slice(0, 8).map(p => miniCard(p)).join('')}</div>` : '<p class="muted">Bạn chưa xem sản phẩm nào.</p>'}`;
   }
 
+  const invite = byId('invite-friend');
+  async function showInvite(my) {
+    try {
+      const code = await API.groups.inviteLink();
+      if (my !== seq || !code) return;
+      byId('invite-code').textContent = code;
+      byId('invite-url').value = new URL('login.html?tab=signup&ref=' + encodeURIComponent(code), location.href).href;
+      invite.hidden = false;
+    } catch { /* A failed invitation request must not interrupt profile loading. */ }
+  }
+  byId('invite-copy')?.addEventListener('click', async () => {
+    const field = byId('invite-url');
+    try {
+      await navigator.clipboard.writeText(field.value);
+      byId('invite-feedback').textContent = 'Đã sao chép link mời bạn mới.';
+    } catch {
+      field.select();
+      byId('invite-feedback').textContent = 'Hãy sao chép liên kết đang chọn.';
+    }
+  });
+
   function sync(detailData) {
     session = detailData?.session || null;
     document.body.classList.toggle('profile-account-mode', !!session);
     const my = ++seq;
+    if (invite) {
+      invite.hidden = true;
+      byId('invite-code').textContent = '';
+      byId('invite-url').value = '';
+      if (session) void showInvite(my);
+    }
     if (gate) gate.hidden = !!session;
     if (form) form.hidden = !session;
     if (!session) return;

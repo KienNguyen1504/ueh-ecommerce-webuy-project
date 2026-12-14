@@ -158,11 +158,11 @@
       toApiError,
       auth: {
         async getSession() { const c = await clientPromise; const { data } = await c.auth.getSession(); return sessionOf(data.session); },
-        async signUp({ email, password, name, emailRedirectTo }) {
+        async signUp({ email, password, name, emailRedirectTo, referral }) {
           const c = await clientPromise;
           const { data, error } = await c.auth.signUp({
             email, password,
-            options: { data: { full_name: name || '' }, emailRedirectTo: emailRedirectTo || new URL('login.html', location.href).href }
+            options: { data: { full_name: name || '', ...(referral ? { webuy_ref: referral } : {}) }, emailRedirectTo: emailRedirectTo || new URL('login.html', location.href).href }
           });
           if (error) throw authError(error);
           return { session: sessionOf(data.session), needsConfirmation: !data.session };
@@ -808,7 +808,10 @@
       join: (groupId, requestKey) => groupRpc('join_buying_group', {
         p_group_id: groupId, p_request_key: requestKey
       }, { retry: true, includeStatus: true }),
-      startCheckout: groupId => groupRpc('start_group_checkout', { p_group_id: groupId }, { retry: true }),
+      inviteLink: (groupId = null) => groupRpc('webuy_invite_link', { p_group_id: groupId }, { retry: true }),
+      startCheckout: (groupId, token) => token
+        ? groupRpc('webuy_invited_checkout', { p_group_id: groupId, p_token: token }, { retry: true })
+        : groupRpc('start_group_checkout', { p_group_id: groupId }, { retry: true }),
       cancelReservation: reservationId => groupRpc('cancel_group_reservation', { p_reservation_id: reservationId }),
       cancel: groupId => groupRpc('cancel_buying_group', { p_group_id: groupId }),
       // P2-08: chat nhóm trên server, chỉ thành viên nhóm. Gửi lại cùng requestId không tạo tin trùng.
