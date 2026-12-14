@@ -136,6 +136,8 @@
   }
 
   window.addEventListener('webuy:session', e => sync(e.detail));
+  // Phiên có thể đã được tải xong trước script defer này.
+  if (window.WeBuyAuthUI) sync({ session: window.WeBuyAuthUI.getSession(), profile: window.WeBuyAuthUI.getProfile() });
   document.addEventListener('click', e => {
     if (e.target.closest('[data-profile-retry]') && session) void paintGroups(seq);
   });

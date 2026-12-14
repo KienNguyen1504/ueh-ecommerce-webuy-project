@@ -17,7 +17,7 @@
   <link href="css/fx.css" rel="stylesheet"/>
   <link href="css/features.css" rel="stylesheet"/>
   <link href="css/rewards.css?v=wb-card-1214" rel="stylesheet"/>
-  <link href="css/advanced-features.css?v=wb-policy-hover-1" rel="stylesheet"/>
+  <link href="css/advanced-features.css?v=wb-inbox-1" rel="stylesheet"/>
   <link href="css/qc-v2.css?v=20261213-p105" rel="stylesheet">
   <link rel="stylesheet" href="css/cards.css?v=progress1">
   <link rel="stylesheet" href="css/motion.css">
@@ -128,7 +128,10 @@
         </div>
        </div>
        
-       <p id="cart-popularity" hidden></p>
+       <div id="cart-popularity" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M16 5a3.5 3.5 0 0 1 0 7m2 1a6 6 0 0 1 4 6"/></svg>
+        <span></span>
+       </div>
        <div class="detail-actions" id="mua-chung">
         <!-- Nút Tham gia nhóm (Mặc định ẩn) -->
         <button class="btn btn-primary btn-purchase" id="join-group-btn" type="button"></button>
@@ -146,7 +149,7 @@
          <input id="detail-qty" inputmode="numeric" max="99" min="1" type="number" value="1"/>
          <button aria-label="Tăng số lượng" id="qty-plus" type="button">+</button>
         </div>
-        <button class="btn btn-outline" id="detail-add-cart" type="button">+ Thêm vào giỏ</button>
+        <button class="btn" id="detail-add-cart" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h3l3 13h11l3-10H6M13.5 9v5m-2.5-2.5h5"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>Thêm vào giỏ</button>
        </div>
        <div class="available-groups-section">
   <h3>Nhóm đang mở</h3>
@@ -225,17 +228,17 @@
   <script defer src="js/auth-ui.js"></script>
   <script defer src="js/supabase-commerce.js?v=wb-card-1214"></script>
   <script defer src="js/commerce-extras.js?v=20261213-p105"></script>
-  <script defer src="js/app.js?v=pay-slot1"></script><script defer src="js/analytics.js?v=20261213-p210"></script>
+  <script defer src="js/app.js?v=wb-inbox-1"></script><script defer src="js/analytics.js?v=20261213-p210"></script>
   <!-- Tính năng 11: Xu WeBuy (điểm danh, trò chơi) -->
   <script defer="" src="js/rewards-art.js"></script>
   <script defer="" src="js/rewards.js"></script>
-  <script defer src="js/group-sharing.js"></script><script defer src="js/vendor/qrcode-generator.js"></script><script defer src="js/group-cloud.js?v=20261213-p208"></script>
+  <script defer src="js/group-sharing.js"></script><script defer src="js/vendor/qrcode-generator.js"></script><script defer src="js/group-cloud.js?v=wb-inbox-1"></script>
   <script defer src="js/product-detail-extras.js?v=wb-criteria-1"></script>
   <script src="js/image-features.js"></script>
   <script defer src="js/image-search.js?v=20261213-p207"></script>
   <script defer src="js/image-fallback.js"></script>
   <script defer src="js/weby-assistant.js?v=wb-criteria-1"></script>
-  <script defer src="js/notifications.js"></script>
+  <script defer src="js/notifications.js?v=wb-inbox-1"></script>
   <script defer src="js/feature-shell.js?v=wb-policy-hover-1"></script>
   <script defer src="js/motion.js"></script>
 </body>

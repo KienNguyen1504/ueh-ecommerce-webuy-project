@@ -16,7 +16,7 @@
   function applyServer(result) {
     serverUnread = result.unread;
     server = result.items.map(i => ({ id: 'srv-' + i.id, serverId: i.id, read: i.read,
-      title: i.title + (i.body ? ' · ' + i.body : ''), url: safeLink(i.link) }));
+      title: i.title, body: i.body, date: i.createdAt, type: i.type, url: safeLink(i.link) }));
   }
   async function loadServer() {
     if (!API || !session || pendingMark) return;
@@ -31,12 +31,96 @@
   function read(key, fallback) {
     try { return JSON.parse(localStorage.getItem(prefix + key)) ?? fallback; } catch { return fallback; }
   }
+  // Supabase hiện chỉ cấp quyền đọc chat qua RPC cho thành viên.
+  // Giữ nội dung trong bộ nhớ, chỉ lưu mốc đã đọc theo tài khoản trên máy.
+  let chats = new Map(), chatRequest = null, filter = 'all';
+  const seenKey = uid => 'chatSeen:' + uid;
+  function seen(group, id) {
+    if (!session) return;
+    const key = seenKey(session.user.id);
+    const cursors = read(key, {});
+    if (Number(id) <= (cursors[group] || 0)) return;
+    cursors[group] = Number(id);
+    localStorage.setItem(prefix + key, JSON.stringify(cursors));
+    refresh();
+  }
+  document.addEventListener('webuy:chat-seen', e => {
+    if (session && session.user.id === e.detail.uid) seen(e.detail.group, e.detail.id);
+  });
+  async function loadChat() {
+    if (!session || chatRequest || document.hidden || API?.mode !== 'supabase' || window.WeBuyLan) return;
+    const task = chatRequest = {};
+    const next = new Map();
+    try {
+      const groups = [];
+      for (let page = 1; ; page++) {
+        const res = await API.groups.listOpen({ scope: 'mine', page, pageSize: 48 });
+        if (task !== chatRequest) return;
+        groups.push(...res.items);
+        if (!res.items.length || page >= (res.totalPages || 1)) break;
+      }
+      const active = groups.filter(({group:g, myReservation:r}) =>
+        ['OPEN','FULL','COMPLETED'].includes(g.status) &&
+        (g.isCreator || ['HOLD','CONFIRMED','ORDERED'].includes(r?.status)));
+      // Giới hạn số nhóm tải đồng thời.
+      for (let i = 0; i < active.length; i += 3) {
+        if (task !== chatRequest) return;
+        await Promise.all(active.slice(i, i + 3).map(async ({group:g, product:p}) => {
+          const previous = chats.get(g.id);
+          const cursor = read(seenKey(session.user.id), {})[g.id];
+          let after = previous?.after || Number(cursor) || 0;
+          let item = previous?.item;
+          try {
+            while (task === chatRequest) {
+              const res = await API.groups.messages(g.id, after);
+              if (task !== chatRequest) return;
+              const last = res.items.filter(m => !m.mine).at(-1);
+              if (last) {
+                const query = new URLSearchParams({id:p.id,group:g.id,chat:'1'});
+                item = { id: `chat-${session.user.id}-${g.id}-${last.id}`, group:g.id, messageId:last.id, product:p.id,
+                  title:p.name, body:`${last.name} · ${last.text.slice(0, 90)}${last.text.length > 90 ? '…' : ''}`,
+                  date:last.createdAt, url:`product-detail.html?${query}#group-${g.id}` };
+              }
+              const end = Number(res.items.at(-1)?.id);
+              if (!(end > after)) break;
+              after = end;
+              if (res.items.length < 100) break;
+            }
+            next.set(g.id, { after, item });
+          } catch (err) {
+            if (previous && ![401,403,404].includes(err?.status)) next.set(g.id, previous);
+          }
+        }));
+      }
+      if (task !== chatRequest) return;
+      chats = next;
+      refresh();
+    } catch { /* Thử lại khi có mạng. */ }
+    finally { if (task === chatRequest) chatRequest = null; }
+  }
+  const icons = {
+    chat: '<path d="M4 4h16v12H9l-5 4zM8 9h8M8 12h5"/>',
+    order: '<path d="m3 7 9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10M8 5l9 4"/>',
+    rewards: '<circle cx="12" cy="12" r="9"/><path d="m7 9 2 6 3-5 3 5 2-6"/>',
+    group: '<circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6m1 2q4 1 4 6"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/>'
+  };
+  const labels = { chat:'Chat nhóm', order:'Đơn hàng', rewards:'Xu WeBuy', group:'Mua chung', info:'WeBuy' };
+  function category(item) {
+    if (item.group) return 'chat';
+    const text = [item.type, item.title].join(' ');
+    if (/xu|điểm danh|coin|game/i.test(text)) return 'rewards';
+    if (/nhóm|group|suất/i.test(text)) return 'group';
+    if (/đơn|order|thanh toán/i.test(text)) return 'order';
+    return 'info';
+  }
   const bell = document.createElement('button');
   bell.className = 'notice-bell'; bell.type = 'button'; bell.setAttribute('aria-haspopup','dialog');
   bell.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5zM10 20a2 2 0 0 0 4 0"/></svg><span hidden></span>';
   actions.insertBefore(bell,actions.querySelector('.header-cart'));
   const panel = document.createElement('dialog'); panel.className = 'notice-panel'; panel.setAttribute('aria-labelledby','notice-title');
-  panel.innerHTML = `<header><div><small>WeBuy</small><h2 id="notice-title">Thông báo</h2></div><button type="button" aria-label="Đóng">×</button></header>
+  panel.innerHTML = `<header><h2 id="notice-title">Thông báo <small></small></h2><button type="button" aria-label="Đóng">×</button></header>
+    <div class="notice-tabs" role="group" aria-label="Lọc thông báo"><button data-view="all">Tất cả</button><button data-view="unread">Chưa đọc</button><button data-view="chat">Chat nhóm</button></div>
     <div class="notice-list"></div><p role="alert" data-notice-error hidden></p><footer><button type="button" data-notice-read>Đọc tất cả</button><button type="button" data-notice-clear>Xóa tất cả</button></footer>`;
   document.body.append(panel);
   const errorMessage = panel.querySelector('[data-notice-error]');
@@ -66,17 +150,50 @@
     if (changed) localStorage.setItem(prefix+'groupNotices', JSON.stringify(groupHistory));
     const flags = read('noticeFlags',{});
     const localItems = events.filter(item => flags[item.id] !== 'deleted');
-    items = [...server.filter(item => flags[item.id] !== 'deleted'), ...localItems];
-    const unread = serverUnread + localItems.filter(item => flags[item.id] !== 'read').length;
+    const cursors = session ? read(seenKey(session.user.id), {}) : {};
+    const chatItems = Array.from(chats.values(), row => row.item)
+      .filter(item => item && flags[item.id] !== 'deleted')
+      .map(item => ({...item, read: item.messageId <= (cursors[item.group] || 0)}));
+    items = [...chatItems, ...server.filter(item => flags[item.id] !== 'deleted'),
+      ...localItems.map(item => ({...item, read: flags[item.id] === 'read'}))]
+      .sort((a,b) => Number(a.read) - Number(b.read) || (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
+    const unread = serverUnread + items.filter(item => !item.read && item.serverId == null).length;
+    panel.querySelector('h2 small').textContent = unread ? `${unread} mới` : '';
+    panel.querySelectorAll('[data-view]').forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.view === filter));
     bell.setAttribute('aria-label',`Thông báo · ${unread} chưa đọc`);
     const badge = bell.querySelector('span'); badge.hidden = !unread; badge.textContent = unread > 9 ? '9+' : unread;
     const list = panel.querySelector('.notice-list');
+    const focusId = document.activeElement?.dataset.id;
+    const scroll = list.scrollTop;
     list.replaceChildren();
     for (const item of items) {
-      const link = document.createElement('a'); link.href = item.url; link.textContent = item.title; link.dataset.id = item.id;
-      link.classList.toggle('unread',(item.serverId != null ? !item.read : flags[item.id] !== 'read')); list.append(link);
+      if ((filter === 'unread' && item.read) || (filter === 'chat' && !item.group)) continue;
+      const kind = category(item);
+      const link = document.createElement('a');
+      link.href = item.url; link.dataset.id = item.id; link.dataset.kind = kind;
+      link.classList.toggle('unread', !item.read);
+      link.innerHTML = `<span class="notice-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${icons[kind]}</svg></span>
+        <span class="notice-copy"><small></small><strong></strong></span>`;
+      const copy = link.querySelector('.notice-copy');
+      copy.querySelector('small').textContent = labels[kind];
+      copy.querySelector('strong').textContent = item.title;
+      if (item.body) {
+        const desc = document.createElement('span');
+        desc.textContent = item.body;
+        copy.append(desc);
+      }
+      if (item.date && Number.isFinite(Date.parse(item.date))) {
+        const time = document.createElement('time');
+        time.dateTime = item.date;
+        time.textContent = new Date(item.date).toLocaleString('vi-VN', {hour:'2-digit', minute:'2-digit', day:'2-digit', month:'2-digit'});
+        copy.querySelector('small').append(time);
+      }
+      list.append(link);
+      if (focusId === item.id) link.focus({preventScroll:true});
     }
-    if (!items.length) list.textContent = 'Bạn chưa có thông báo.';
+    if (!list.childElementCount) list.textContent = filter === 'chat' ? 'Chưa có tin nhắn từ thành viên khác.' :
+      filter === 'unread' ? 'Bạn đã đọc hết thông báo.' : 'Bạn chưa có thông báo.';
+    list.scrollTop = scroll;
     panel.querySelector('[data-notice-read]').disabled = !!pendingMark || !unread;
     panel.querySelector('[data-notice-clear]').disabled = !!pendingMark || !items.length;
   }
@@ -84,7 +201,7 @@
     if (pendingMark) return false;
     errorMessage.hidden = true;
     const ids = selected.filter(item => item.serverId != null && !item.read).map(item => item.serverId);
-    if (API && session && (all || ids.length)) {
+    if (API && session && ((all && serverUnread) || ids.length)) {
       const operation = {};
       pendingMark = operation;
       ++revision;
@@ -105,7 +222,8 @@
     }
     const flags = read('noticeFlags',{});
     for (const item of selected) {
-      if (item.serverId == null || value === 'deleted') flags[item.id] = value;
+      if (item.group) seen(item.group, item.messageId);
+      if ((!item.group && item.serverId == null) || value === 'deleted') flags[item.id] = value;
     }
     localStorage.setItem(prefix+'noticeFlags',JSON.stringify(flags));
     refresh();
@@ -119,11 +237,18 @@
     if (!link) return;
     e.preventDefault();
     const item = items.find(i => i.id === link.dataset.id);
-    if (item && await mark([item], 'read')) location.href = link.href;
+    if (!item || !await mark([item], 'read')) return;
+    panel.close();
+    if (item.group && window.WeBuyGroupCloud) return window.WeBuyGroupCloud.openChat(item.group, item.product);
+    location.href = link.href;
+  };
+  panel.querySelector('.notice-tabs').onclick = e => {
+    const btn = e.target.closest('[data-view]');
+    if (btn) { filter = btn.dataset.view; refresh(); panel.querySelector('.notice-list').scrollTop = 0; }
   };
   bell.onclick = () => {
     if ([...document.querySelectorAll('[aria-modal="true"],dialog[open]')].some(el=>el.getClientRects().length)) return;
-    refresh(); panel.showModal(); loadServer();
+    filter = 'all'; refresh(); panel.showModal(); loadServer(); loadChat();
   };
   for (const name of ['webuy:wallet','webuy:groups']) document.addEventListener(name,refresh);
   document.addEventListener('webuy:notifications',loadServer);
@@ -132,18 +257,21 @@
     if (session?.user.id !== next?.user.id) {
       ++revision;
       pendingMark = null;
-      server = [];
+      server = []; chats.clear(); chatRequest = null;
       serverUnread = 0;
       errorMessage.hidden = true;
     }
     session = next;
-    refresh();
+    loadChat(); refresh();
     loadServer();
   });
   window.addEventListener('storage',e=>{if (!e.key || ['groups','rewards','noticeFlags'].some(k=>e.key===prefix+k)) refresh();});
+  window.addEventListener('storage', e => { if (session && e.key === prefix + seenKey(session.user.id)) refresh(); });
   window.addEventListener('focus',loadServer);
+  document.addEventListener('visibilitychange', loadChat);
+  setInterval(loadChat, 15000);
   setInterval(loadServer,60000);
   if (window.WeBuyAuthUI?.getSession) session = window.WeBuyAuthUI.getSession();
   refresh();
-  loadServer();
+  loadServer(); loadChat();
 })();

@@ -603,8 +603,18 @@ const normalizeSearchText = (text) =>
     }
     const popularity = document.getElementById('cart-popularity');
     if (popularity) {
-      popularity.hidden = !Number.isInteger(p.cartUserCount);
-      if (!popularity.hidden) popularity.textContent = `${p.cartUserCount} người đã thêm vào giỏ`;
+      const actual = Number.isInteger(p.cartUserCount) && p.cartUserCount > 0;
+      const saving = p.retail - p.group;
+      const label = popularity.querySelector('span');
+      const value = document.createElement('b');
+      popularity.hidden = !actual && !(saving > 0);
+      if (actual) {
+        value.textContent = p.cartUserCount.toLocaleString('vi-VN');
+        label.replaceChildren(value, ' người đang có sản phẩm này trong giỏ');
+      } else if (saving > 0) {
+        value.textContent = money(saving);
+        label.replaceChildren('Mua chung tiết kiệm ', value, ' mỗi sản phẩm');
+      }
     }
     if (liveCommerce) return;
     const currentGroups=groups.filter(g=>g.productId===p.id).sort((a,b)=>(groupState(a)==='open'?0:1)-(groupState(b)==='open'?0:1));

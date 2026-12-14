@@ -291,3 +291,79 @@ body:has(.detail-grid) .detail-secondary-actions .group-deadline { min-width:165
 }
 
 #profile-login[hidden], #profile-form[hidden] { display:none!important }
+
+/* Search, retail cart and activity inbox */
+.site-header form.header-search {
+  border:1.5px solid #8bb6a4; border-radius:999px; background:#fbfdfb;
+  box-shadow:0 2px 5px #103c2d08; padding:0 5px 0 14px;
+}
+.site-header form.header-search:focus-within { border-color:#08714c;box-shadow:0 0 0 3px #0d6b4724 }
+#detail-add-cart {
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-height:48px;padding:0 23px;background:#086847;color:#fff;border:1px solid #086847;
+  font-weight:800;font-size:16px;box-shadow:0 5px 12px #0a5b4026;border-radius:999px;
+}
+#detail-add-cart:hover { background:#054832 }
+#detail-add-cart:disabled { opacity:.64;box-shadow:none }
+#detail-add-cart svg,#cart-popularity svg,.notice-icon svg {
+  flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round
+}
+#detail-add-cart svg {color:#d9ff4f}
+#cart-popularity:not([hidden]) {
+  display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:10px 14px;
+  margin:14px 0;background:#f0f8ed;border:1px solid #dcebd9;border-radius:14px;color:#16533e;font-size:14px;
+}
+#cart-popularity b { font-size:18px;font-weight:850 }
+#cart-popularity span { flex:1;min-width:0;line-height:1.5 }
+#cart-popularity[hidden] { display:none }
+dialog.notice-panel[open] {
+  display:flex;flex-direction:column;width:min(476px,calc(100% - 24px));max-height:min(720px,88dvh);
+  border-radius:22px;overflow:hidden;background:#fff;color:#103c2d;
+}
+.notice-panel header { padding:18px 20px 12px;background:white }
+.notice-panel h2 { display:flex;align-items:center;gap:10px;font:800 23px/1.2 'Reddit Sans',sans-serif;letter-spacing:-.6px }
+.notice-panel h2 small:not(:empty) {
+  color:#125735;background:#e2fa91;border-radius:20px;font-size:12px;padding:5px 9px;letter-spacing:0;
+}
+.notice-panel header button { border-radius:50%;background:#f0f6f2;border:0;font-size:22px;width:38px;height:38px;padding:0 }
+.notice-tabs { display:flex;gap:18px;padding:0 20px;border-bottom:1px solid #dfeae3 }
+.notice-panel .notice-tabs button {
+  padding:9px 1px 12px;font:700 14px 'Reddit Sans',sans-serif;cursor:pointer;
+  border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:#586c63;
+}
+.notice-panel .notice-tabs [aria-pressed=true] { color:#076844;border-color:#0c8054 }
+.notice-panel .notice-list { padding:9px;min-height:0;overflow:auto;overscroll-behavior:contain;max-height:none }
+.notice-panel .notice-list:not(:has(a)) { padding:40px 16px;text-align:center;color:#50695e;font-size:15px }
+.notice-panel .notice-list a {
+  display:flex;align-items:flex-start;gap:12px;padding:14px 12px;border:0;margin:2px 0;
+  text-decoration:none;font-size:15px;line-height:1.35;border-radius:13px;color:#153c30;position:relative;
+}
+.notice-list .notice-icon {
+  flex:0 0 40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#0c6948;background:#e0f3e8
+}
+.notice-list [data-kind=rewards] .notice-icon { background:#fff0d8;color:#bb5800 }
+.notice-list [data-kind=chat] .notice-icon { background:#ddedff;color:#205ca7 }
+.notice-list [data-kind=group] .notice-icon { background:#edfac2;color:#4c6a0b }
+.notice-list .notice-copy { flex:1;min-width:0;display:grid;gap:4px }
+.notice-copy small { display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:750;color:#166948 }
+.notice-copy time { font-size:12px;font-weight:500;color:#596f64;margin-left:auto }
+.notice-copy strong { font-weight:600 }
+.notice-copy>span { color:#455e53;font:500 14px/1.45 'Reddit Sans',sans-serif }
+.notice-panel .notice-list .unread { background:#f0f8f3 }
+.notice-list .unread strong { font-weight:800 }
+.notice-panel .notice-list a:hover { background:#e8f4ed }
+.notice-list a::after { content:"";width:8px;height:8px;border-radius:50%;margin-top:5px;flex:none }
+.notice-list .unread::after { background:#ed6700 }
+.notice-panel footer { justify-content:space-between;gap:6px;padding:12px 18px;flex-wrap:nowrap }
+.notice-panel footer button { font-size:14px;font-weight:700;padding:0 14px;min-height:42px;border-radius:999px }
+.notice-panel [data-notice-read] { color:white;background:#086847;border-color:#086847 }
+.notice-panel [data-notice-clear] { color:#a3382e;background:white;border:0 }
+@media(max-width:390px) {
+  .notice-tabs { padding:0 12px;gap:12px }
+  .notice-panel .notice-tabs button { font-size:13px }
+  .notice-panel .notice-list a { gap:9px;padding:12px 10px }
+  .notice-list .notice-icon { flex-basis:33px;height:33px }
+  .notice-panel footer { padding:10px }
+  .notice-panel footer button { padding:0 10px }
+  #cart-popularity:not([hidden]) { padding:10px;gap:6px;font-size:13px }
+}

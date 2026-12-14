@@ -116,6 +116,12 @@
       messages = messages.filter(m => !m.sending).concat(fresh, messages.filter(m => m.sending));
       note.textContent = 'Tin nhắn lưu trên máy chủ WeBuy, đồng bộ mọi thiết bị';
       draw({ ...res, first });
+      if (!document.hidden && chat.open && messages.length) {
+        const last = messages.filter(m => !m.sending).at(-1);
+        if (last) document.dispatchEvent(new CustomEvent('webuy:chat-seen', {
+          detail: { group, id: last.id, uid: window.WeBuyAuthUI?.getSession()?.user.id }
+        }));
+      }
     } catch (err) {
       if (run !== ticket) return;
       if (err?.code === 'PGRST202' || (err?.status === 404 && err?.code !== 'GROUP_NOT_FOUND')) {
@@ -178,4 +184,23 @@
     if (shareBtn) { e.preventDefault(); share(shareBtn.dataset.shareProduct || window.WeBuyLiveCommerce?.product?.id, shareBtn.dataset.shareGroup); }
   });
   window.WeBuyGroupCloud = { share, openChat: open };
+  let lastUid = window.WeBuyAuthUI?.getSession?.()?.user.id;
+  window.addEventListener('webuy:session', e => {
+    const uid = e.detail?.session?.user.id;
+    if (uid !== lastUid && chat.open) chat.close();
+    lastUid = uid;
+  });
+  const params = new URLSearchParams(location.search);
+  const target = params.get('group');
+  if (params.get('chat') === '1' && /^[a-f0-9-]{36}$/i.test(target || '')) {
+    const openFromBell = () => {
+      if (!window.WeBuyAuthUI?.getSession?.()) return;
+      window.removeEventListener('webuy:session', openFromBell);
+      params.delete('chat');
+      history.replaceState(null, '', '?' + params + location.hash);
+      void open(target, params.get('id'));
+    };
+    window.addEventListener('webuy:session', openFromBell);
+    openFromBell();
+  }
 })();
