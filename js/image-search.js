@@ -31,7 +31,7 @@
   function score(a,b){
     let inter=0;for(let i=0;i<64;i++)inter+=Math.min(a.h[i],b.h[i]);
     let corr=0;for(let i=0;i<64;i++)corr+=a.g[i]*b.g[i];corr/=64;
-    return .75*inter+.25*(corr+1)/2;
+    return .40*inter+.60*(Math.max(-1,Math.min(1,corr))+1)/2;
   }
   const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src;});
   async function featureOf(p){
@@ -54,17 +54,17 @@
   /* P2-07: chế độ Supabase gửi ảnh (đã thu nhỏ) tới Edge Function image-search (Gemini). Lỗi/chưa deploy -> so ảnh tại chỗ. */
   const api=()=>window.WeBuyAPI&&window.WeBuyAPI.mode==='supabase'&&!window.WeBuyLan&&window.WeBuyAPI.assistant?.imageSearch?window.WeBuyAPI:null;
   let aiOff=false;
-  function shrink(img,max=640){
+  function shrink(img,max=512){
     const k=Math.min(1,max/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height));
     const c=document.createElement('canvas');c.width=Math.max(1,Math.round((img.naturalWidth||img.width)*k));c.height=Math.max(1,Math.round((img.naturalHeight||img.height)*k));
     const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
-    return c.toDataURL('image/jpeg',.85).split(',')[1];
+    return c.toDataURL('image/jpeg',.78).split(',')[1];
   }
   const card=(p,pct,reason)=>`<a class="image-match-card" href="product-detail.html?id=${encodeURIComponent(p.id)}"><img src="${esc(p.image)}" alt="${esc(p.name)}"><span><b>${esc(p.name)}</b><small>${esc(p.category)} · ${money(p.group)}</small><em>Độ giống ${pct}%${reason?' · '+esc(reason):''}</em></span><strong>→</strong></a>`;
   async function searchLocal(){
     const q=features(previewImg);
-    const scored=(await Promise.all(products.map(async p=>{const f=await featureOf(p);return f?{p,s:score(q,f)}:null;}))).filter(Boolean).sort((a,b)=>b.s-a.s).slice(0,3);
-    return `<div class="image-search-result-heading"><b>${scored.length} sản phẩm giống nhất</b><span>So khớp màu sắc và hình dáng</span></div>`+(scored.length?scored.map(({p,s})=>card(p,Math.round(s*100))).join(''):'<p>Chưa tìm được sản phẩm phù hợp. Hãy thử ảnh khác.</p>');
+    const scored=(await Promise.all(products.map(async p=>{const f=await featureOf(p);return f?{p,s:score(q,f)}:null;}))).filter(x=>x && x.s>=.78).sort((a,b)=>b.s-a.s).slice(0,3);
+    return `<div class="image-search-result-heading"><b>${scored.length} sản phẩm giống nhất</b><span>Ước tính bằng màu sắc và hình dáng, không phải nhận diện AI</span></div>`+(scored.length?scored.map(({p,s})=>card(p,Math.round(s*100))).join(''):'<p>Chưa tìm được sản phẩm phù hợp. Hãy thử ảnh khác.</p>');
   }
   async function searchAI(){
     const res=await api().assistant.imageSearch(shrink(previewImg),'image/jpeg');
@@ -83,7 +83,7 @@
         try{html=await searchAI();}
         catch(e){
           if(e&&(e.status===429||e.status===400)){error.textContent=e.message;error.hidden=false;}
-          else aiOff=true; // chưa deploy / lỗi AI: dùng so ảnh tại chỗ cho phần còn lại của phiên
+          else { /* lỗi tạm thời: lần tìm sau vẫn thử AI */ }
         }
       }
       if(html===null&&error.hidden)html=await searchLocal();
