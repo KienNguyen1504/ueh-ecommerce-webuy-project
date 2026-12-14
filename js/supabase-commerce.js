@@ -212,6 +212,7 @@
     }
     document.dispatchEvent(new Event('webuy:live-product'));
     if (!product) return;
+    if(params.get('createGroup')==='1') setTimeout(()=>byId('create-group-btn')?.scrollIntoView({block:'center'}),500);
     document.querySelector('.available-groups-section h3').textContent = 'Nhóm mua';
     byId('create-group-btn').dataset.liveAction = 'create';
     byId('detail-add-cart').dataset.liveAction = 'retailCart';
@@ -249,7 +250,7 @@
   function renderCheckout() {
     const form = byId('checkout-form');
     const summary = byId('checkout-summary');
-    const ready = selectedItems();
+    const ready = selectedItems().filter(item => item.kind === 'group');
     ++quoteSeq;
     promo.quote = null;
     const groupItems = ready.filter(item => item.kind === 'group');
@@ -618,7 +619,7 @@
         }
         if (!form.reportValidity() || byId('voucher-code').value.trim().toUpperCase() !== promo.voucher) return;
       }
-      const itemIds = selectedItems().map(item => item.id);
+      const itemIds = selectedItems().filter(item => item.kind === 'group').map(item => item.id);
       if (!itemIds.length) return;
       const input = new FormData(form);
       const shipping = Object.fromEntries(['name', 'phone', 'address'].map(name => [name, input.get(name)]));
@@ -672,6 +673,29 @@
   document.addEventListener('DOMContentLoaded', async () => {
     document.addEventListener('click', catalogAddToCart, true);
     document.addEventListener('click', groupOrCartAction);
+    document.addEventListener('click', async event => {
+      const btn=event.target.closest('#cart-checkout');
+      if(!btn) return;
+      const item=selectedItems().find(x=>x.kind==='retail');
+      if(!item) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      if(busy || !session) return;
+      busy=true;
+      try {
+        const result=await API.groups.list(item.productId);
+        const groups=result.items.filter(x=>canPay(x.group,x.myReservation) && new Date(x.group.endsAt)>new Date());
+        const dialog=document.createElement('dialog');
+        dialog.style.cssText='border:1px solid #ddd;border-radius:18px;padding:24px;max-width:min(440px,90vw);color:#104d39';
+        dialog.innerHTML='<h2>Mua chung</h2><p>'+esc(item.name)+'</p><p>'+ (groups.length?'Chọn nhóm đang mở để xác nhận suất.':'Chưa có nhóm mở. Bạn có muốn tạo nhóm mới không?')+'</p>';
+        const add=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn btn-outline';b.style.margin='5px';b.textContent=label;b.onclick=fn;dialog.append(b);};
+        for(const [i,g] of groups.entries()) add('Tham gia nhóm '+(i+1),()=>{location.href=detailUrl(item.productId,g.group.id);});
+        if(!groups.length) add('Tạo nhóm',()=>{location.href=detailUrl(item.productId)+'&createGroup=1';});
+        add('Quay lại giỏ hàng',()=>dialog.close());
+        dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+        document.body.append(dialog);dialog.showModal();
+      }catch(error){toast(errorText(error),true);}finally{busy=false;}
+    },true);
+
     const form = byId('checkout-form');
     if (form) {
       form.hidden = true;
