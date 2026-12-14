@@ -21,7 +21,9 @@
   const actions = {WAITING_PICKUP:['SHIPPING'], SHIPPING:['DELIVERED','RETURNED'],
     DELIVERY_FAILED:['DELIVERED','RETURNED'], RETURNING:['RETURNED']};
   const state = o => o.deliveryState || (['CANCELLED','REFUNDED_DEMO'].includes(o.status) ? 'STOPPED' : o.fulfillmentStatus);
-  const next = o => o.status==='PAID_DEMO' && o.canManageShipment!==false ? (actions[state(o)] || []) : [];
+  const needsWaybill = o => o.status==='PAID_DEMO' && state(o)==='WAITING_PICKUP'
+    && !o.trackingCode && (o.carrier==='GHN' || Boolean(o.shipping?.wardCode));
+  const next = o => o.status==='PAID_DEMO' && o.canManageShipment!==false && !needsWaybill(o) ? (actions[state(o)] || []) : [];
   const canSync = o => o.status==='PAID_DEMO' && o.canManageShipment!==false && o.trackingCode && o.carrier==='GHN'
     && !['WAITING_GROUP','DELIVERED','RETURNED','CARRIER_CANCELLED','EXCEPTION'].includes(state(o));
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -102,7 +104,9 @@
     return `<div class="delivery-info" data-delivery-state="${esc(key)}">
       <strong class="delivery-tag">${esc(labels[key] || 'Chưa xử lý')}</strong>
       ${o.trackingCode ? `<span>Mã vận đơn <b>${esc(o.trackingCode)}</b></span>` :
-        o.status==='PAID_DEMO' && key!=='WAITING_GROUP' ? '<span>Chưa có mã vận đơn</span>' : ''}
+        needsWaybill(o) ? '<span>Đang chờ mã GHN. Cần có mã trước khi bắt đầu giao.</span>' :
+        o.status==='PAID_DEMO' && key==='WAITING_GROUP' ? '<span>Nhóm đủ người thanh toán thì WeBuy mới xử lý giao hàng.</span>' :
+        o.status==='PAID_DEMO' && o.carrier==='WEBUY_FALLBACK' && !o.shipping?.wardCode ? '<span>Giao theo khu vực</span>' : ''}
       ${detail ? `<small>${esc(detail)}${o.shipmentUpdatedAt?' · '+date(o.shipmentUpdatedAt):''}</small>` : ''}
       ${o.expectedDeliveryAt && ['WAITING_PICKUP','SHIPPING'].includes(key) ? `<small>Dự kiến giao ${date(o.expectedDeliveryAt)}</small>` : ''}
     </div>`;
@@ -143,5 +147,5 @@
     document.addEventListener('visibilitychange',poll);
     window.addEventListener('pageshow',e=>{if (e.persisted) void poll();});
   }
-  window.WeBuyShipping = {labels,state,next,summary,progress,syncButton,controls,confirmation,watch};
+  window.WeBuyShipping = {labels,state,next,needsWaybill,summary,progress,syncButton,controls,confirmation,watch};
 })();

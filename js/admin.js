@@ -202,7 +202,7 @@
   const shippingKey = r => JSON.stringify([r.total,r.items.map(o=>[o.id,o.shippingVersion])]);
   let lastShipping = '', checking = false;
   function shippingCard(o) {
-    const retry = delivery.state(o)==='WAITING_PICKUP' && !o.trackingCode && o.shipping?.wardCode;
+    const retry = delivery.needsWaybill(o) && o.shipping?.wardCode;
     return `<article class="ship-row" data-shipping-id="${esc(o.id)}">
       <div><h3>${esc(o.id)}</h3><small>${date(o.createdAt)}</small>
       <p><strong>${esc(o.shipping?.name)}</strong> · ${esc(o.shipping?.phone)}</p>

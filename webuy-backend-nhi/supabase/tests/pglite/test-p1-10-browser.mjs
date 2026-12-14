@@ -80,8 +80,28 @@ const server=createServer(async(req,res)=>{
     let text='';
     for await(const chunk of req) text+=chunk;
     const body=text?JSON.parse(text):{};
-    if (path.startsWith('/ghn/')) return reply({code:200,data:provider(name,body)});
+    if (path.startsWith('/ghn/')) {
+      if (name==='detail') {
+        assert.equal(req.method,'GET');
+        return reply({code:200,data:provider(name,{order_code:url.searchParams.get('order_code')})});
+      }
+      if (name==='detail-by-client-code') {
+        assert.equal(req.method,'GET');
+        const ref=url.searchParams.get('client_order_code');
+        const job=fixture.creates.find(item=>item.client_order_code===ref);
+        if (!job) return reply({code:400},400);
+        return reply({code:200,data:{client_order_code:ref,shop_id:123,order_code:'QA'+ref,total_fee:52000,status:'ready_to_pick'}});
+      }
+      if (name==='create' && fixture.reject) return reply({code:400},400);
+      const data=provider(name,body);
+      if (name==='create' && fixture.loseResponse) return reply({code:503},503);
+      return reply({code:200,data});
+    }
     if (path.startsWith('/functions/v1/')) {
+      if (name==='vnpay-gateway' && req.method==='GET' && fixture.dropCallback) {
+        fixture.dropCallback=false;
+        return reply({error:'timeout'},503);
+      }
       const response=await fetch(edge+path+url.search,{method:req.method,
         headers:{Authorization:auth,'Content-Type':'application/json'},body:text||undefined});
       const data=await response.json();
@@ -92,7 +112,7 @@ const server=createServer(async(req,res)=>{
     if(path==='/auth/v1/user') return reply({id:user});
     if(path.startsWith('/rest/v1/rpc/')) {
       if(bearer===key) return reply(await asService(name,body));
-      if(!['quote_checkout','shipping_sync_target','create_payment'].includes(name)) return reply({},403);
+      if(!['quote_checkout','shipping_sync_target','create_payment','get_order'].includes(name)) return reply({},403);
       const r=await rpc(db,user,name,body);
       return reply(r.body,r.status);
     }
@@ -245,9 +265,37 @@ async function journey({product,subtotal,fee,via}) {
   assert.deepEqual(amounts(pending),expected);
   assert.equal(pending.shipping.address,'12 Đường thử nghiệm, Phường 1, Quận 3, Hồ Chí Minh');
   assert.equal(pending.shipping.wardCode,'00123');
+  fixture.dropCallback=via==='seller-admin';
+  fixture.reject=via==='seller-admin';
+  fixture.loseResponse=via==='ghn';
   await pay.click();
+  if (via==='seller-admin') {
+    await b.getByText('Kiểm tra lại trạng thái',{exact:true}).click();
+  }
   await b.locator('.wb-status-PAID_DEMO').waitFor();
   assert.equal(fixture.events.at(-1),'00');
+  if (fixture.reject) {
+    const retry=b.locator('[data-action=shipment]');
+    assert.equal(fixture.creates.length,startCount);
+    assert.equal(fixture.events.length,startCount+1);
+    assert.equal(await b.locator('[data-action=pay]').count(),0);
+    const order=await rpc(db,user.id,'get_order',{p_order_id:id});
+    assert.equal(await b.evaluate(o=>window.WeBuyShipping.next(o).length,order.body),0);
+    await retry.click();
+    await b.locator('#pay-message').filter({hasText:'GHN từ chối'}).waitFor();
+    const [failed]=await sql('select attempts,last_error from shipments where order_id=$1',[id]);
+    assert.deepEqual(failed,{attempts:2,last_error:'GHN_REJECTED'});
+    fixture.reject=false;
+    await retry.click();
+    await b.locator('.wb-sum').getByText(code,{exact:true}).waitFor();
+    assert.equal(await retry.count(),0);
+    assert.equal(fixture.events.length,startCount+1);
+    console.log('PASS retry after GHN rejection, no second payment');
+  } else {
+    fixture.loseResponse=false;
+    await b.locator('.wb-sum').getByText(code,{exact:true}).waitFor();
+    console.log('PASS recovered missing GHN response by client_order_code');
+  }
   assert.equal(fixture.creates.length,startCount+1);
   const parcel=fixture.creates.at(-1);
   assert.deepEqual([parcel.client_order_code,parcel.to_ward_code,parcel.cod_amount],[id,'00123',0]);
@@ -258,7 +306,14 @@ async function journey({product,subtotal,fee,via}) {
   const detail=b.locator('.wb-sum');
   async function expectRoute(page,stage) {
     const route=page.locator(`[data-route-order="${id}"][data-route-state="${stage}"]`).first();
-    await route.waitFor({timeout:30000});
+    try {
+      await route.waitFor({timeout:30000});
+    } catch (error) {
+      console.error('Missing timeline',new URL(page.url()).pathname,stage,fixture.errors,
+        await page.locator('[data-route-order]').evaluateAll(nodes=>nodes.map(n=>[n.dataset.routeState,n.offsetHeight])),
+        await page.locator('.wb-error').allTextContents());
+      throw error;
+    }
     const current=route.locator('[aria-current="step"] .route-label');
     assert.equal(await current.textContent(),{WAITING_PICKUP:'Chờ lấy hàng',SHIPPING:'Đang vận chuyển',DELIVERED:'Đã giao hàng'}[stage]);
     assert.equal(await route.locator('.is-done').count(),{WAITING_PICKUP:2,SHIPPING:3,DELIVERED:5}[stage]);
@@ -360,6 +415,7 @@ async function groupPayment() {
   await pay.click();
   await b.locator('.wb-status-PAID_DEMO').waitFor();
   assert.equal(await paidCount(),1);
+  assert.equal(await b.locator('[data-action=shipment]').count(),0);
   assert.equal(fixture.creates.length,before);
   await record(b,'.paid-hero','group-paid');
   const cancel=b.locator('[data-action=cancel]');

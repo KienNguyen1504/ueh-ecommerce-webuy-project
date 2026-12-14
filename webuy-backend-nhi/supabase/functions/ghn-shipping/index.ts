@@ -394,8 +394,8 @@ Deno.serve(async (req) => {
           : json(503,{ok:false,code:'SHIPMENT_UNAVAILABLE'});
       }
       if (!token || !shopId) return json(503,{ok:false,code:'GHN_NOT_CONFIGURED'});
-      const detail = await ghnFetch(base+'/v2/shipping-order/detail',token,{
-        shopId,body:{order_code:target.code}
+      const detail = await ghnFetch(base+'/v2/shipping-order/detail?order_code='+encodeURIComponent(target.code),token,{
+        shopId,method:'GET'
       });
       const status = String(detail?.status || '').trim().toLowerCase();
       const stamp = detail?.updated_date ? Date.parse(detail.updated_date) : null;

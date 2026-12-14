@@ -446,7 +446,7 @@
     const filter = q('#sc-order-filter').value;
     const mine = new Set(items.map(p => String(p.id)));
     const list = sellerOrders.filter(o => filter === 'all'
-      || (filter === 'todo' && delivery.next(o).length)
+      || (filter === 'todo' && (delivery.next(o).length || delivery.needsWaybill(o)))
       || delivery.state(o) === filter
       || (filter === 'CANCELLED' && ['CANCELLED', 'REFUNDED_DEMO'].includes(o.status))
       || o.status === filter);

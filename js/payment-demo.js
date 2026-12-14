@@ -79,7 +79,7 @@
         : delivery.state(o) === 'WAITING_GROUP' && !o.trackingCode
           ? `<button type="button" class="wb-btn wb-btn-ghost" data-action="cancel" data-return="${money(o.total)}">Hủy đơn và hoàn tiền</button>` : ''
     }[o.status] || '';
-    const retryShipment = o.status === 'PAID_DEMO' && !o.trackingCode && delivery.state(o) === 'WAITING_PICKUP' && o.shipping?.wardCode;
+    const retryShipment = delivery.needsWaybill(o) && o.shipping?.wardCode;
     return `
       ${paid ? `<header class="paid-hero wb-status-PAID_DEMO">
         <svg aria-hidden="true" viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#ccfaab"/><path d="m14 24 7 7 14-15" stroke="#075442" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -141,10 +141,8 @@
     }
 
     // Dọn sạch tham số VNPAY trên thanh địa chỉ để F5 không chạy lại
-    if (id && returnProcessed) {
-      history.replaceState(null, '', `order-payment.html?id=${encodeURIComponent(id)}`);
-    }
-    params.delete('vnp_ResponseCode');
+    if (id && returnProcessed) history.replaceState(null, '', `order-payment.html?id=${encodeURIComponent(id)}`);
+    // Keep the signed parameters intact when the confirmation request fails.
     return rspCode;
   }
 
@@ -199,9 +197,15 @@
     if (action === 'shipment') {
       const msg = root.querySelector('#pay-message');
       try {
-        await API.ui.withLoading(btn, () => API.shipping.createShipment(id));
+        await API.ui.withLoading(btn, async () => {
+          const latest = await API.orders.get(id);
+          if (delivery.needsWaybill(latest)) await API.shipping.createShipment(id);
+        }, 'Đang kiểm tra GHN…');
         await renderOrder();
       } catch (err) {
+        // A concurrent payment callback may have finished while this request was in flight.
+        const latest = await API.orders.get(id).catch(() => null);
+        if (latest && !delivery.needsWaybill(latest)) return renderOrder();
         msg.textContent = API.ui.errorMessage(err);
         msg.className = 'wb-alert wb-alert-error';
         msg.hidden = false;

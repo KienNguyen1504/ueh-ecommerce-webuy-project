@@ -886,10 +886,19 @@
       createShipment: orderId => run('shipping.createShipment', async () => {
         if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Cần kết nối máy chủ để tạo vận đơn.');
         const { data, error } = await (await impl.client()).functions.invoke('create-shipment', { body: { orderId } });
-        if (error || !data?.ok) {
-          const detail = await error?.context?.json?.().catch(() => null);
+        if (error || !data?.ok || !(data.trackingCode || data.tracking_code)) {
+          const detail = error?.context?.json ? await error.context.json().catch(() => null) : data;
+          const messages = {
+            WAYBILL_BUSY:'WeBuy đang tạo mã GHN. Đợi khoảng một phút rồi kiểm tra lại.',
+            SAVE_FAILED:'Chưa lưu được mã GHN. Kiểm tra lại vận đơn để đối chiếu với hãng.',
+            INVALID_PARCEL:'Kiện hàng chưa hợp lệ. Hãy liên hệ shop để kiểm tra kích thước và khối lượng.',
+            GHN_REJECTED:'GHN từ chối yêu cầu tạo vận đơn. Hãy nhờ shop kiểm tra thông tin giao nhận.',
+            GHN_UNAVAILABLE:'Chưa nhận được mã từ GHN. Hãy thử lại sau. Bạn không cần thanh toán lại.',
+            GHN_AUTH:'Chưa kết nối được tài khoản GHN thử nghiệm. Hãy liên hệ quản trị viên.',
+            CLAIM_FAILED:'WeBuy chưa xử lý được yêu cầu tạo mã. Hãy liên hệ quản trị viên.'
+          };
           fail(error?.context?.status || 502, detail?.code || 'SHIPMENT_UNAVAILABLE',
-            detail?.message || 'Chưa tạo được vận đơn. Bạn không cần thanh toán lại.');
+            messages[detail?.code] || detail?.message || 'Chưa tạo được vận đơn. Bạn không cần thanh toán lại.');
         }
         return data;
       }),

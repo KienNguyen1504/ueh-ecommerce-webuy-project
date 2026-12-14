@@ -96,6 +96,8 @@ async function deliver(order,mode) {
   const {id,user}=order;
   const advance=(actor,state,status=200)=>as(actor,'update_order_fulfillment',{p_order_id:id,p_status:state},status);
   if (order.provider) {
+    const blocked=await advance(admin,'SHIPPING',409);
+    equal(blocked.message,'WAYBILL_REQUIRED','cannot strand untracked GHN shipments');
     const job=await service('claim_waybill($1)',[id]);
     assert.ok(job?.claim && job.parcel.weight>0);
     equal(await service('claim_waybill($1)',[id]),null,'single dispatch worker');
@@ -149,6 +151,8 @@ try {
   const shared={group:group.id,region:'hcm',subtotal:389000,discount:0,total:389000,provider:'GHN',raw:20900,fee:0};
   const first=await checkout({...shared,user:creator,label:'Group creator'});
   await check(first,'WAITING_GROUP');
+  const pending=await rows(await readFile(new URL('./ghn-pending.sql',import.meta.url),'utf8'));
+  equal(pending.map(o=>[o.order_id,o.diagnostic]),[[first.id,'WAITING_GROUP']],'read-only waybill diagnostic');
   equal(await service('claim_waybill($1)',[first.id]),null,'incomplete group not shipped');
   await as(admin,'update_order_fulfillment',{p_order_id:first.id,p_status:'SHIPPING'},409);
   const second=await checkout({...shared,user:member,label:'Existing group'});
