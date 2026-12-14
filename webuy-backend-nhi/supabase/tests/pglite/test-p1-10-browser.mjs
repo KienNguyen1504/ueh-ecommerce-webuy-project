@@ -446,10 +446,11 @@ try {
   await go(consolePage,'login.html');
   await consolePage.locator('.dashboard-metrics').waitFor({timeout:8000});
   assert.equal(await consolePage.locator('.site-header,.site-footer,.header-cart').count(),0);
+  assert.equal(await consolePage.locator('#console-menu [data-admin-tab="logs"],#console-menu [data-admin-tab="settings"]').count(),0);
   for(const width of [1440,375]) {
     await consolePage.setViewportSize({width,height:920});
     await record(consolePage,'body','admin-'+width);
-    for (const tab of ['groups','users','sellers','orders','products','payments','coins','dashboard']) {
+    for (const tab of ['groups','users','sellers','orders','products','payments','coins','analytics','dashboard']) {
       if(width===375) await consolePage.locator('#toggle-nav').click();
       await consolePage.locator('#console-menu [data-admin-tab="'+tab+'"]').click();
       await consolePage.locator('#admin-root > :not([role=status])').first().waitFor({timeout:8000});

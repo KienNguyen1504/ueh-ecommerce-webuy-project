@@ -49,9 +49,7 @@
       ['auctions','Đấu giá ngược','M4 4v16h17M8 7l6 6 3-3 4 5M16 15h5v-5'],
       ['reviews','Đánh giá & phản hồi','M3 3h18v14H9l-6 5zM7 8h10M7 12h6']]],
     ['Quản trị hệ thống', [
-      ['analytics','Báo cáo & thống kê','M4 20V9M12 20V3M20 20v-6'],
-      ['logs','Nhật ký hoạt động','M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l4 2'],
-      ['settings','Cài đặt','M3 7h5m4 0h9M3 17h10m4 0h4M8 5h4v4H8zM13 15h4v4h-4z']]]
+      ['analytics','Báo cáo & thống kê','M4 20V9M12 20V3M20 20v-6']]]
   ];
   const menu = document.getElementById('console-menu');
   menu.innerHTML = navigation.map(([section,items]) => `<h2>${section}</h2>${items.map(([id,title,path]) =>
@@ -487,8 +485,6 @@
       return '<p class="muted">Đối soát theo đơn hàng. Hoàn tiền chỉ áp dụng trong môi trường mô phỏng.</p>' + await views.orders(request);
     },
     auctions() { return '<p class="admin-access">API chưa hỗ trợ kiểm duyệt yêu cầu và báo giá từ Admin Center.</p>'; },
-    logs() { return '<p class="admin-access">Chưa có API đọc nhật ký thao tác quản trị.</p>'; },
-    settings() { return '<p class="admin-access">API chưa cho phép thay đổi quy tắc nghiệp vụ tại đây.</p>'; },
     async groups() {
       if (cloud) {
         return groupPanel(await API.admin.groups());
