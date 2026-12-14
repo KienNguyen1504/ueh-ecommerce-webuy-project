@@ -48,7 +48,7 @@
     });
     panel.addEventListener('keydown',e=>{
       if (e.key==='Tab' && e.shiftKey && e.target===panel.firstElementChild) {
-        e.preventDefault(); show(false); policy.focus();
+        e.preventDefault(); policy.focus({preventScroll:true}); show(false);
       } else if (e.key==='Tab' && !e.shiftKey && e.target===panel.lastElementChild) {
         e.preventDefault(); show(false); (policy.nextElementSibling || policy).focus();
       }
@@ -57,7 +57,7 @@
     document.addEventListener('click',e=>{if (!policy.contains(e.target) && !panel.contains(e.target)) show(false);});
     document.addEventListener('focusin',e=>{if (!policy.contains(e.target) && !panel.contains(e.target)) show(false);});
     document.addEventListener('keydown',e=>{
-      if (e.key==='Escape' && !panel.hidden) { show(false); policy.focus(); }
+      if (e.key==='Escape' && !panel.hidden) { policy.focus({preventScroll:true}); show(false); }
     });
     for (const [host,event] of [[nav,'scroll'],[window,'resize'],[window,'scroll']])
       host.addEventListener(event,()=>{if (!panel.hidden) show(true);},{passive:true});

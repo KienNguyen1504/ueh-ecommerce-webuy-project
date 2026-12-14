@@ -47,7 +47,10 @@ def main():
         else:
             route.abort()
 
-    with http.server.ThreadingHTTPServer(('127.0.0.1',0),Static) as server, sync_playwright() as pw:
+    class LocalServer(http.server.ThreadingHTTPServer):
+        request_queue_size = 96
+
+    with LocalServer(('127.0.0.1',0),Static) as server, sync_playwright() as pw:
         threading.Thread(target=server.serve_forever,daemon=True).start()
         base=f'http://127.0.0.1:{server.server_port}/'
         browser=pw.chromium.launch(channel='chrome',headless=True)
@@ -134,11 +137,11 @@ def main():
                             return meter && meter.max === p.minMembers && meter.value === p.minMembers - p.openGroupMissing;
                         })'''), 'group progress'
                         assert page.locator('.fp-actions [data-add-cart]').count()==24
-                        page.locator('.policy-toggle').click()
-                        assert page.locator('#policy-links a:visible').count()==9
+                        page.locator('.primary-nav a[aria-controls="policy-links"]').hover()
+                        assert page.locator('#policy-links a:visible').count()==9, 'policy hover'
                         page.locator('#policy-links a').nth(4).click(trial=True,timeout=3000)
                         page.keyboard.press('Escape')
-                        assert not page.locator('#policy-links').is_visible()
+                        assert not page.locator('#policy-links').is_visible(), 'policy Escape'
                     width=page.evaluate('document.documentElement.scrollWidth')
                     snap(name.replace('?','-'))
                     if w <= 900:

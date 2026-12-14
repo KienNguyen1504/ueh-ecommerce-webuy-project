@@ -69,7 +69,7 @@
   async function searchAI(){
     const res=await api().assistant.imageSearch(shrink(previewImg),'image/jpeg');
     const list=(res.matches||[]).map(m=>({p:products.find(x=>String(x.id)===String(m.id))||m,m}));
-    return `<div class="image-search-result-heading"><b>${list.length?list.length+' sản phẩm phù hợp':'Chưa thấy sản phẩm phù hợp'}</b><span>Nhận diện bằng AI (Gemini)</span></div>`
+    return `<div class="image-search-result-heading"><b>${list.length?list.length+' sản phẩm phù hợp':'Chưa thấy sản phẩm phù hợp'}</b></div>`
       +(res.description?`<p class="image-search-ai-note">AI nhận ra: ${esc(res.description)}</p>`:'')
       +(list.length?list.map(({p,m})=>card(p,m.score,m.reason)).join(''):'<p>WeBuy chưa có sản phẩm giống ảnh này. Hãy thử ảnh rõ món đồ hơn.</p>');
   }
