@@ -200,7 +200,7 @@
   const shippingKey = r => JSON.stringify([r.total,r.items.map(o=>[o.id,o.shippingVersion])]);
   let lastShipping = '', checking = false;
   function shippingCard(o) {
-    const retry = delivery.needsWaybill(o) && o.shipping?.wardCode;
+    const retry = false; // Demo delivery does not require a carrier waybill.
     return `<article class="ship-row" data-shipping-id="${esc(o.id)}">
       <div><h3>${esc(o.id)}</h3><small>${date(o.createdAt)}</small>
       <p><strong>${esc(o.shipping?.name)}</strong> · ${esc(o.shipping?.phone)}</p>
@@ -211,7 +211,7 @@
         <div><dt>Phí gốc${o.shippingFeeEstimated?' (ước tính)':''}</dt><dd>${money(o.rawShippingFee ?? o.shippingFee)}</dd></div>
         <div><dt>WeBuy hỗ trợ</dt><dd>${money(o.shippingDiscount)}</dd></div>
         <div><dt>Khách trả phí giao</dt><dd>${money(o.shippingFee)}</dd></div>
-        <div><dt>Phí GHN thực tế</dt><dd>${o.carrierShippingFee==null?'Chưa có':money(o.carrierShippingFee)}</dd></div>
+        <div><dt>Phí hãng vận chuyển thực tế</dt><dd>${o.carrierShippingFee==null?'Chưa có':money(o.carrierShippingFee)}</dd></div>
       </dl>
       ${delivery.progress(o)}
       <div class="ship-footer"><a href="order-payment.html?id=${encodeURIComponent(o.id)}">Xem chi tiết đơn</a>
@@ -233,7 +233,7 @@
         <button type="submit" class="btn btn-primary btn-sm">Tìm</button>
         <button type="button" class="btn btn-outline btn-sm" data-reset-filter>Bỏ lọc</button>
       </form>
-      <small>Danh sách tự làm mới khi có thay đổi trên WeBuy. Bấm Đồng bộ GHN để lấy tình trạng mới nhất của từng vận đơn.</small>
+      <small>Danh sách tự làm mới khi có thay đổi trên WeBuy. Admin cập nhật trạng thái giao hàng mô phỏng trực tiếp; không cần tạo vận đơn GHN.</small>
       <div class="ship-grid">${res.items.map(shippingCard).join('') || '<p class="ship-empty">Không có đơn phù hợp. Chọn Bỏ lọc để xem tất cả đơn đã thanh toán.</p>'}</div>
       ${pagination(f,res.total)}
     </section>`;
