@@ -16,22 +16,19 @@
       ['voucher','Voucher'],['thanhtoan','Thanh toán'],['danhgia','Đánh giá sản phẩm'],
       ['seller','Người bán'],['dulieu','Quyền riêng tư'],['lienhe','Liên hệ và hỗ trợ']
     ];
-    const toggle = document.createElement('button');
-    toggle.type='button';
-    toggle.className='policy-toggle';
-    toggle.setAttribute('aria-label','Danh mục chính sách');
-    toggle.setAttribute('aria-expanded','false');
-    toggle.setAttribute('aria-controls','policy-links');
-    toggle.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>';
     const panel = document.createElement('nav');
     panel.id='policy-links';
     panel.setAttribute('aria-label','Danh mục chính sách');
     panel.hidden=true;
     panel.innerHTML=sections.map(([id,label])=>`<a href="policy.html#${id}">${label}</a>`).join('');
-    policy.after(toggle);
+    policy.setAttribute('aria-haspopup','true');
+    policy.setAttribute('aria-expanded','false');
+    policy.setAttribute('aria-controls','policy-links');
     document.body.append(panel);
+    let timer=0;
     function show(open) {
-      toggle.setAttribute('aria-expanded',String(open));
+      clearTimeout(timer);
+      policy.setAttribute('aria-expanded',String(open));
       panel.hidden=!open;
       if (!open) return;
       const box=policy.getBoundingClientRect();
@@ -39,22 +36,28 @@
       panel.style.top=box.bottom+'px';
       panel.style.maxHeight=Math.max(90,innerHeight-box.bottom-12)+'px';
     }
-    toggle.onclick=()=>{
-      show(panel.hidden);
-      if (!panel.hidden) panel.firstElementChild.focus({preventScroll:true});
-    };
+    const hideSoon=()=>{clearTimeout(timer);timer=setTimeout(()=>show(false),180);};
+    // Rê chuột vào chữ "Chính sách" là hiện danh sách, rời ra thì ẩn.
+    for (const el of [policy,panel]) {
+      el.addEventListener('pointerenter',e=>{if (e.pointerType!=='touch') show(true);});
+      el.addEventListener('pointerleave',e=>{if (e.pointerType!=='touch') hideSoon();});
+    }
+    policy.addEventListener('focus',()=>show(true));
+    policy.addEventListener('keydown',e=>{
+      if (e.key==='ArrowDown') { e.preventDefault(); show(true); panel.firstElementChild.focus({preventScroll:true}); }
+    });
     panel.addEventListener('keydown',e=>{
       if (e.key==='Tab' && e.shiftKey && e.target===panel.firstElementChild) {
-        e.preventDefault(); show(false); toggle.focus();
+        e.preventDefault(); show(false); policy.focus();
       } else if (e.key==='Tab' && !e.shiftKey && e.target===panel.lastElementChild) {
-        e.preventDefault(); show(false); (toggle.nextElementSibling || toggle).focus();
+        e.preventDefault(); show(false); (policy.nextElementSibling || policy).focus();
       }
     });
     panel.onclick=()=>show(false);
-    document.addEventListener('click',e=>{if (!toggle.contains(e.target) && !panel.contains(e.target)) show(false);});
-    document.addEventListener('focusin',e=>{if (!toggle.contains(e.target) && !panel.contains(e.target)) show(false);});
+    document.addEventListener('click',e=>{if (!policy.contains(e.target) && !panel.contains(e.target)) show(false);});
+    document.addEventListener('focusin',e=>{if (!policy.contains(e.target) && !panel.contains(e.target)) show(false);});
     document.addEventListener('keydown',e=>{
-      if (e.key==='Escape' && !panel.hidden) { show(false); toggle.focus(); }
+      if (e.key==='Escape' && !panel.hidden) { show(false); policy.focus(); }
     });
     for (const [host,event] of [[nav,'scroll'],[window,'resize'],[window,'scroll']])
       host.addEventListener(event,()=>{if (!panel.hidden) show(true);},{passive:true});

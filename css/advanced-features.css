@@ -256,13 +256,10 @@ body.has-compare-tray #weby-assistant{bottom:112px}
   body:not(.home) .site-header .header-actions { flex-wrap:wrap; gap:8px }
   .site-header .header-search { flex:1 1 240px; max-width:none }
 }
-.site-header .policy-toggle { flex:none; margin-left:-26px; align-self:center; width:28px; height:38px; padding:5px; border:0; border-radius:8px; color:#0d6b47; background:none }
-.policy-toggle svg { width:16px; height:16px; stroke:currentColor; stroke-width:2; fill:none }
-.policy-toggle[aria-expanded=true] svg { transform:rotate(180deg) }
 #policy-links { position:fixed; z-index:1100; width:min(260px,100vw - 20px); padding:8px; background:#fff; border-radius:16px; border:1px solid #dceadc; box-shadow:0 18px 44px #103c2d24; overflow:auto }
 #policy-links[hidden] { display:none }
 #policy-links a { display:block; padding:10px 12px; font-size:15px; font-weight:600; color:#103c2d; border-radius:10px }
-#policy-links a:hover,#policy-links a:focus-visible,.site-header .policy-toggle:hover { background:#effadf }
+#policy-links a:hover,#policy-links a:focus-visible { background:#effadf }
 .site-footer .footer-bottom { justify-content:center }
 /* Suất mua theo nhóm */
 .detail-actions .detail-secondary-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
