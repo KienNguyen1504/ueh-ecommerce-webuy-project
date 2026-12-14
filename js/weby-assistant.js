@@ -197,7 +197,10 @@
   const root = document.createElement('div');
   root.id = 'weby-assistant';
   root.innerHTML = `<button class="assistant-launch" type="button" aria-label="Mở trợ lý mua chung" aria-expanded="false"><span aria-hidden="true">✦</span><b>Trợ lý WeBuy</b></button><section class="assistant-panel" hidden aria-label="Trợ lý mua chung"><header><div><strong>Trợ lý mua chung WeBuy</strong><small>Gợi ý theo catalog & nhóm đang mở</small></div><button type="button" class="assistant-close" aria-label="Đóng">×</button></header><div class="assistant-messages" aria-live="polite"></div><form class="assistant-form"><input name="question" placeholder="Hỏi về sản phẩm, nhóm, phí ship, Xu..." autocomplete="off" maxlength="200" required><button type="submit">Gửi</button></form><p class="assistant-disclaimer"></p></section>`;
-  document.body.append(root);
+  const footer = document.querySelector('.site-footer');
+  if (footer) footer.before(root);
+  else document.body.append(root);
+  root.insertAdjacentHTML('beforeend', '<button type="button" class="mobile-checkin" data-wbr-open>Điểm danh</button>');
   const style = document.createElement('style');
   style.textContent = `.assistant-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.assistant-chip{border:1px solid var(--wb-line,#dfe7dc);background:#fff;color:var(--wb-green-700,#0d6b47);border-radius:20px;padding:5px 10px;font:inherit;font-size:11px;font-weight:700;cursor:pointer}.assistant-chip:hover{background:var(--wb-green-700,#0d6b47);color:#fff}.assistant-message ul{margin:6px 0 0;padding-left:18px}.assistant-message li{margin:2px 0}.assistant-product .ap-tag{display:inline-block;margin-top:3px;font-size:9px;font-weight:800;color:#b44b00;background:#fff1e4;border-radius:10px;padding:1px 7px}.assistant-more{display:inline-block;margin-top:8px;font-weight:800;color:var(--wb-green-700,#0d6b47)}`;
   document.head.append(style);

@@ -56,6 +56,16 @@ def main():
         page.set_default_timeout(11500)
         page.add_init_script("""sessionStorage.setItem('webuy_location_prompted','1');
         window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){}},rpc:async(name,args)=>{
+         const products=window.qaData.search_products.items;
+         if(name==='get_product')return {data:products.find(p=>String(p.id)===args.p_id),status:200};
+         if(name==='list_product_reviews')return {data:{items:[],count:0,average:0},status:200};
+         if(name==='list_buying_groups')return {data:{items:[]},status:200};
+         if(name==='list_open_groups'){
+            const product=products.find(p=>String(p.id)==='1');
+            const group={id:'g',status:'OPEN',regionCode:'hcm',capacity:3,occupied:window.occupied??0,
+              endsAt:new Date(Date.now()+600000).toISOString()};
+            return {data:{items:group.occupied===3?[]:[{group,product}]},status:200};
+         }
          if(name==='search_products'){
                 await new Promise(r=>setTimeout(r,location.search.includes('slow')&&!window.failed?1900:80));
                 if(location.search.includes('slow')&&!window.retried){window.failed=true;return {error:{message:'Unavailable'},status:503}}
@@ -65,15 +75,27 @@ def main():
         }})};window.qaData="""+json.dumps(pub)+';')
         res=[]
         errors=[]
-        page.on('pageerror',lambda e: errors.append(str(e)[:120]))
+        page.on('pageerror',lambda e: errors.append((e.stack or str(e))[:490]))
         def snap(n):
             page.screenshot(path=str(dest/(str(w)+'-'+n+'.png')),animations='disabled',timeout=8000)
-        for w,h in [(360,800),(390,844),(768,1024),(1366,768)]:
+        sizes = [(320,720),(360,800),(390,844),(768,1024),(1366,768)]
+        cases = ['index','products','cart','policy','groups','checkout','products?empty','products?slow']
+        for w,h in sizes:
             page.set_viewport_size(dict(width=w,height=h))
-            for name in ['index','products','cart','policy','groups','checkout','products?empty','products?slow']:
+            for name in cases:
                 try:
                     page.goto(base+name.replace('?','.html?')+('' if '?' in name else '.html'),wait_until='domcontentloaded')
                     page.wait_for_timeout(400)
+                    if name=='index':
+                        page.wait_for_function("""() => document.querySelector('.mini-avatars span').textContent.startsWith('0/3')
+                            && document.querySelector('.mini-track span').style.width==='0%'""")
+                        page.evaluate("window.occupied=1; document.dispatchEvent(new Event('webuy:location'))")
+                        page.wait_for_function("""() => document.querySelector('.mini-avatars span').textContent.startsWith('1/3')
+                            && document.querySelector('.near-ring b').textContent==='1/3'
+                            && Math.abs(parseFloat(document.querySelector('.mini-track span').style.width)-100/3)<.01""")
+                        page.evaluate("window.occupied=3; document.dispatchEvent(new Event('webuy:location'))")
+                        page.locator('.near-empty').wait_for(state='attached')
+                        assert not page.locator('[data-live-offer]:visible').count()
                     if name=='products?slow':
                         g=page.locator('.product-grid')
                         g.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
@@ -119,6 +141,11 @@ def main():
                         assert not page.locator('#policy-links').is_visible()
                     width=page.evaluate('document.documentElement.scrollWidth')
                     snap(name.replace('?','-'))
+                    if w <= 900:
+                        assert not page.locator('.wbr-fab:visible').count(), 'Floating check-in'
+                        assert not page.locator('#weby-assistant:visible').evaluate_all(
+                            "els => els.some(el => ['fixed','sticky'].includes(getComputedStyle(el).position))"
+                        ), 'Floating assistant'
                     assert width<=w+1,'width '+str(width)
                     assert not errors,str(errors[:2])
                     res.append([w,name,'PASS',width])
@@ -126,6 +153,23 @@ def main():
                     print(w,name,str(e)[:135],flush=True)
                     res.append([w,name,'FAIL',str(e)[:135]])
                 errors.clear()
+        # Older deployments still return the headset under appliances.
+        page.goto(base+'product-detail.html?id=7')
+        page.locator('#related-products-grid .fp-card').first.wait_for()
+        assert page.locator('#related-products-grid .fp-card').count()==4
+        assert not page.locator('#related-products-grid [data-product-id="7"]').count()
+        assert all(cat=='Thiết bị điện tử' for cat in page.locator('#related-products-grid .fp-cat').all_text_contents())
+        for legacy in [False, True]:
+            assert page.evaluate("""async legacy=>{
+                const p=window.qaData.search_products.items.find(p=>String(p.id)==='7');
+                if(legacy){p.categoryId='thiet-bi-gia-dung';p.category='Thiết bị gia dụng'}
+                const api=window.WeBuyAPI.products;
+                const [a,b,c]=await Promise.all([api.search({category:'Thiết bị gia dụng'}),
+                    api.search({category:'Thiết bị điện tử'}),api.get('7')]);
+                return a.total===3 && b.total===5 && c.category==='Thiết bị điện tử' &&
+                    b.items.some(x=>x.id===p.id) && !a.items.some(x=>x.id===p.id);
+            }""",legacy), 'headset category'
+        assert not errors,errors
         (dest/'views.json').write_text(json.dumps(res,indent=2),encoding='utf8')
         print(sum(row[2]=='PASS' for row in res),'/',len(res),'PASS')
         page.close()
@@ -164,7 +208,7 @@ def main():
         browser.close()
         server.shutdown()
         assert fx[:2]==['4px','0.95'] and fx[2] and all('is-loaded' in c and o=='1' for c,o in fx[2]),fx
-        assert len(res)==32 and all(row[2]=='PASS' for row in res)
+        assert len(res)==len(sizes)*len(cases) and all(row[2]=='PASS' for row in res)
 
 
 if __name__ == "__main__":

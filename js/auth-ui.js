@@ -164,7 +164,9 @@
     const form = document.getElementById('profile-form');
     const box = document.getElementById('wb-account-orders');
     if (!session) {
-      if (box) box.innerHTML = `<p class="muted">Bạn đang xem hồ sơ demo trên trình duyệt. <a href="${loginUrl()}">Đăng nhập</a> để lưu hồ sơ và đơn hàng vào tài khoản.</p>`;
+      if (box && API.mode === 'supabase' && !window.WeBuyLan) {
+        box.innerHTML = `<p class="muted"><a href="${loginUrl()}">Đăng nhập</a> để xem đơn hàng trên tài khoản.</p>`;
+      } else if (box) box.innerHTML = `<p class="muted">Bạn đang xem hồ sơ demo trên trình duyệt. <a href="${loginUrl()}">Đăng nhập</a> để lưu hồ sơ và đơn hàng vào tài khoản.</p>`;
       return;
     }
     if (form && profile) {

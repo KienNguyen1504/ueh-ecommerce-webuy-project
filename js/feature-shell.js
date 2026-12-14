@@ -65,7 +65,7 @@
   const catalog=document.getElementById('catalog-cat-grid');
   const home=document.getElementById('home-cat-grid');
   if ((catalog || home) && api?.mode==='supabase' && !window.WeBuyLan) {
-    api.products.categories().then(rows=>{
+    api.products.buyerCategories().then(rows=>{
       const counts=new Map(rows.map(row=>[row.name,Number(row.count)]));
       if (!rows.length || ![...counts.values()].every(Number.isFinite)) return;
       const total=[...counts.values()].reduce((a,b)=>a+b,0);

@@ -144,7 +144,7 @@
       const p = products.find(product => String(product.id) === String(g.productId));
       const need = Number(g.need);
       const count = (Number(g.demoCount) || 0) + (g.members || []).length;
-      return { p, id: g.id, need, count, left: need - count, ends: Number(g.endsAt) };
+      return { p, id: g.id, region: g.regionCode, need, count, left: need - count, ends: Number(g.endsAt) };
     });
   }
   // Giống fromApi() trong js/groups-hub.js: giá/ảnh lấy từ server, thiếu thì dùng catalog cục bộ.
@@ -155,9 +155,43 @@
       image: api.imageUrl(sp.image || local.image), retail: sp.retail ?? local.retail, group: sp.group ?? local.group,
       category: local.category || sp.category || sp.categoryId || '', minMembers: sp.minMembers ?? local.minMembers };
     const need = Number(g.capacity) || 0, count = Number(g.occupied) || 0;
-    return { p, id: g.id, need, count, left: need - count, ends: Date.parse(g.endsAt), status: g.status };
+    return { p, id: g.id, region: g.regionCode, need, count, left: need - count, ends: Date.parse(g.endsAt), status: g.status };
   }
-  let nearSeq = 0, nearCloudOk = false;
+  // Cùng một nhóm cho cả thẻ trên banner, giá và tiến độ.
+  function paintOffer(row) {
+    const layers = document.querySelectorAll('[data-live-offer]');
+    layers.forEach(el => { el.hidden = !row; });
+    if (!row) return;
+    const { p, count, need, left, region } = row;
+    const area = window.WeBuyRegions?.find(r => r.code === region)?.name;
+    const set = (selector, text) => {
+      const el = document.querySelector(`[data-live-offer] ${selector}`);
+      if (el) el.textContent = text;
+    };
+    const photo = document.querySelector('[data-live-offer] .mini-top img');
+    if (photo) photo.src = p.image;
+    set('.mini-top b', p.name);
+    set('.mini-top small', ['Nhóm đang mở', area].filter(Boolean).join(' · '));
+    set('.mini-avatars span', `${count}/${need} thành viên`);
+    set('.ticket-members b', `${count}/${need} thành viên`);
+    set('.ticket-members em', `· Còn ${left} người`);
+    set('.mini-price em', `Còn ${left} người`);
+    const track = document.querySelector('[data-live-offer] .mini-track span');
+    if (track) track.style.width = `${100 * count / need}%`;
+    const compact = n => n % 1000 === 0 ? `${n / 1000}k` : money(n);
+    const saving = p.retail - p.group;
+    set('strong', money(p.group));
+    set('.mini-price s', money(p.retail));
+    set('.ticket-price s', money(p.retail));
+    set('.price-chip b', compact(p.group));
+    set('.price-chip s', compact(p.retail));
+    set('.price-chip em', `Tiết kiệm ${compact(saving)}`);
+    set('.tag-svg text', `-${Math.round(100 * saving / p.retail)}%`);
+    const tag = document.querySelector('.saving-tag b');
+    if (tag) tag.textContent = money(saving);
+    document.querySelectorAll('.saving-tag, .l-tag-a, .l-tag-b').forEach(el => { el.hidden = !(saving > 0); });
+  }
+  let nearSeq = 0;
   async function initNearGroups() {
     const box = document.getElementById('near-groups');
     if (!box) return;
@@ -165,15 +199,14 @@
     const seq = ++nearSeq;
     let source;
     if (api) {
-      if (!nearCloudOk) box.setAttribute('aria-busy', 'true');
+      box.setAttribute('aria-busy', 'true');
       try {
         const res = await api.groups.listOpen({ region, scope: 'open', pageSize: 48 });
         source = (res?.items || []).map(cloudRow).filter(r => r.status === 'OPEN');
-        nearCloudOk = true;
       } catch (err) {
         if (seq !== nearSeq) return;
         box.removeAttribute('aria-busy');
-        if (nearCloudOk) return; // giữ danh sách đang có, lần sau tải lại
+        paintOffer(null);
         box.innerHTML = `<li class="near-empty" role="alert">Chưa tải được nhóm mua: ${esc(api.ui.errorMessage(err))} <a class="section-link-light" href="groups.html">Mở Group Hub →</a></li>`;
         return;
       }
@@ -182,9 +215,10 @@
     } else {
       source = localRows(region);
     }
-    const rows = source.filter(r => r.p && r.p.name && r.need > 0 && r.left > 0 && r.ends > Date.now())
-      .sort((a, b) => a.left - b.left || b.count / b.need - a.count / a.need || a.p.group - b.p.group)
-      .slice(0, 4);
+    const open = source.filter(r => r.p && r.p.name && r.need > 0 && r.left > 0 && r.ends > Date.now())
+      .sort((a, b) => a.left - b.left || b.count / b.need - a.count / a.need || a.p.group - b.p.group);
+    paintOffer(open.find(r => String(r.p.id) === '1') || open[0]);
+    const rows = open.slice(0, 4);
 
     if (!rows.length) {
       box.innerHTML = '<li class="near-empty">Hiện chưa có nhóm nào sắp đủ người. <a class="section-link-light" href="products.html">Xem sản phẩm để tạo nhóm mới →</a></li>';
@@ -451,7 +485,8 @@
     carousels.forEach(initProducts);
   }
   void initNearGroups();
-  document.addEventListener('webuy:location',initNearGroups);
+  document.addEventListener('webuy:location', () => { paintOffer(null); void initNearGroups(); });
+  window.addEventListener('pageshow', e => { if (e.persisted) void initNearGroups(); });
   if (api) {
     // Nhóm thay đổi theo người tham gia / hết hạn: tải lại định kỳ và khi quay lại tab
     setInterval(() => { if (!document.hidden) void initNearGroups(); }, 30000);

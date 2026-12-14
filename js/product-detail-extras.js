@@ -5,24 +5,40 @@
   'use strict';
   const relatedCard = p => window.WeBuyCard.productCard({...p, related:true});
   if (window.WeBuyLiveCommerce) {
-    document.addEventListener('webuy:live-product', async () => {
+    function showRelated() {
       const product = window.WeBuyLiveCommerce.product;
-      if (!product || document.getElementById('related-products-grid')) return;
+      const anchor = document.querySelector('.details-description') || document.querySelector('.detail-grid');
+      if (!anchor || !product || document.getElementById('related-products-grid')) return;
       const api = window.WeBuyAPI;
-      try {
-        const {items} = await api.products.search({category:product.category,pageSize:5});
-        const suggestions = items.filter(p=>String(p.id)!==String(product.id) && p.category===product.category).slice(0,4);
-        if (!suggestions.length) return;
-        const section = document.createElement('section');
-        section.className = 'section related-products-section';
-        section.innerHTML = `<div class="container"><h2>Sản phẩm cùng danh mục</h2>
-          <div class="related-products-grid" id="related-products-grid">${suggestions.map(p=>
-            relatedCard({...p, image:api.imageUrl(p.image,p.id)})).join('')}</div></div>`;
-        document.querySelector('.details-description')?.after(section);
-      } catch {
-        // Gợi ý là phần phụ, không chặn xem sản phẩm hoặc chọn nhóm.
+      const section = document.createElement('section');
+      section.className = 'section related-products-section';
+      section.innerHTML = `<div class="container"><h2>Sản phẩm liên quan</h2>
+        <div role="status"></div><div class="related-products-grid" id="related-products-grid"></div></div>`;
+      anchor.after(section);
+      const grid = section.querySelector('.related-products-grid');
+      const message = section.querySelector('[role=status]');
+      async function load() {
+        message.textContent = 'Đang tìm sản phẩm liên quan…';
+        const others = items => items.filter(p => String(p.id) !== String(product.id));
+        try {
+          const category = product.category || product.categoryId;
+          let suggestions = category ? others((await api.products.search({ category, pageSize: 5 })).items) : [];
+          if (!suggestions.length) {
+            const result = await api.products.search({ pageSize: 48 });
+            suggestions = others(result.items).sort((a, b) => Math.abs(a.group - product.group) - Math.abs(b.group - product.group));
+          }
+          grid.innerHTML = suggestions.slice(0, 4).map(p =>
+            relatedCard({ ...p, image: api.imageUrl(p.image, p.id) })).join('');
+          message.innerHTML = suggestions.length ? '' : 'Chưa có gợi ý phù hợp. <a href="products.html">Xem tất cả sản phẩm</a>';
+        } catch {
+          message.innerHTML = 'Chưa tải được gợi ý. <button type="button" class="btn btn-outline">Thử lại</button>';
+          message.querySelector('button').addEventListener('click', load, { once: true });
+        }
       }
-    });
+      void load();
+    }
+    document.addEventListener('webuy:live-product', showRelated);
+    showRelated();
     return;
   }
   const products = () => window.WEBUY_PRODUCTS || [];

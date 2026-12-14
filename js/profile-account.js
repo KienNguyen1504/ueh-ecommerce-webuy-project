@@ -6,7 +6,7 @@
  *  - "Đơn hàng": dùng danh sách đơn của tài khoản (list_my_orders), ẩn lịch sử đơn demo trên trình duyệt.
  *  - "Đã mua": sản phẩm trong các đơn đã thanh toán của tài khoản. "Đã xem gần đây" vẫn lưu trên thiết bị
  *    (DB chưa có bảng lịch sử xem) nên ghi rõ là theo thiết bị này.
- * Chưa đăng nhập hoặc chế độ demo: không làm gì, trang dùng dữ liệu demo như cũ (js/app.js).
+ * Chưa đăng nhập: yêu cầu đăng nhập trước khi sửa hồ sơ. Bản demo vẫn dùng js/app.js.
  */
 (() => {
   'use strict';
@@ -27,6 +27,12 @@
   };
   const MY_SLOT = { HOLD: 'Giữ tạm · Chưa thanh toán', CONFIRMED: 'Chưa thanh toán', ORDERED: 'Đã đặt hàng', CANCELLED: 'Đã hủy suất', EXPIRED: 'Suất đã hết hạn' };
   const PAID = new Set(['PAID_DEMO', 'PAID']);
+
+  // Không để khách lưu nhầm hồ sơ demo trên trang dùng tài khoản thật.
+  const form = byId('profile-form');
+  const gate = byId('profile-login');
+  if (form) form.hidden = true;
+  if (gate) gate.href = 'login.html?next=' + encodeURIComponent('profile.html' + location.search + location.hash);
 
   let session = null;
   let seq = 0;
@@ -119,8 +125,10 @@
   function sync(detailData) {
     session = detailData?.session || null;
     document.body.classList.toggle('profile-account-mode', !!session);
-    if (!session) return;
     const my = ++seq;
+    if (gate) gate.hidden = !!session;
+    if (form) form.hidden = !session;
+    if (!session) return;
     paintIdentity(detailData.profile);
     unifyOrders();
     void paintGroups(my);

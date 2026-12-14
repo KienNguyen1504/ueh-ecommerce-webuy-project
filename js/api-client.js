@@ -656,6 +656,71 @@
     return impl.rpc(rpcName, args);
   }, { retry });
 
+  const searchPage = (p = {}) => call('products.search', () => impl.products.search(p), 'search_products', {
+    p_q: p.q || null, p_category: p.category || null, p_price_min: p.priceMin ?? null, p_price_max: p.priceMax ?? null,
+    p_sort: p.sort || 'newest', p_page: p.page || 1, p_page_size: p.pageSize || 12,
+    p_group_min: p.groupMin ?? null, p_group_max: p.groupMax ?? null, p_min_savings: p.minSavings ?? null,
+    p_max_min_members: p.maxMinMembers ?? null, p_group_status: p.groupStatus || null,
+    p_region: p.region && p.region !== 'all' ? p.region : null }, { retry: true });
+  const getProduct = id => call('products.get', () => impl.products.get(id), 'get_product', { p_id: String(id) }, { retry: true });
+
+  // Tương thích catalog cũ trước migration 20261213000500. Chỉ sửa bản hiển thị
+  // của đúng sản phẩm mẫu, giữ nguyên dữ liệu quản trị và các shop khác.
+  const homeId = 'thiet-bi-gia-dung', electronicsId = 'thiet-bi-dien-tu';
+  const isLegacyHeadset = p => String(p?.id) === '7' && p.categoryId === homeId
+    && p.store?.id === '00000000-0000-4000-8000-000000000001'
+    && p.slug === 'tai-nghe-chup-tai-cozy-sound-7' && p.name === 'Tai nghe chụp tai Cozy Sound';
+  const displayProduct = p => isLegacyHeadset(p)
+    ? { ...p, categoryId: electronicsId, category: 'Thiết bị điện tử' } : p;
+
+  const categoryIds = new Map([
+    ['Thiết bị gia dụng', homeId], ['Thiết bị điện tử', electronicsId]
+  ]);
+  const foldCategory = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+
+  async function buyerCategories() {
+    if (isMock) return WeBuyAPI.products.categories();
+    const [rows, match] = await Promise.all([
+      WeBuyAPI.products.categories(), searchPage({ q: 'Tai nghe chụp tai Cozy Sound', pageSize: 48 })
+    ]);
+    if (!match.items.some(isLegacyHeadset)) return rows;
+    return rows.map(row => {
+      if (row.id === homeId) return { ...row, count: Number(row.count) - 1 };
+      if (row.id === electronicsId) return { ...row, count: Number(row.count) + 1 };
+      return row;
+    });
+  }
+
+  async function searchProducts(p = {}) {
+    if (isMock) return searchPage(p);
+    const category = categoryIds.get(p.category) || p.category;
+    const query = foldCategory((p.q || '').trim());
+    const byCategoryName = query && [...categoryIds.keys()].some(name => foldCategory(name).includes(query));
+    if (category !== homeId && category !== electronicsId && !byCategoryName) {
+      const result = await searchPage(p);
+      return { ...result, items: result.items.map(displayProduct) };
+    }
+    // Lọc sau khi chuẩn hoá rồi phân trang. Vẫn dùng giá, thứ tự, khu vực
+    // và điều kiện nhóm từ máy chủ. Tìm theo tên danh mục cũng phải khớp.
+    const pageSize = Number(p.pageSize) || 12, page = Number(p.page) || 1;
+    const start = (page - 1) * pageSize;
+    const items = [];
+    const params = { ...p, category: null, q: byCategoryName ? null : p.q, pageSize: 48 };
+    let batch, loaded = 0;
+    for (let n = 1; ; n++) {
+      batch = await searchPage({ ...params, page: n });
+      for (const item of batch.items.map(displayProduct)) {
+        if (category && item.categoryId !== category && item.category !== category) continue;
+        if (byCategoryName && ![item.name, item.category, item.description].some(v => foldCategory(v || '').includes(query))) continue;
+        items.push(item);
+      }
+      loaded += batch.items.length;
+      if (!batch.items.length || loaded >= batch.total) break;
+    }
+    return { ...batch, items: items.slice(start, start + pageSize), total: items.length, page, pageSize,
+      totalPages: Math.max(1, Math.ceil(items.length / pageSize)), filters: { ...batch.filters, category: category || null } };
+  }
+
   const WeBuyAPI = {
     mode: isMock ? 'mock' : 'supabase',
     ApiError,
@@ -695,13 +760,9 @@
     products: {
       // Lọc V2 (≥5 thuộc tính): category, groupMin/groupMax (giá nhóm), minSavings (%), maxMinMembers, groupStatus
       // ('open' | 'needs_one' | 'none'), region. priceMin/priceMax (giá lẻ) giữ cho client cũ.
-      search: (p = {}) => call('products.search', () => impl.products.search(p), 'search_products', {
-        p_q: p.q || null, p_category: p.category || null, p_price_min: p.priceMin ?? null, p_price_max: p.priceMax ?? null,
-        p_sort: p.sort || 'newest', p_page: p.page || 1, p_page_size: p.pageSize || 12,
-        p_group_min: p.groupMin ?? null, p_group_max: p.groupMax ?? null, p_min_savings: p.minSavings ?? null,
-        p_max_min_members: p.maxMinMembers ?? null, p_group_status: p.groupStatus || null,
-        p_region: p.region && p.region !== 'all' ? p.region : null }, { retry: true }),
-      get: id => call('products.get', () => impl.products.get(id), 'get_product', { p_id: String(id) }, { retry: true }),
+      search: searchProducts,
+      get: async id => displayProduct(await getProduct(id)),
+      buyerCategories,
       categories: () => call('products.categories', () => impl.products.categories(), 'list_categories', {}, { retry: true })
     },
 

@@ -123,7 +123,9 @@ div.catalog-toolbar .catalog-advanced select{height:40px;min-height:40px;min-wid
 div.catalog-toolbar .catalog-advanced label.hub-check{display:flex;align-items:center;gap:7px;height:40px;min-height:40px;padding:0 14px;border:1.5px solid var(--line,#e3ebdb);border-radius:999px;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
 div.catalog-toolbar .catalog-advanced label.hub-check:has(input:checked){border-color:var(--green,#0d6b47);background:#eef8ee;color:var(--green-dark,#08472f)}
 @media (max-width:860px){
-  div.catalog-toolbar{grid-template-columns:1fr;grid-template-areas:"search" "sort" "filters"}
+  div.catalog-toolbar{grid-template-columns:minmax(0,1fr);grid-template-areas:"search" "sort" "filters"}
+  div.catalog-toolbar .catalog-search input,div.catalog-toolbar .catalog-price-range input{min-width:0}
+  div.catalog-toolbar .catalog-advanced label{min-width:0}
   div.catalog-toolbar .catalog-sortbox .catalog-sort{width:100%;min-width:0}
   div.catalog-toolbar .catalog-price-range{flex-wrap:wrap;width:100%}
   div.catalog-toolbar .catalog-price-range input{flex:1 1 90px;width:auto}

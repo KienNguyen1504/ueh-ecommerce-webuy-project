@@ -205,11 +205,26 @@
 
 body.wbr-has-fab #weby-assistant { right:auto; left:16px; }
 body.wbr-has-fab .assistant-panel { left:0; right:auto; }
-/* On the small catalog grid keep the product buttons reachable. Rewards remain in the header. */
-@media(max-width:600px){
-  body:has(#product-grid,.detail-grid,#checkout-form,#cart-items) .wbr-fab { display:none }
-  body:has(#product-grid,.detail-grid,#checkout-form,#cart-items) #weby-assistant .assistant-launch { width:44px;min-height:44px;justify-content:center;padding:0 }
-  body:has(#product-grid,.detail-grid,#checkout-form,#cart-items) .assistant-launch b { display:none }
+/* Mobile shortcuts stay in document flow. Only the open conversation floats. */
+.mobile-checkin { display:none }
+@media(max-width:900px) {
+  body .wbr-fab { display:none!important }
+  #weby-assistant {
+    position:static; display:flex; flex-wrap:wrap; justify-content:center;
+    align-items:center; gap:10px; margin:20px 12px;
+  }
+  .policy-page #weby-assistant { display:none }
+  #weby-assistant .assistant-launch { min-height:44px; box-shadow:none }
+  #weby-assistant .assistant-launch b { font-size:14px }
+  body.wbr-has-fab .mobile-checkin {
+    display:inline-flex; align-items:center; min-height:44px; padding:0 16px;
+    background:var(--wb-lime-500); color:#103c2d; border:0; border-radius:24px;
+    font:inherit; font-size:14px; font-weight:800; cursor:pointer;
+  }
+  #weby-assistant .assistant-panel {
+    position:fixed; z-index:1100; left:0; right:0; margin:auto;
+    bottom:max(12px,env(safe-area-inset-bottom)); max-height:calc(100dvh - 36px);
+  }
 }
 @media(max-width:599px) {
   .group-chat form { padding-bottom:max(12px,env(safe-area-inset-bottom)); }
@@ -277,3 +292,5 @@ body:has(.detail-grid) .detail-secondary-actions .group-deadline { min-width:165
   .detail-grid #detail-add-cart { width:100% }
   .site-header .header-search { width:100%; max-width:none }
 }
+
+#profile-login[hidden], #profile-form[hidden] { display:none!important }
