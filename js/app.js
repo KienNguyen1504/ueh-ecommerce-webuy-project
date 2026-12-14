@@ -557,6 +557,31 @@ const normalizeSearchText = (text) =>
     if(cat==='all')searchParams.delete('category');else searchParams.set('category',cat);
     const query=searchParams.toString();history.replaceState(null,'',location.pathname+(query?'?'+query:''));renderCatalog();
   };
+  function renderCartPopularity(p) {
+    const box = document.getElementById('cart-popularity');
+    if (!box) return;
+    let count = p.cartUserCount;
+    if (window.WeBuyAPI?.mode === 'mock' && !liveCommerce && !lan && count == null) {
+      // Other shoppers in the offline catalogue, indexed by product ID.
+      const shoppers = [128, 86, 54, 92, 71, 63, 115, 47, 82, 135, 66, 102,
+        39, 94, 57, 84, 149, 76, 103, 68, 117, 53, 89, 126][Number(p.id) - 1];
+      if (shoppers != null) count = shoppers + Number(cart.some(item => item.productId === p.id));
+    }
+    const saving = p.retail - p.group;
+    const label = box.querySelector('span');
+    const value = document.createElement('b');
+    if (Number.isInteger(count) && count > 0) {
+      value.textContent = count.toLocaleString('vi-VN') + ' người';
+      label.replaceChildren(value, ' đã thêm vào giỏ');
+    } else if (saving > 0) {
+      value.textContent = money(saving);
+      label.replaceChildren('Mua chung tiết kiệm ', value, ' mỗi sản phẩm');
+    } else {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+  }
   const renderDetail=()=>{
     if(page!=='product-detail.html')return;
     if (liveCommerce && liveCommerce.product === undefined) return;
@@ -601,21 +626,7 @@ const normalizeSearchText = (text) =>
       if(paragraph)paragraph.textContent=p.description;
       const spec=desc.querySelector('.spec-table tbody');if(spec)spec.innerHTML=`<tr><th>Tên sản phẩm</th><td>${safe(p.name)}</td></tr><tr><th>Danh mục</th><td>${safe(p.category)}</td></tr><tr><th>Giá mua lẻ</th><td>${money(p.retail)}</td></tr><tr><th>Giá mua chung</th><td>${money(p.group)} (từ ${p.minMembers} người)</td></tr><tr><th>Tình trạng</th><td>${liveCommerce ? 'Đang bán · Đặt đơn thử nghiệm' : 'Đang bán'}</td></tr>`;
     }
-    const popularity = document.getElementById('cart-popularity');
-    if (popularity) {
-      const actual = Number.isInteger(p.cartUserCount) && p.cartUserCount > 0;
-      const saving = p.retail - p.group;
-      const label = popularity.querySelector('span');
-      const value = document.createElement('b');
-      popularity.hidden = !actual && !(saving > 0);
-      if (actual) {
-        value.textContent = p.cartUserCount.toLocaleString('vi-VN');
-        label.replaceChildren(value, ' người đang có sản phẩm này trong giỏ');
-      } else if (saving > 0) {
-        value.textContent = money(saving);
-        label.replaceChildren('Mua chung tiết kiệm ', value, ' mỗi sản phẩm');
-      }
-    }
+    renderCartPopularity(p);
     if (liveCommerce) return;
     const currentGroups=groups.filter(g=>g.productId===p.id).sort((a,b)=>(groupState(a)==='open'?0:1)-(groupState(b)==='open'?0:1));
     const open=currentGroups.filter(g=>groupState(g)==='open');
@@ -825,6 +836,7 @@ const normalizeSearchText = (text) =>
       const quantity=Number(document.getElementById('detail-qty')?.value);
       if(!Number.isInteger(quantity)||quantity<1||quantity>99){flash('Vui lòng nhập số lượng nguyên từ 1 đến 99.','error');return;}
       addCart(target.dataset.addDetailCart,'retail',null,quantity);
+      if (!liveCommerce) renderCartPopularity(product(target.dataset.addDetailCart));
     }
     if(target.matches('[data-join-group]')){if(target.dataset.joinGroup)joinGroup(target.dataset.joinGroup);}
     if (target.matches('[data-cancel-order]')) {

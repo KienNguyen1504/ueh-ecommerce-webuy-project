@@ -95,6 +95,23 @@ with (
     c = setup("c")
     d = setup("b")
     try:
+        preview = b.new_page(viewport={"width": 390, "height": 844})
+        preview.route("**/*", offline)
+        preview.add_init_script("""
+            localStorage.setItem('webuy_api_mode', 'mock');
+            localStorage.setItem('webuy_location_prompted', '1');
+        """)
+        view(preview, "product-detail.html?id=1")
+        counter = preview.locator("#cart-popularity")
+        assert counter.inner_text().strip() == "128 người đã thêm vào giỏ"
+        for _ in range(2):
+            preview.click("#detail-add-cart")
+            assert counter.inner_text().strip() == "129 người đã thêm vào giỏ"
+        view(preview, "product-detail.html?id=2")
+        assert counter.inner_text().strip() == "86 người đã thêm vào giỏ"
+        preview.close()
+        print("PASS offline cart counts by unique shopper and product", flush=True)
+
         view(a, "product-detail.html?id=1")
         a.locator("#detail-add-cart").scroll_into_view_if_needed()
         a.evaluate(
