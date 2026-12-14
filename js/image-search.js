@@ -61,14 +61,20 @@
     return c.toDataURL('image/jpeg',.78).split(',')[1];
   }
   const card=(p,pct,reason)=>`<a class="image-match-card" href="product-detail.html?id=${encodeURIComponent(p.id)}"><img src="${esc(p.image)}" alt="${esc(p.name)}"><span><b>${esc(p.name)}</b><small>${esc(p.category)} · ${money(p.group)}</small><em>Độ giống ${pct}%${reason?' · '+esc(reason):''}</em></span><strong>→</strong></a>`;
-  async function searchLocal(){
+  async function exactMatch(){
     const q=features(previewImg);
-    const scored=(await Promise.all(products.map(async p=>{const f=await featureOf(p);return f?{p,s:score(q,f)}:null;}))).filter(x=>x && x.s>=.78).sort((a,b)=>b.s-a.s).slice(0,3);
-    return `<div class="image-search-result-heading"><b>${scored.length} sản phẩm giống nhất</b><span>Ước tính bằng màu sắc và hình dáng, không phải nhận diện AI</span></div>`+(scored.length?scored.map(({p,s})=>card(p,Math.round(s*100))).join(''):'<p>Chưa tìm được sản phẩm phù hợp. Hãy thử ảnh khác.</p>');
+    const ranked=(await Promise.all(products.map(async p=>{const f=await featureOf(p);return f?{p,s:score(q,f)}:null;}))).filter(Boolean).sort((a,b)=>b.s-a.s);
+    const best=ranked[0];
+    if(!best || best.s<.995 || (ranked[1] && best.s-ranked[1].s<.015))return null;
+    return '<div class="image-search-result-heading"><b>1 sản phẩm khớp ảnh</b></div>'+card(best.p,Math.min(100,Math.round(best.s*100)),'Khớp ảnh trong danh mục');
+  }
+  async function searchLocal(){
+    return '<p>Chưa xác định được sản phẩm đủ chính xác. Hãy thử ảnh rõ hơn hoặc tìm theo tên sản phẩm.</p>';
   }
   async function searchAI(){
     const res=await api().assistant.imageSearch(shrink(previewImg),'image/jpeg');
-    const list=(res.matches||[]).map(m=>({p:products.find(x=>String(x.id)===String(m.id))||m,m}));
+    const matches=(res.matches||[]).filter(m=>Number(m.score)>=80).sort((a,b)=>b.score-a.score);
+    const list=(matches[0]?.score>=95?matches.slice(0,1):matches).map(m=>({p:products.find(x=>String(x.id)===String(m.id))||m,m}));
     return `<div class="image-search-result-heading"><b>${list.length?list.length+' sản phẩm phù hợp':'Chưa thấy sản phẩm phù hợp'}</b></div>`
       +(res.description?`<p class="image-search-ai-note">AI nhận ra: ${esc(res.description)}</p>`:'')
       +(list.length?list.map(({p,m})=>card(p,m.score,m.reason)).join(''):'<p>WeBuy chưa có sản phẩm giống ảnh này. Hãy thử ảnh rõ món đồ hơn.</p>');
@@ -78,8 +84,8 @@
     submit.disabled=true;box.innerHTML='<p class="image-search-loading">Đang phân tích ảnh…</p>';error.hidden=true;
     try{
       await previewImg.decode?.();
-      let html=null;
-      if(api()&&!aiOff){
+      let html=await exactMatch();
+      if(html===null&&api()&&!aiOff){
         try{html=await searchAI();}
         catch(e){
           if(e&&(e.status===429||e.status===400)){error.textContent=e.message;error.hidden=false;}
