@@ -263,7 +263,7 @@
     }
     if (groupItems.length) {
       document.querySelector('.page-title-row h1').textContent = 'Thanh toán mua chung';
-      document.querySelector('.page-title-row h1 + p').textContent = 'Điền thông tin nhận hàng và kiểm tra tổng tiền trước khi thanh toán.';
+      document.querySelector('.page-title-row h1 + p').textContent = 'Bạn nhận suất khi thanh toán thành công. Nếu hết hạn mà nhóm chưa đủ người thanh toán, bạn được hoàn 100% số tiền đã trả.';
     }
     const deadline = groupItems.map(i => i.holdExpiresAt).filter(Boolean).sort((a, b) => Date.parse(a) - Date.parse(b))[0];
     summary.innerHTML = (deadline ? `<p>Giữ tạm · Chưa thanh toán · Còn <strong data-live-deadline="${esc(deadline)}"></strong></p>` : '') + ready.map(item => `<div class="checkout-line wb-checkout-product">${API.ui.productThumbnail(item)}<span>${esc(item.name)} <small>× ${item.quantity}</small></span>

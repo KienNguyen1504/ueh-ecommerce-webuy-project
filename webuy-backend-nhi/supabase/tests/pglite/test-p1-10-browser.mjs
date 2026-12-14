@@ -2,7 +2,7 @@
 // Front-end -> local Edge handlers -> in-memory application DB, with separate sessions.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { createHmac, randomBytes } from 'node:crypto';
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
@@ -329,6 +329,50 @@ async function journey({product,subtotal,fee,via}) {
   await record(b,'.wb-sum',product+'-receipt');
   await b.context().close();await profile.context().close();await list.context().close();
 }
+async function groupPayment() {
+  const user=await actor('buyer-group','buyer');
+  const b=await view(user,true);
+  const created=await rpc(db,user.id,'create_buying_group',{
+    p_product_id:'16',p_region_code:'hcm',p_duration_hours:24,p_request_key:randomUUID()
+  });
+  assert.equal(created.status,200);
+  const group=created.body.group.id;
+  const paidCount=async()=> (await rpc(db,user.id,'get_buying_group',{p_group_id:group})).body.group.confirmedCount;
+  assert.equal(await paidCount(),0);
+  await go(b,'product-detail.html?id=16&group='+group);
+  await b.locator('#detail-group-min').getByText(/Thanh toán để nhận suất/).waitFor();
+  await b.locator('#join-group-btn').click();
+  await b.locator('.page-title-row p').getByText(/Bạn nhận suất khi thanh toán thành công/).waitFor();
+  await record(b,'.page-title-row','group-checkout');
+  await b.locator('#ghn-province').selectOption('202');
+  await b.locator('#ghn-district').selectOption('1442');
+  await b.locator('#ghn-ward').selectOption('00123');
+  fixture.total=389000;
+  await b.locator('#checkout-quote .checkout-total strong').getByText(/389\.000/).waitFor();
+  await b.fill('#checkout-name','Khách kiểm thử');
+  await b.fill('#checkout-phone','0900000000');
+  await b.fill('#checkout-address','12 Đường thử nghiệm');
+  await b.locator('#checkout-form button[type=submit]').click();
+  const pay=b.locator('[data-outcome=vnpay]');
+  await pay.waitFor();
+  assert.equal(await paidCount(),0);
+  const before=fixture.creates.length;
+  await pay.click();
+  await b.locator('.wb-status-PAID_DEMO').waitFor();
+  assert.equal(await paidCount(),1);
+  assert.equal(fixture.creates.length,before);
+  await record(b,'.paid-hero','group-paid');
+  const cancel=b.locator('[data-action=cancel]');
+  await cancel.waitFor();
+  await cancel.click();
+  await b.locator('.wb-status-CANCELLED').waitFor();
+  await b.locator('.wb-alert-ok').getByText(/Đã hoàn 389\.000/).waitFor();
+  assert.equal(await paidCount(),0);
+  await record(b,'.wb-alert-ok:not(#pay-message)','group-refund');
+  await b.context().close();
+  console.log('PASS group paid slots 0 -> 1 -> 0, no dispatch, refunded 389000');
+}
+
 const shop=await actor('seller'),admin=await actor('admin');
 try {
   await sql("update stores set owner_id=$1 where id=(select store_id from products where id='2')",[shop.id]);
@@ -358,9 +402,10 @@ try {
     }
   }
   await consolePage.context().close();
-  assert.deepEqual(fixture.events,['00','00']);
+  await groupPayment();
+  assert.deepEqual(fixture.events,['00','00','00']);
   assert.deepEqual(fixture.errors,[]);
-  console.log('PASS P1-10 browser: two independent checkouts, payment, dispatch, buyer status and receipt reload');
+  console.log('PASS P1-10 browser: two retail checkouts, one group payment, dispatch, receipt reload and group refund');
 } finally {
   await browser?.close();
   runner?.kill();
