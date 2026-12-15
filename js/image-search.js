@@ -36,7 +36,6 @@
   const loadImg=src=>new Promise((ok,no)=>{const i=new Image();const t=setTimeout(()=>no(new Error('Image timeout')),1200);i.onload=()=>{clearTimeout(t);ok(i);};i.onerror=()=>{clearTimeout(t);no(new Error('Image unavailable'));};i.src=src;});
   async function featureOf(p){
     if(FEAT[p.id])return FEAT[p.id];
-    if(api())return null;
     try{return features(await loadImg(p.image));}catch{return null;} // ảnh sản phẩm người bán (nếu đọc được)
   }
 
@@ -66,7 +65,7 @@
     const q=features(previewImg);
     const ranked=(await Promise.all(products.map(async p=>{const f=await featureOf(p);return f?{p,s:score(q,f)}:null;}))).filter(Boolean).sort((a,b)=>b.s-a.s);
     const best=ranked[0];
-    if(!best || best.s<.995 || (ranked[1] && best.s-ranked[1].s<.015))return null;
+    if(!best || best.s<.985 || (ranked[1] && best.s-ranked[1].s<.015))return null;
     return '<div class="image-search-result-heading"><b>1 sản phẩm khớp ảnh</b></div>'+card(best.p,Math.min(100,Math.round(best.s*100)),'Khớp ảnh trong danh mục');
   }
   async function searchLocal(){
@@ -87,10 +86,10 @@
       await previewImg.decode?.();
       let html=await exactMatch();
       if(html===null&&api()&&!aiOff){
-        try{let timer;try{html=await Promise.race([searchAI(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('AI timeout')),15000);})]);}finally{clearTimeout(timer);}}
+        try{let timer;try{html=await Promise.race([searchAI(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('AI timeout')),30000);})]);}finally{clearTimeout(timer);}}
         catch(e){
           if(e&&(e.status===429||e.status===400)){error.textContent=e.message;error.hidden=false;}
-          else { error.textContent='AI phản hồi chậm. Bạn thử tìm lại nhé.';error.hidden=false; }
+          else { error.textContent=e?.message==='AI timeout'?'AI phản hồi quá thời gian chờ. Bạn thử lại nhé.':'Không kết nối được dịch vụ tìm ảnh. Bạn thử lại nhé.';error.hidden=false; }
         }
       }
       if(html===null&&error.hidden)html=await searchLocal();
