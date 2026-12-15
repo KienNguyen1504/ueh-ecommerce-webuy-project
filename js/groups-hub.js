@@ -40,9 +40,9 @@
     // Nhóm còn OPEN trên DB nhưng đã quá hạn (chưa được dọn) thì không hiện như đang mở (P1-07)
     const ended = Date.parse(g.endsAt) <= Date.now();
     const state = g.status === 'OPEN' ? (ended ? 'expired' : g.occupied >= g.capacity ? 'full' : 'open')
-      : g.status === 'FULL' || g.status === 'COMPLETED' ? 'full' : 'expired';
+      : g.status === 'COMPLETED' || (g.status === 'FULL' && Number(g.confirmedCount) >= g.capacity) ? 'full' : g.status === 'FULL' && !ended ? 'holding' : 'expired';
     return {
-      id: g.id, need: g.capacity, count: g.occupied, missing: Math.max(0, g.capacity - g.occupied),
+      id: g.id, need: g.capacity, count: Number(g.confirmedCount) || 0, missing: Math.max(0, g.capacity - g.occupied),
       endsAt: Date.parse(g.endsAt), regionCode: g.regionCode, state, mine: !!item.myReservation, isDemo: false,
       product: { ...local, id: String(p.id), name: p.name || local.name, image: window.WeBuyAPI.imageUrl(p.image || local.image),
         retail: p.retail ?? local.retail, group: p.group ?? local.group, category: local.category || p.categoryId || '' }
@@ -82,14 +82,14 @@
     const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000);
     return h ? `Còn ${h} giờ ${m} phút` : `Còn ${Math.max(1, m)} phút`;
   };
-  const stateLabel = s => s === 'open' ? 'Đang mở' : s === 'full' ? 'Đã đủ người' : 'Đã hết hạn';
+  const stateLabel = s => s === 'open' ? 'Đang mở' : s === 'full' ? 'Đã đủ người' : s === 'holding' ? 'Đang chờ thanh toán' : 'Đã hết hạn';
   function card(g, extra = '') {
     const p = g.product, href = `product-detail.html?id=${encodeURIComponent(p.id)}&group=${encodeURIComponent(g.id)}`;
     return `<article class="hub-group-card"><a class="hub-group-image" href="${href}"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy"><span class="hub-state state-${g.state}">${stateLabel(g.state)}</span></a>
       <div class="hub-card-body"><span class="hub-category">${esc(p.category)}</span><h2><a href="${href}">${esc(p.name)}</a></h2>
       <div class="hub-price"><strong>${money(p.group)}</strong><del>${money(p.retail)}</del></div>
       <div class="hub-progress"><span style="width:${Math.min(100, g.count / Math.max(1, g.need) * 100)}%"></span></div>
-      <div class="hub-facts"><span>${g.count}/${g.need} thành viên</span><span>${g.missing ? `Thiếu ${g.missing} người` : 'Đã đủ thành viên'}</span></div>
+      <div class="hub-facts"><span>${g.count}/${g.need} đã thanh toán</span><span>${g.missing ? `Còn ${g.missing} slot` : 'Hết slot trống'}</span></div>
       <div class="hub-facts"><span>📍 ${esc(regionName(g.regionCode))}</span><span>⏱ ${timeLeft(g.endsAt)}</span></div>${extra}
       <div class="hub-cta"><a class="hub-card-action hub-card-action-primary" href="${href}">${g.state === 'open' ? 'Xem & tham gia' : 'Xem nhóm'}</a>
       ${g.state === 'open' ? `<button type="button" class="hub-card-action hub-card-action-share" data-share-group="${esc(g.id)}" data-share-product="${esc(p.id)}" aria-label="Chia sẻ nhóm ${esc(p.name)}">Chia sẻ cho bạn bè</button>` : ''}
@@ -222,7 +222,7 @@
   matchForm?.addEventListener('submit', runMatch);
 
   function syncRegion() {
-    try { filters.region = JSON.parse(localStorage.getItem(LOCATION_KEY))?.code || 'all'; } catch { filters.region = 'all'; }
+    filters.region = 'all';
     regionSelect.value = filters.region;
     if (matchForm) matchForm.querySelector('[name=region]').value = filters.region;
     render();
