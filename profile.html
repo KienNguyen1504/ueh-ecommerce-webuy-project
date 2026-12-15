@@ -159,7 +159,7 @@
        <p class="muted">
         Th&agrave;nh vi&ecirc;n trải nghiệm WeBuy
        </p>
-       <nav aria-label="&Dstrok;iều hướng hồ sơ" class="profile-links">
+       <nav aria-label="&Dstrok;iều hướng hồ sơ" class="profile-links"><a href="#my-security">Bảo mật tài khoản</a>
         <a href="#my-details">
          Th&ocirc;ng tin c&aacute; nh&acirc;n
         </a>
@@ -221,7 +221,14 @@
          </button>
         </form>
        </section>
-       <section class="panel profile-panel" id="my-groups">
+       <section class="panel profile-panel" id="my-security">
+<h2>Bảo mật tài khoản</h2><form class="profile-form" id="password-change">
+<div class="form-field"><label for="old-pass">Mật khẩu hiện tại</label><input id="old-pass" type="password" autocomplete="current-password" required></div>
+<div class="form-field"><label for="new-pass">Mật khẩu mới</label><input id="new-pass" type="password" autocomplete="new-password" minlength="6" required></div>
+<div class="form-field"><label for="confirm-pass">Xác nhận mật khẩu mới</label><input id="confirm-pass" type="password" autocomplete="new-password" minlength="6" required></div>
+<button class="btn btn-primary" type="submit">Cập nhật mật khẩu</button><p id="password-status" role="status"></p></form>
+<a href="login.html?stay=1">Quên mật khẩu?</a></section>
+<section class="panel profile-panel" id="my-groups">
         <p class="eyebrow">
          <span>
          </span>
@@ -360,7 +367,7 @@
   <script defer src="js/compare.js?v=photo1"></script>
   <script defer src="js/fx.js"></script>
   <script defer src="js/api-config.js"></script>
-  <script defer src="js/api-client.js?v=wb-invites-1214"></script>
+  <script defer src="js/api-client.js?v=password-1215"></script>
   <script defer src="js/shipping-ui.js?v=ghn-1214b"></script>
   <script defer src="js/auth-ui.js?v=wb-criteria-1"></script>
   <script defer src="js/supabase-commerce.js?v=wb-invites-1214"></script>
@@ -381,5 +388,18 @@
   <script defer src="js/notifications.js?v=wb-inbox-1"></script>
   <script defer src="js/feature-shell.js?v=wb-policy-hover-2"></script>
   <script defer src="js/motion.js"></script>
-</body>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+ const f=document.getElementById('password-change'), status=document.getElementById('password-status');
+ f.addEventListener('submit',async e=>{
+ e.preventDefault();const old=document.getElementById('old-pass').value, password=document.getElementById('new-pass').value;
+ if(password.length<6 || password!==document.getElementById('confirm-pass').value){status.textContent='Mật khẩu mới cần ít nhất 6 ký tự và phải khớp.';return;}
+ const b=f.querySelector('button');b.disabled=true;
+ try{const c=await WeBuyAPI.auth.passwordClient();const {data,error}=await c.auth.getUser();if(error||!data.user)throw Error('session');
+ const result=await c.auth.updateUser({password,currentPassword:old});if(result.error)throw result.error;
+ f.reset();await c.auth.signOut();location.replace('login.html?stay=1&reset=success');
+ }catch(e){status.textContent='Không đổi được mật khẩu. Kiểm tra mật khẩu hiện tại hoặc đăng nhập lại.';}finally{b.disabled=false;}
+ });
+});
+</script></body>
 </html>
