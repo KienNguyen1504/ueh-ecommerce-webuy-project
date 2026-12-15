@@ -725,6 +725,7 @@
     mode: isMock ? 'mock' : 'supabase',
     ApiError,
     newRequestId: uuid,
+    publicStore: id => v2('publicStore', 'get_public_store', { p_id: String(id) }, true),
 
     imageUrl(path, productId) {
       // Đơn cũ có thể thiếu ảnh. Dùng đúng sản phẩm trong catalog nếu còn.
