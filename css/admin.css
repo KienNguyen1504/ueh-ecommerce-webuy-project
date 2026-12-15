@@ -85,3 +85,6 @@
   .operations h2 { width:100% }
   .console .admin-bars small { font-size:10px }
 }
+
+/* Responsive safeguards */
+@media(max-width:960px){.console .workspace,.console .admin-page,.console .admin-root{min-width:0}.console .admin-table{display:block;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}.console .admin-table td{overflow-wrap:anywhere}.console .admin-filter{flex-wrap:wrap}.console .admin-filter :is(input,select){max-width:100%;min-width:0}} @media(max-width:520px){.console .admin-table .btn{min-height:44px}.console .admin-page :is(input,select,textarea){max-width:100%;min-width:0;font-size:16px}}
