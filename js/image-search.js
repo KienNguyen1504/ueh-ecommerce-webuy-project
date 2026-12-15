@@ -33,9 +33,10 @@
     let corr=0;for(let i=0;i<64;i++)corr+=a.g[i]*b.g[i];corr/=64;
     return .40*inter+.60*(Math.max(-1,Math.min(1,corr))+1)/2;
   }
-  const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src;});
+  const loadImg=src=>new Promise((ok,no)=>{const i=new Image();const t=setTimeout(()=>no(new Error('Image timeout')),1200);i.onload=()=>{clearTimeout(t);ok(i);};i.onerror=()=>{clearTimeout(t);no(new Error('Image unavailable'));};i.src=src;});
   async function featureOf(p){
     if(FEAT[p.id])return FEAT[p.id];
+    if(api())return null;
     try{return features(await loadImg(p.image));}catch{return null;} // ảnh sản phẩm người bán (nếu đọc được)
   }
 
@@ -86,10 +87,10 @@
       await previewImg.decode?.();
       let html=await exactMatch();
       if(html===null&&api()&&!aiOff){
-        try{html=await searchAI();}
+        try{let timer;try{html=await Promise.race([searchAI(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('AI timeout')),15000);})]);}finally{clearTimeout(timer);}}
         catch(e){
           if(e&&(e.status===429||e.status===400)){error.textContent=e.message;error.hidden=false;}
-          else { /* lỗi tạm thời: lần tìm sau vẫn thử AI */ }
+          else { error.textContent='AI phản hồi chậm. Bạn thử tìm lại nhé.';error.hidden=false; }
         }
       }
       if(html===null&&error.hidden)html=await searchLocal();
