@@ -151,6 +151,51 @@
     }
   });
 
+  const recoveryHash = new URLSearchParams(location.hash.slice(1));
+  const recovering = recoveryHash.get('type') === 'recovery' || recoveryHash.has('error') || params.has('recovery');
+  const recovery = document.createElement('form');
+  recovery.className = 'wb-form';
+  recovery.hidden = true;
+  recovery.innerHTML = '<h2>Đặt lại mật khẩu</h2><div class="wb-field"><label for="reset-pass">Mật khẩu mới</label><input id="reset-pass" type="password" autocomplete="new-password" minlength="6" required></div><div class="wb-field"><label for="reset-confirm">Xác nhận mật khẩu</label><input id="reset-confirm" type="password" autocomplete="new-password" minlength="6" required></div><button class="btn btn-primary" type="submit" disabled>Cập nhật mật khẩu</button><a href="login.html?stay=1">Quay lại đăng nhập</a>';
+  q('#form-login').after(recovery);
+  const forgot = document.createElement('button');
+  forgot.type = 'button'; forgot.className = 'btn'; forgot.textContent = 'Quên mật khẩu?';
+  q('#form-login').append(forgot);
+  forgot.addEventListener('click', async () => {
+    const email = q('#login-email').value.trim();
+    if (!emailOk(email)) { show('Nhập email đã đăng ký để khôi phục mật khẩu.'); q('#login-email').focus(); return; }
+    forgot.disabled = true;
+    try {
+      const c = await API.auth.passwordClient();
+      const {error} = await c.auth.resetPasswordForEmail(email, {redirectTo: new URL('login.html', location.href).href});
+      if (error) throw error;
+      show('Nếu email có tài khoản, hãy kiểm tra hộp thư và thư rác để đặt lại mật khẩu.', 'ok');
+    } catch(e) { show('Chưa gửi được email. Vui lòng thử lại sau.'); }
+    finally { setTimeout(()=>forgot.disabled=false, 60000); }
+  });
+  if (recovering) {
+    tabs.forEach(t=>t.hidden=true);
+    q('#form-login').hidden=true; q('#form-signup').hidden=true; recovery.hidden=false;
+    API.auth.passwordClient().then(c=>{
+      c.auth.onAuthStateChange((event,session)=>{
+        if(event==='PASSWORD_RECOVERY' && session) recovery.querySelector('button').disabled=false;
+      });
+      if(recoveryHash.has('error')) show('Liên kết không hợp lệ hoặc đã hết hạn. Hãy yêu cầu lại.');
+    }).catch(()=>show('Không kết nối được máy chủ.'));
+    recovery.addEventListener('submit',async e=>{
+      e.preventDefault();
+      const password=q('#reset-pass').value;
+      if(password.length<6 || password!==q('#reset-confirm').value) return show('Mật khẩu cần ít nhất 6 ký tự và phải khớp.');
+      const button=recovery.querySelector('button'); if(button.disabled)return; button.disabled=true;
+      try {
+        const c=await API.auth.passwordClient();
+        const {error}=await c.auth.updateUser({password}); if(error)throw error;
+        await c.auth.signOut(); location.replace('login.html?stay=1&reset=success');
+      } catch(e){show('Không cập nhật được mật khẩu. Hãy yêu cầu liên kết mới.');button.disabled=false;}
+    });
+    return;
+  }
+  if(params.get('reset')==='success') show('Đã đổi mật khẩu. Vui lòng đăng nhập lại.', 'ok');
   // Đã đăng nhập sẵn thì không cần ở lại trang này
   API.auth.getSession().then(s => { if (s && !params.has('stay')) return afterLogin(true); }).catch(() => show('Không tải được hồ sơ. Vui lòng đăng nhập lại.'));
 })();
