@@ -156,11 +156,11 @@
   const recovery = document.createElement('form');
   recovery.className = 'wb-form';
   recovery.hidden = true;
-  recovery.innerHTML = '<h2>Đặt lại mật khẩu</h2><div class="wb-field"><label for="reset-pass">Mật khẩu mới</label><input id="reset-pass" type="password" autocomplete="new-password" minlength="6" required></div><div class="wb-field"><label for="reset-confirm">Xác nhận mật khẩu</label><input id="reset-confirm" type="password" autocomplete="new-password" minlength="6" required></div><button class="btn btn-primary" type="submit" disabled>Cập nhật mật khẩu</button><a href="login.html?stay=1">Quay lại đăng nhập</a>';
+  recovery.innerHTML = '<h2>Đặt lại mật khẩu</h2><div class="wb-field"><label for="reset-pass">Mật khẩu mới</label><input id="reset-pass" type="password" autocomplete="new-password" minlength="6" required></div><div class="wb-field"><label for="reset-confirm">Xác nhận mật khẩu</label><input id="reset-confirm" type="password" autocomplete="new-password" minlength="6" required></div><button class="wb-btn wb-btn-primary" type="submit" disabled>Cập nhật mật khẩu</button><a href="login.html?stay=1">Quay lại đăng nhập</a>';
   q('#form-login').after(recovery);
   const forgot = document.createElement('button');
-  forgot.type = 'button'; forgot.className = 'btn'; forgot.textContent = 'Quên mật khẩu?';
-  q('#form-login').append(forgot);
+  forgot.type = 'button'; forgot.className = 'wb-forgot'; forgot.textContent = 'Quên mật khẩu?';
+  q('#form-login').querySelector('[type="submit"]').before(forgot);
   forgot.addEventListener('click', async () => {
     const email = q('#login-email').value.trim();
     if (!emailOk(email)) { show('Nhập email đã đăng ký để khôi phục mật khẩu.'); q('#login-email').focus(); return; }
@@ -172,6 +172,25 @@
       show('Nếu email có tài khoản, hãy kiểm tra hộp thư và thư rác để đặt lại mật khẩu.', 'ok');
     } catch(e) { show('Chưa gửi được email. Vui lòng thử lại sau.'); }
     finally { setTimeout(()=>forgot.disabled=false, 60000); }
+  });
+  document.querySelectorAll('.wb-form input[type="password"]').forEach(input => {
+    const wrap = document.createElement('div');
+    wrap.className = 'wb-password-wrap';
+    input.before(wrap); wrap.append(input);
+    const toggle = document.createElement('button');
+    toggle.type = 'button'; toggle.className = 'wb-password-toggle';
+    toggle.setAttribute('aria-controls', input.id);
+    const eye = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const render = () => {
+      const visible = input.type === 'text';
+      toggle.innerHTML = eye;
+      if (visible) toggle.querySelector('svg').insertAdjacentHTML('beforeend','<path d="M3 3l18 18"/>');
+      toggle.setAttribute('aria-label', visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+      toggle.setAttribute('aria-pressed', String(visible));
+      toggle.title = visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu';
+    };
+    toggle.addEventListener('click', () => { input.type = input.type === 'password' ? 'text' : 'password'; render(); });
+    wrap.append(toggle); render();
   });
   if (recovering) {
     tabs.forEach(t=>t.hidden=true);
