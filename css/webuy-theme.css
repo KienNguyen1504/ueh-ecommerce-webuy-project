@@ -275,3 +275,6 @@ body.home .header-search{display:none}
 /* ---------- Sửa sau kiểm thử ---------- */
 .brand-name{display:flex}
 .site-footer h3{color:#fff}
+
+/* Responsive safeguards */
+@media(max-width:1023px){.cart-layout>*,.checkout-layout>*,.bid-layout>*{min-width:0}.checkout-layout select,.checkout-layout input,.checkout-layout textarea{max-width:100%;min-width:0}.bid-layout{grid-template-columns:minmax(0,1fr)}.bid-panel{min-width:0;overflow-wrap:anywhere}.bid-panel table{display:block;max-width:100%;overflow-x:auto}} @media(max-width:760px){.cart-layout,.checkout-layout{grid-template-columns:minmax(0,1fr)}.checkout-layout .voucher-row{display:flex;flex-wrap:wrap;gap:8px}.checkout-layout .voucher-row input{flex:1 1 120px}.checkout-layout .form-panel{padding:16px}.checkout-layout :is(input,select,textarea){font-size:16px}.cart-layout .cart-item{min-width:0;overflow-wrap:anywhere}.checkout-layout .btn,.cart-layout .btn{min-height:44px}}
