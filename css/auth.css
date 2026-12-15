@@ -188,3 +188,15 @@
   .wb-skeleton { animation: none; }
   .wb-btn { transition: none; }
 }
+
+/* Account password controls */
+.wb-forgot { justify-self:end; border:0; background:transparent; color:var(--wb-green); font:700 14px var(--wb-font); cursor:pointer; padding:6px 0; margin-top:-5px; }
+.wb-forgot:hover { text-decoration:underline; text-underline-offset:4px; }
+.wb-forgot:disabled { opacity:.55; cursor:wait; }
+.wb-password-wrap { position:relative; min-width:0; }
+.wb-password-wrap input { box-sizing:border-box; width:100%; padding-right:52px; }
+.wb-password-toggle { position:absolute; right:5px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:40px; height:40px; border:0; border-radius:10px; background:transparent; color:var(--wb-muted); cursor:pointer; }
+.wb-password-toggle svg { width:21px; height:21px; }
+.wb-password-toggle:hover { background:#eef5ee; color:var(--wb-green); }
+.wb-password-toggle:focus-visible,.wb-forgot:focus-visible { outline:2px solid var(--wb-green); outline-offset:2px; }
+.wb-password-wrap input::-ms-reveal { display:none; }
