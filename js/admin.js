@@ -506,8 +506,8 @@
       const { items, total } = await API.admin.searchUsers({...f,limit});
       if (request === revision) users = new Map(items.map(u => [u.id,u]));
       const exportButton = items.length ? '<button class="btn btn-outline btn-sm" data-export-users>Xuất CSV trang này</button>' : '';
-      if (tab === 'coins') return searchForm(tab,f) + '<p class="muted">Số dư hiện tại. API chưa hỗ trợ xem sổ Xu và điều chỉnh số dư từ Admin.</p>' +
-        table(['Tài khoản','Họ tên','Vai trò','Số dư Xu'],items.map(u=>`<tr><td>${esc(u.email)}</td><td>${esc(u.name)}</td><td>${esc(roles[u.role])}</td><td>${u.coins ?? '–'}</td></tr>`)) + pagination(f,total);
+      if (tab === 'coins') return searchForm(tab,f) + '<p class="muted">Số dư hiện tại. Admin có thể tặng Xu cho tài khoản khác.</p>' +
+        table(['Tài khoản','Họ tên','Vai trò','Số dư Xu','Thao tác'],items.map(u=>`<tr><td>${esc(u.email)}</td><td>${esc(u.name)}</td><td>${esc(roles[u.role])}</td><td>${u.coins ?? '–'}</td><td>${u.id===currentUser?'–':`<button class="btn btn-outline btn-sm" data-grant-coins="${esc(u.id)}">+ Thêm Xu</button>`}</td></tr>`)) + pagination(f,total);
       return searchForm(tab,f) + exportButton + `<p class="muted">${tab==='sellers'?'Quản lý vai trò người bán. API chưa hỗ trợ duyệt hoặc đình chỉ riêng từng gian hàng.':'API hỗ trợ phân quyền. Chưa có chức năng khóa tài khoản hoặc xem lịch sử hoạt động.'}</p>` + table(['Tài khoản', 'Họ tên', 'Vai trò', 'Cửa hàng', 'Đơn', 'Xu', 'Thao tác'], items.map(u => {
         const self = u.id === currentUser;
         return `<tr><td>${esc(u.email)}${self ? '<br><strong>Bạn</strong>' : ''}</td><td>${esc(u.name)}<br><small>${esc(u.phone)}</small></td>
@@ -688,6 +688,14 @@
   document.addEventListener('click', e => {
     const t = e.target.closest('button');
     if (!t || !currentUser || saving) return;
+    if (t.hasAttribute('data-grant-coins')) {
+      const u=users.get(t.dataset.grantCoins); if(!u || u.id===currentUser) return;
+      const raw=prompt('Số Xu muốn thêm cho '+u.email+' (1–100000):'); if(raw===null)return;
+      const amount=Number(raw); if(!Number.isInteger(amount)||amount<1||amount>100000){flash('Số Xu không hợp lệ.',true);return;}
+      const reason=prompt('Lý do tặng Xu:','Hỗ trợ khách hàng'); if(!reason?.trim()||reason.length>100)return;
+      if(confirm('Thêm '+amount+' Xu cho '+u.email+'?')) act(()=>API.admin.grantCoins(u.id,amount,reason.trim(),crypto.randomUUID()),'Đã thêm Xu.');
+      return;
+    }
     if (t.hasAttribute('data-export-users')) {
       const cell = v => {
         let value = String(v ?? '').replace(/[\r\n\t]/g,' ');
