@@ -582,7 +582,7 @@
     const form = q('#sc-product-form');
     form.reset(); clearErrors(form);
     for (const key of ['name','category','description','retail','group','minMembers','groupDurationHours','stock','weight','length','width','height']) {
-      if (form.elements[key]) form.elements[key].value = item[key] ?? '';
+      const field = form.elements.namedItem(key); if (field) field.value = item[key] ?? '';
     }
     q('#sc-p-image-url').value = !USE_API && /^https?:\/\//i.test(item.image) ? item.image : '';
     q('#sc-editor-title').textContent = 'Chỉnh sửa sản phẩm';
