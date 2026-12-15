@@ -154,7 +154,8 @@
         id: g.id,
         productId: String(g.productId),
         need: Math.max(2, Number(g.capacity) || 2),
-        count: Number(g.occupied) || 0,
+        count: Number(g.confirmedCount) || 0,
+        occupied: Number(g.occupied) || 0,
         status: g.status,
         endsAt: Date.parse(g.endsAt) || 0,
         createdAt: 0
@@ -201,7 +202,7 @@
       async setStatus(id, status) { return fromApi(await API.seller.setStatus(id, status)); },
       async listGroups(products) {
         const published = products.filter(p => p.status === 'published');
-        const lists = await Promise.all(published.map(p => API.groups.list(p.id).then(r => r?.items || []).catch(() => [])));
+        const lists = await Promise.all(published.map(p => API.groups.list(p.id).then(r => r?.items || [])));
         return lists.flat().map(fromSnapshot).filter(g => g.id);
       },
       // Chỉ tải lại trang khi đổi tài khoản (đăng nhập/đăng xuất ở tab khác), không phải mỗi lần làm mới token
@@ -618,7 +619,7 @@
     let count, state;
     if (g.status) { // nhóm từ API: trạng thái do máy chủ tính
       count = Number(g.count) || 0;
-      state = ['FULL', 'COMPLETED'].includes(g.status) ? 'success' : g.status === 'OPEN' && now() < g.endsAt ? 'open' : 'expired';
+      state = g.status === 'COMPLETED' || (['OPEN','FULL'].includes(g.status) && count >= need) ? 'success' : ['OPEN','FULL'].includes(g.status) && now() < g.endsAt ? 'open' : 'expired';
     } else {
       count = Math.max(0, Number(g.demoCount) || 0) + (Array.isArray(g.members) ? g.members.length : 0);
       state = count >= need ? 'success' : now() >= Number(g.endsAt) ? 'expired' : 'open';
@@ -641,7 +642,7 @@
     if (!p) return '';
     const data = groupMeta(g);
     const label = data.state === 'open' ? `Còn khoảng ${data.left} giờ` : data.state === 'success' ? 'Đã đạt mức tối thiểu' : 'Đã hết thời gian';
-    return `<article class="sc-group-card"><div class="sc-group-card-head"><div><h3>${esc(p.name)}</h3><p>Mã nhóm: ${esc(g.id)}</p></div><span class="sc-state" data-state="${data.state}">${statusLabel(data.state)}</span></div><p><strong>${data.count}/${data.need}</strong> thành viên · ${label}</p><div class="sc-progress" role="img" aria-label="Tiến độ ${data.progress}%"><span style="width:${data.progress}%"></span></div><div class="sc-group-foot"><small class="sc-muted">${data.progress}% mục tiêu</small><button class="sc-small-btn" type="button" data-sc-group="${esc(g.id)}">Xem chi tiết →</button></div></article>`;
+    return `<article class="sc-group-card"><div class="sc-group-card-head"><div><h3>${esc(p.name)}</h3><p>Mã nhóm: ${esc(g.id)}</p></div><span class="sc-state" data-state="${data.state}">${statusLabel(data.state)}</span></div><p><strong>${data.count}/${data.need}</strong> đã thanh toán · ${Math.max(0,data.need-(g.occupied ?? data.count))} slot còn trống · ${label}</p><div class="sc-progress" role="img" aria-label="Tiến độ ${data.progress}%"><span style="width:${data.progress}%"></span></div><div class="sc-group-foot"><small class="sc-muted">${data.progress}% mục tiêu</small><button class="sc-small-btn" type="button" data-sc-group="${esc(g.id)}">Xem chi tiết →</button></div></article>`;
   }
 
   function renderOverview() {
@@ -700,7 +701,7 @@
     const {need,count,state,left} = groupMeta(g);
     const started = g.createdAt ? `<p><strong>Khởi tạo:</strong> ${esc(new Date(Number(g.createdAt)).toLocaleString('vi-VN'))}</p>` : '';
     const end = new Date(Number(g.endsAt)||now()).toLocaleString('vi-VN');
-    q('#sc-modal-root').innerHTML = `<div class="sc-modal-backdrop"><section class="sc-modal" role="dialog" aria-modal="true" aria-label="Chi tiết nhóm mua"><button class="sc-modal-close" type="button" data-sc-close aria-label="Đóng">×</button><span class="sc-eyebrow">NHÓM MUA LIÊN QUAN</span><h2>${esc(p?.name||'Sản phẩm')}</h2><p><strong>Mã nhóm:</strong> ${esc(g.id)}</p><p><strong>Trạng thái:</strong> ${statusLabel(state)}</p><p><strong>Thành viên:</strong> ${count}/${need}</p>${started}<p><strong>Kết thúc dự kiến:</strong> ${esc(end)}</p><p>${state==='open'?`Còn khoảng ${left} giờ để đạt điều kiện mua chung.`:state==='success'?'Nhóm đã đủ số lượng thành viên tối thiểu.':'Nhóm đã quá thời hạn mà chưa đủ người.'}</p>${p?.status === 'published' ? `<a class="sc-btn sc-btn-primary" href="product-detail.html?id=${encodeURIComponent(p.id)}&group=${encodeURIComponent(g.id)}#group-${encodeURIComponent(g.id)}">Xem nhóm trên WeBuy</a>` : ''}<button class="sc-btn sc-btn-secondary" type="button" data-sc-close>Đóng</button></section></div>`;
+    q('#sc-modal-root').innerHTML = `<div class="sc-modal-backdrop"><section class="sc-modal" role="dialog" aria-modal="true" aria-label="Chi tiết nhóm mua"><button class="sc-modal-close" type="button" data-sc-close aria-label="Đóng">×</button><span class="sc-eyebrow">NHÓM MUA LIÊN QUAN</span><h2>${esc(p?.name||'Sản phẩm')}</h2><p><strong>Mã nhóm:</strong> ${esc(g.id)}</p><p><strong>Trạng thái:</strong> ${statusLabel(state)}</p><p><strong>Thành viên:</strong> ${count}/${need} đã thanh toán</p><p><strong>Slot còn trống:</strong> ${Math.max(0,need-(g.occupied ?? count))}</p>${started}<p><strong>Kết thúc dự kiến:</strong> ${esc(end)}</p><p>${state==='open'?`Còn khoảng ${left} giờ để đạt điều kiện mua chung.`:state==='success'?'Nhóm đã đủ số lượng thành viên tối thiểu.':'Nhóm đã quá thời hạn mà chưa đủ người.'}</p>${p?.status === 'published' ? `<a class="sc-btn sc-btn-primary" href="product-detail.html?id=${encodeURIComponent(p.id)}&group=${encodeURIComponent(g.id)}#group-${encodeURIComponent(g.id)}">Xem nhóm trên WeBuy</a>` : ''}<button class="sc-btn sc-btn-secondary" type="button" data-sc-close>Đóng</button></section></div>`;
     q('.sc-modal-close', q('#sc-modal-root')).focus();
   }
 
