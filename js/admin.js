@@ -484,7 +484,11 @@
     async payments(request) {
       return '<p class="muted">Đối soát theo đơn hàng. Hoàn tiền chỉ áp dụng trong môi trường mô phỏng.</p>' + await views.orders(request);
     },
-    auctions() { return '<p class="admin-access">API chưa hỗ trợ kiểm duyệt yêu cầu và báo giá từ Admin Center.</p>'; },
+    async auctions() {
+      if (!cloud) return '<p>Chức năng cần Supabase.</p>';
+      const items = await API.bids('admin_list');
+      return '<p>100 yêu cầu gần nhất. Đóng yêu cầu đang mở bằng cách kết thúc thời hạn; không thay đổi báo giá đã chốt.</p>' + table(['Yêu cầu','Người mua','Số người','Giá mục tiêu','Hết hạn','Trạng thái','Báo giá','Thao tác'], items.map(b=>`<tr><td>${esc(b.productType)}</td><td>${esc(b.buyerId)}</td><td>${esc(b.people)}</td><td>${esc(b.targetPrice)}đ</td><td>${date(b.deadline)}</td><td>${esc(({open:'Đang mở',expired:'Đã đóng / hết hạn',locked:'Đã chốt'})[b.status]||b.status)}</td><td>${(b.quotes||[]).map(q=>`<div><b>${esc(q.seller)}</b> · ${esc(q.price)}đ · ${esc(q.leadTime)} ngày<br>${esc(q.note)}</div>`).join('')||'Chưa có'}</td><td>${b.status==='open'?`<button class="btn btn-outline btn-sm" data-close-demand="${esc(b.id)}">Đóng yêu cầu</button>`:'—'}</td></tr>`));
+    },
     async groups() {
       if (cloud) {
         return groupPanel(await API.admin.groups());
@@ -855,3 +859,5 @@
     render();
   } else lockAdmin('Không thể kết nối với máy chủ. Hãy tải lại trang.');
 })();
+
+document.addEventListener('click', async e=>{const b=e.target.closest('[data-close-demand]');if(!b||!confirm('Đóng yêu cầu đấu giá này?'))return;b.disabled=true;try{await window.WeBuyAPI.bids('admin_close',{id:b.dataset.closeDemand});location.reload();}catch(err){alert(err.message||'Không thể đóng yêu cầu');b.disabled=false;}});
