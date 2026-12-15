@@ -487,7 +487,7 @@
     async auctions() {
       if (!cloud) return '<p>Chức năng cần Supabase.</p>';
       const items = await API.bids('admin_list');
-      return '<p>100 yêu cầu gần nhất. Đóng yêu cầu đang mở bằng cách kết thúc thời hạn; không thay đổi báo giá đã chốt.</p>' + table(['Yêu cầu','Người mua','Số người','Giá mục tiêu','Hết hạn','Trạng thái','Báo giá','Thao tác'], items.map(b=>`<tr><td>${esc(b.productType)}</td><td>${esc(b.buyerId)}</td><td>${esc(b.people)}</td><td>${esc(b.targetPrice)}đ</td><td>${date(b.deadline)}</td><td>${esc(({open:'Đang mở',expired:'Đã đóng / hết hạn',locked:'Đã chốt'})[b.status]||b.status)}</td><td>${(b.quotes||[]).map(q=>`<div><b>${esc(q.seller)}</b> · ${esc(q.price)}đ · ${esc(q.leadTime)} ngày<br>${esc(q.note)}</div>`).join('')||'Chưa có'}</td><td>${b.status==='open'?`<button class="btn btn-outline btn-sm" data-close-demand="${esc(b.id)}">Đóng yêu cầu</button>`:'—'}</td></tr>`));
+      return '<p>100 yêu cầu gần nhất. Đóng yêu cầu đang mở bằng cách kết thúc thời hạn; không thay đổi báo giá đã chốt.</p>' + table(['Yêu cầu','Người mua','Số người','Giá mục tiêu','Hết hạn','Trạng thái','Báo giá','Thao tác'], items.map(b=>`<tr><td>${esc(b.productType)}</td><td>${esc(b.buyerId)}</td><td>${esc(b.people)}</td><td>${esc(b.targetPrice)}đ</td><td>${date(b.deadline)}</td><td>${esc(({open:'Đang mở',expired:'Đã đóng / hết hạn',locked:'Đã chốt'})[b.status]||b.status)}</td><td>${(b.quotes||[]).map(q=>`<div><b>${esc(q.seller)}</b> · ${esc(q.price)}đ · ${esc(q.leadTime)} ngày<br>${esc(q.note)}<br>${q.hidden?'Đã ẩn':'Đang hiển thị'} ${b.status!=='locked'?`<button class="btn btn-outline btn-sm" data-moderate-quote="${esc(q.id)}" data-hidden="${!q.hidden}">${q.hidden?'Khôi phục':'Ẩn báo giá'}</button>`:''}</div>`).join('')||'Chưa có'}</td><td>${b.status==='open'?`<button class="btn btn-outline btn-sm" data-close-demand="${esc(b.id)}">Đóng yêu cầu</button>`:'—'}</td></tr>`));
     },
     async groups() {
       if (cloud) {
@@ -869,3 +869,5 @@
 })();
 
 document.addEventListener('click', async e=>{const b=e.target.closest('[data-close-demand]');if(!b||!confirm('Đóng yêu cầu đấu giá này?'))return;b.disabled=true;try{await window.WeBuyAPI.bids('admin_close',{id:b.dataset.closeDemand});location.reload();}catch(err){alert(err.message||'Không thể đóng yêu cầu');b.disabled=false;}});
+
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-moderate-quote]');if(!b||!confirm(b.textContent.trim()+'?'))return;b.disabled=true;try{await window.WeBuyAPI.bids('admin_moderate',{quoteId:b.dataset.moderateQuote,hidden:b.dataset.hidden==='true'});location.reload();}catch(err){alert(err.message||'Không thể kiểm duyệt');b.disabled=false;}});
