@@ -998,6 +998,7 @@
       orders: ({ status = null, fulfillment = null, limit = 50, offset = 0 } = {}) => v2('admin.orders', 'admin_list_orders', { p_status: status, p_fulfillment: fulfillment, p_limit: limit, p_offset: offset }, true),
       cancelOrder: (id, reason) => v2('admin.cancelOrder', 'admin_cancel_order', { p_order_id: id, p_reason: reason || null }),
       users: ({ q = null, role = null, limit = 50 } = {}) => v2('admin.users', 'admin_list_users', { p_q: q, p_role: role, p_limit: limit }, true),
+      grantCoins: (userId, amount, reason, requestId) => v2('admin.grantCoins', 'admin_grant_coins', {p_user_id:userId,p_amount:amount,p_reason:reason,p_request_id:requestId}),
       setRole: (userId, role) => v2('admin.setRole', 'admin_set_user_role', { p_user_id: userId, p_role: role }),
       products: ({ q = null, status = null, limit = 100 } = {}) => v2('admin.products', 'admin_list_products', { p_q: q, p_status: status, p_limit: limit }, true),
       updateProduct: (id, d = {}) => v2('admin.updateProduct', 'admin_update_product', { p_id: String(id), p_status: d.status ?? null,
