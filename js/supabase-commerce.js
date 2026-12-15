@@ -232,9 +232,7 @@
       <span class="cart-kind">${item.kind === 'group' ? 'Mua chung' : 'Chưa chọn nhóm'}</span>
       <span class="cart-item-state">${item.kind === 'retail' ? 'Cần xác nhận suất mua chung' : item.available ? 'Sẵn sàng đặt đơn' : 'Chưa thể đặt đơn'}</span>
       <div class="cart-item-bottom"><div class="qty-inline">
-        ${item.kind === 'retail' ? groupAction('decrease', item.id, '−') : ''}
-        <span>${item.quantity}</span>
-        ${item.kind === 'retail' ? groupAction('increase', item.id, '+') : ''}
+        <span>1 suất</span>
       </div>${groupAction('remove', item.id, 'Xóa khỏi giỏ')}</div></div>
       <strong class="cart-line-price">${item.kind === 'retail' ? 'Chọn nhóm để xem giá' : item.lineTotal == null ? '—' : money(item.lineTotal)}</strong></article>`).join('')
       || '<p>Giỏ hàng đang trống.</p>';
@@ -478,7 +476,7 @@
     if (busy) return;
 
     const productId = rawId;
-    const quantity = Math.max(1, Math.min(99, Number(btn.dataset.qty || 1) || 1));
+    const quantity = 1;
 
     busy = true;
     btn.disabled = true;
@@ -543,10 +541,7 @@
           throw new API.ApiError(500, 'CART_ITEM_MISSING', 'Chưa tìm thấy dòng mua chung trong giỏ.');
         }
       } else if (action === 'retailCart' || action === 'retailCheckout') {
-        const quantity = Number(byId('detail-qty').value);
-        if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
-          throw new API.ApiError(400, 'INVALID_QUANTITY', 'Vui lòng nhập số lượng nguyên từ 1 đến 99.');
-        }
+        const quantity = 1;
         cart = await API.cart.add(product.id, 'retail', quantity);
         updateHeader();
         if (action === 'retailCheckout') location.href = 'cart.html';
