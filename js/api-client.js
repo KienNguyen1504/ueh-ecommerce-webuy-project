@@ -750,7 +750,8 @@
       signUp: data => run('auth.signUp', () => impl.auth.signUp(data)),
       signIn: data => run('auth.signIn', () => impl.auth.signIn(data)),
       signOut: () => run('auth.signOut', () => impl.auth.signOut()),
-      onChange: cb => impl.auth.onChange(cb)
+      onChange: cb => impl.auth.onChange(cb),
+      passwordClient: async () => { if (isMock) fail(400, 'SUPABASE_REQUIRED', 'Cần kết nối Supabase.'); return impl.client(); }
     },
 
     profile: {
