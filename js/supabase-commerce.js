@@ -269,14 +269,14 @@
       <strong>${money(item.lineTotal)}</strong></div>`).join('') +
       `<div class="checkout-total"><span>Tạm tính</span><strong>${money(ready.reduce((sum, item) => sum + item.lineTotal, 0))}</strong></div>
       <div class="voucher-box"><label for="voucher-code">Mã giảm giá</label><div class="voucher-row"><input id="voucher-code" autocomplete="off" maxlength="30" placeholder="VD: WEBUY10" value="${esc(promo.voucher)}"><button type="button" class="btn btn-outline" id="voucher-apply">Áp dụng</button></div>
-        <label class="voucher-coins"><input type="checkbox" id="use-coins" ${promo.coins ? 'checked' : ''}> Dùng Xu (1 Xu = 100đ, tối đa 10% tiền hàng, tối thiểu 10 Xu)</label></div>
+        <label class="voucher-coins"><input type="checkbox" id="use-coins" ${promo.coins ? 'checked' : ''}> Dùng Xu (1 Xu = 100đ, tối đa 10% tiền hàng, tối thiểu 10 Xu)</label><div id="coin-choice" ${promo.coins ? '' : 'hidden'}><label for="coin-amount">Số Xu muốn dùng</label><div class="voucher-row"><input id="coin-amount" type="number" min="10" step="1" value="${promo.coinAmount}" ${promo.coins ? '' : 'disabled'}><button type="button" class="btn btn-outline" id="coin-apply">Áp dụng Xu</button></div><p id="coin-limit" class="muted"></p></div></div>
       <div id="checkout-quote" aria-live="polite"><p class="muted">Đang tính phí ship và giảm giá trên máy chủ…</p></div>`;
     updateClocks();
     void refreshQuote();
   }
 
   /* QC V2: server tính phí ship theo khu vực, voucher và Xu. Trình duyệt chỉ hiển thị kết quả. */
-  const promo = { voucher: '', coins: false, quote: null };
+  const promo = { voucher: '', coins: false, coinAmount: 10, quote: null };
   let quoteSeq = 0;
   let destinationSeq = 0;
   const usesGhn = () => Boolean(byId('use-ghn')?.checked);
@@ -366,8 +366,8 @@
       box.innerHTML = '<p class="muted">Đang tính phí giao hàng…</p>';
       const area = byId('checkout-zone')?.value || region();
       const [q, ship] = await Promise.all([
-        API.checkout.quote(ids, area, promo.voucher || null, promo.coins ? 1000000 : 0),
-        usesGhn() && !waitingAddress ? API.checkout.shipping('quote_shipping', { ...destination(), cart_item_ids: ids, voucher_code: promo.voucher || null, use_coins: promo.coins ? 1000000 : 0 }) : null
+        API.checkout.quote(ids, area, promo.voucher || null, promo.coins ? promo.coinAmount : 0),
+        usesGhn() && !waitingAddress ? API.checkout.shipping('quote_shipping', { ...destination(), cart_item_ids: ids, voucher_code: promo.voucher || null, use_coins: promo.coins ? promo.coinAmount : 0 }) : null
       ]);
       if (seq !== quoteSeq) return;
       if (observedBalance !== undefined && observedBalance !== Number(q.coinBalance)) {
@@ -393,7 +393,11 @@
       }
       q.regionCode = ship?.regionCode || area;
       if (seq !== quoteSeq) return;
-      const err = q.voucherError || q.coinError;
+      const limit = Math.min(Number(q.coinBalance)||0, Number(q.coinCap)||0);
+      if (byId('coin-amount')) { byId('coin-amount').max = String(limit); }
+      if (byId('coin-limit')) byId('coin-limit').textContent = `Số dư ${q.coinBalance} Xu · Tối đa ${limit} Xu cho đơn này.`;
+      const invalidCoins = promo.coins && (promo.coinAmount > limit || promo.coinAmount < 10 || Number(q.coinUsed) !== promo.coinAmount);
+      const err = q.voucherError || q.coinError || (invalidCoins ? {message:'Số Xu đã chọn không hợp lệ. Hãy chọn lại trong giới hạn cho phép.'} : null);
       const insufficient = err?.code === 'COINS_NOT_APPLICABLE' && Number(q.coinBalance) < 10;
       if (!err && !waitingAddress) {
         promo.quote = q;
@@ -571,7 +575,7 @@
 
   function lockCheckoutShipping(form, locked) {
     for (const field of ['name', 'phone', 'address']) form.elements.namedItem(field).readOnly = locked;
-    for (const id of ['voucher-code', 'voucher-apply', 'use-coins','use-ghn','checkout-zone']) {
+    for (const id of ['voucher-code', 'voucher-apply', 'use-coins','coin-amount','coin-apply','use-ghn','checkout-zone']) {
       if (byId(id)) byId(id).disabled = locked;
     }
     if (usesGhn()) for (const el of form.querySelectorAll('#ghn-destination select')) el.disabled = locked;
@@ -589,6 +593,7 @@
       }
       // Another device may have spent Xu since the last quote. Never send a
       // changed total without showing it first. Preserve idempotent order retries.
+      if (promo.coins && Number(byId('coin-amount')?.value) !== promo.coinAmount) { byId('live-order-status').textContent = 'Hãy bấm Áp dụng Xu trước khi thanh toán.'; return; }
       if (promo.coins) {
         const quoted = promo.quote;
         const owner = session?.user.id;
@@ -728,9 +733,10 @@
       }
       document.addEventListener('click', e => {
         if (e.target.closest('#quote-retry')) void refreshQuote();
+        if (e.target.closest('#coin-apply')) { const input=byId('coin-amount'); if (!promo.coins || !input.reportValidity()) return; promo.coinAmount=Number(input.value); void refreshQuote(); }
         if (e.target.closest('#voucher-apply')) { byId('live-order-status').textContent = ''; promo.voucher = (byId('voucher-code')?.value || '').trim().toUpperCase(); void refreshQuote(); }
       });
-      document.addEventListener('change', e => { if (e.target.id === 'use-coins') { promo.coins = e.target.checked; void refreshQuote(); } });
+      document.addEventListener('change', e => { if (e.target.id === 'use-coins') { promo.coins = e.target.checked; byId('coin-choice').hidden = !promo.coins; byId('coin-amount').disabled = !promo.coins; void refreshQuote(); } });
       document.addEventListener('webuy:location', () => {
         if (checkoutRequest || usesGhn()) return;
         const zone = byId('checkout-zone');
@@ -766,7 +772,7 @@
       if (form) lockCheckoutShipping(form, false);
       snapshots = [];
       observedBalance = undefined;
-      promo.voucher = ''; promo.coins = false; promo.quote = null;
+      promo.voucher = ''; promo.coins = false; promo.coinAmount = 10; promo.quote = null;
       cart = { items: [], count: 0 };
       displayCart();
       renderGroups();
