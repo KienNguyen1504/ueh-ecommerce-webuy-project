@@ -350,7 +350,7 @@
 
   async function refreshQuote(retryWallet = true) {
     const box = byId('checkout-quote');
-    const ready = selectedItems();
+    const ready = selectedItems().filter(item => item.kind === 'group');
     if (!box || !ready.length || !session) return;
     if (checkoutRequest) return;
     const seq = ++quoteSeq;
@@ -362,15 +362,12 @@
     submit.disabled = true;
     try {
       const ids = ready.map(item => item.id);
-      if (usesGhn() && !destination().to_ward_code) {
-        box.innerHTML = '<p class="muted">Chọn đủ khu vực nhận hàng để tính phí GHN.</p>';
-        return;
-      }
+      const waitingAddress = usesGhn() && !destination().to_ward_code;
       box.innerHTML = '<p class="muted">Đang tính phí giao hàng…</p>';
       const area = byId('checkout-zone')?.value || region();
       const [q, ship] = await Promise.all([
         API.checkout.quote(ids, area, promo.voucher || null, promo.coins ? 1000000 : 0),
-        usesGhn() ? API.checkout.shipping('quote_shipping', { ...destination(), cart_item_ids: ids, voucher_code: promo.voucher || null, use_coins: promo.coins ? 1000000 : 0 }) : null
+        usesGhn() && !waitingAddress ? API.checkout.shipping('quote_shipping', { ...destination(), cart_item_ids: ids, voucher_code: promo.voucher || null, use_coins: promo.coins ? 1000000 : 0 }) : null
       ]);
       if (seq !== quoteSeq) return;
       if (observedBalance !== undefined && observedBalance !== Number(q.coinBalance)) {
@@ -398,7 +395,7 @@
       if (seq !== quoteSeq) return;
       const err = q.voucherError || q.coinError;
       const insufficient = err?.code === 'COINS_NOT_APPLICABLE' && Number(q.coinBalance) < 10;
-      if (!err) {
+      if (!err && !waitingAddress) {
         promo.quote = q;
         submit.disabled = false;
         updateClocks();
@@ -432,6 +429,10 @@
       const coinHtml = q.coinUsed
         ? `<div class="checkout-line"><span>Dùng ${q.coinUsed} Xu</span><strong>−${money(q.coinDiscount)}</strong></div>`
         : `<p class="muted">Số dư: ${Number(q.coinBalance)} Xu · Đơn này dùng được tối đa ${Number(q.coinCap)} Xu.</p>`;
+      if (waitingAddress) {
+        box.innerHTML = errHtml + voucherHtml + vDiscHtml + coinHtml + `<div class="checkout-line"><span>Tiền hàng sau ưu đãi</span><strong>${money(q.subtotal - (q.voucherDiscount || 0) - (q.coinDiscount || 0))}</strong></div><p class="muted">Chọn đủ địa chỉ nhận hàng để tính phí GHN và tiếp tục thanh toán.</p>`;
+        return;
+      }
       box.innerHTML = errHtml + voucherHtml + vDiscHtml + coinHtml +
         (support ? `<div class="checkout-line"><span>Phí vận chuyển gốc</span><strong>${money(q.shipping.baseFee)}</strong></div>
           <div class="checkout-line"><span>Hỗ trợ vận chuyển</span><strong>−${money(support)}</strong></div>` : '') +
