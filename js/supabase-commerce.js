@@ -20,9 +20,9 @@
   const paymentUrl = orderId => 'order-payment.html?id=' + encodeURIComponent(orderId);
   const gatewayUrl = orderId => 'payment-sandbox.html?order=' + encodeURIComponent(orderId);
   const active = slot => ['HOLD', 'CONFIRMED', 'ORDERED'].includes(slot?.status);
-  const canPay = (group, slot) => slot?.status === 'HOLD'
+  const canPay = (group, slot) => (group.isCreator || Number(group.confirmedCount)>0) && (slot?.status === 'HOLD'
     ? ['OPEN', 'FULL'].includes(group.status)
-    : group.status === 'OPEN' && !active(slot);
+    : group.status === 'OPEN' && !active(slot));
   const payLabel = slot => slot?.orderId && slot.status === 'HOLD' ? 'Tiếp tục thanh toán' : 'Xác nhận suất';
   const detailUrl = (productId, groupId) => 'product-detail.html?' + new URLSearchParams(
     groupId ? { id: productId, group: groupId } : { id: productId }
@@ -87,7 +87,7 @@
     const list = byId('available-groups');
     const requested = invitedGroup;
     const area = region();
-    const sorted = [...snapshots].sort((a, b) =>
+    const sorted = snapshots.filter(({group:g,myReservation:r})=>g.isCreator || Number(g.confirmedCount)>0 || r?.paid).sort((a, b) =>
       Number(b.group.id === requested) - Number(a.group.id === requested)
       || Number(b.group.regionCode === area) - Number(a.group.regionCode === area));
     const joinable = sorted.find(({ group, myReservation }) =>
@@ -102,7 +102,7 @@
     byId('missing-group').hidden = !requested || sorted.some(({ group }) => group.id === requested);
 
     const html = sorted.map(({ group: g, myReservation: r }) => {
-      const label = ({
+      const label = g.isCreator && !Number(g.confirmedCount) && ['OPEN','FULL'].includes(g.status) ? 'Chờ bạn thanh toán để mở nhóm' : ({
         OPEN: 'Đang ghép nhóm', FULL: 'Đã đủ chỗ · Chờ thanh toán',
         COMPLETED: 'Đã chốt nhóm', EXPIRED: 'Đã hết hạn', CANCELLED: 'Đã hủy'
       })[g.status];
@@ -120,7 +120,7 @@
         <div class="group-row"><strong>Nhóm ${esc(g.id.slice(-6).toUpperCase())}</strong><span class="group-status-label">${label}</span><b>${g.occupied}/${g.capacity} chỗ</b></div>
         <div class="mini-track"><span style="width:${100 * g.occupied / g.capacity}%"></span></div>
         <small>${esc(regionName)} · ${g.confirmedCount}/${g.capacity} đã thanh toán${end}</small>${slot}
-        <div class="group-tools">${actions.join('')}${groupAction('share', g.id, 'Chia sẻ nhóm')}${active(r) || g.canCancel ? `<button type="button" data-chat-group="${esc(g.id)}" data-chat-product="${esc(product.id)}">Chat nhóm</button>` : ''}</div>
+        <div class="group-tools">${actions.join('')}${Number(g.confirmedCount)>0 ? groupAction('share', g.id, 'Chia sẻ nhóm') : ''}${active(r) || g.canCancel ? `<button type="button" data-chat-group="${esc(g.id)}" data-chat-product="${esc(product.id)}">Chat nhóm</button>` : ''}</div>
       </article>`;
     }).join('') || '<p class="muted">Chưa có nhóm mua đang hoạt động.</p>';
     if (list.dataset.liveMarkup !== html) {
