@@ -229,8 +229,8 @@
     list.innerHTML = !session ? loginLink() : cart.items.map(item => `<article class="cart-item">
       <a href="${esc(detailUrl(item.productId, item.groupId))}"><img data-product-image="${esc(item.productId)}" src="${esc(API.imageUrl(item.image, item.productId))}" alt=""></a>
       <div class="cart-item-main"><a class="cart-item-title" href="${esc(detailUrl(item.productId, item.groupId))}">${esc(item.name)}</a>
-      <span class="cart-kind">${item.kind === 'group' ? 'Mua chung' : 'Mua lẻ'}</span>
-      <span class="cart-item-state">${item.available ? 'Sẵn sàng đặt đơn' : 'Chưa thể đặt đơn'}</span>
+      <span class="cart-kind">${item.kind === 'group' ? 'Mua chung' : 'Chưa chọn nhóm'}</span>
+      <span class="cart-item-state">${item.kind === 'retail' ? 'Cần xác nhận suất mua chung' : item.available ? 'Sẵn sàng đặt đơn' : 'Chưa thể đặt đơn'}</span>
       <div class="cart-item-bottom"><div class="qty-inline">
         ${item.kind === 'retail' ? groupAction('decrease', item.id, '−') : ''}
         <span>${item.quantity}</span>
