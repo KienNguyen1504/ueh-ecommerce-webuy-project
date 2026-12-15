@@ -236,12 +236,12 @@
         <span>${item.quantity}</span>
         ${item.kind === 'retail' ? groupAction('increase', item.id, '+') : ''}
       </div>${groupAction('remove', item.id, 'Xóa khỏi giỏ')}</div></div>
-      <strong class="cart-line-price">${item.lineTotal == null ? '—' : money(item.lineTotal)}</strong></article>`).join('')
+      <strong class="cart-line-price">${item.kind === 'retail' ? 'Chọn nhóm để xem giá' : item.lineTotal == null ? '—' : money(item.lineTotal)}</strong></article>`).join('')
       || '<p>Giỏ hàng đang trống.</p>';
     const ready = selectedItems();
-    byId('cart-subtotal').textContent = money(ready.reduce((total, item) => total + item.lineTotal, 0));
-    byId('cart-ready-count').textContent = ready.length + ' mục sẵn sàng';
-    byId('cart-pending-note').textContent = 'Tạm tính theo các mục có thể đặt đơn.';
+    byId('cart-subtotal').textContent = money(ready.filter(item=>item.kind==='group').reduce((total, item) => total + item.lineTotal, 0));
+    byId('cart-ready-count').textContent = ready.filter(item=>item.kind==='group').length + ' mục sẵn sàng';
+    byId('cart-pending-note').textContent = 'Tạm tính chỉ gồm suất mua chung hợp lệ. Các món chưa chọn nhóm chưa được tính.';
     const checkout = byId('cart-checkout');
     checkout.setAttribute('aria-disabled', String(!ready.length));
     checkout.classList.toggle('is-disabled', !ready.length);
@@ -676,23 +676,30 @@
     document.addEventListener('click', async event => {
       const btn=event.target.closest('#cart-checkout');
       if(!btn) return;
-      const item=selectedItems().find(x=>x.kind==='retail');
-      if(!item) return;
+      const pending=selectedItems().filter(x=>x.kind==='retail');
+      if(!pending.length) return;
       event.preventDefault(); event.stopImmediatePropagation();
-      if(busy || !session) return;
+      if(busy || !session || document.getElementById('cart-group-dialog')) return;
       busy=true;
       try {
-        const result=await API.groups.list(item.productId);
-        const groups=result.items.filter(x=>canPay(x.group,x.myReservation) && new Date(x.group.endsAt)>new Date());
         const dialog=document.createElement('dialog');
-        dialog.style.cssText='border:1px solid #ddd;border-radius:18px;padding:24px;max-width:min(440px,90vw);color:#104d39';
-        dialog.innerHTML='<h2>Mua chung</h2><p>'+esc(item.name)+'</p><p>'+ (groups.length?'Chọn nhóm đang mở để xác nhận suất.':'Chưa có nhóm mở. Bạn có muốn tạo nhóm mới không?')+'</p>';
-        const add=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn btn-outline';b.style.margin='5px';b.textContent=label;b.onclick=fn;dialog.append(b);};
-        for(const [i,g] of groups.entries()) add('Tham gia nhóm '+(i+1),()=>{location.href=detailUrl(item.productId,g.group.id);});
-        if(!groups.length) add('Tạo nhóm',()=>{location.href=detailUrl(item.productId)+'&createGroup=1';});
-        add('Quay lại giỏ hàng',()=>dialog.close());
-        dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-        document.body.append(dialog);dialog.showModal();
+        dialog.id='cart-group-dialog';
+        dialog.style.cssText='border:1px solid #ddd;border-radius:18px;padding:24px;max-width:min(520px,90vw);max-height:80vh;overflow:auto;color:#104d39';
+        dialog.innerHTML='<h2>Chọn nhóm mua</h2><p>Chọn nhóm cho từng sản phẩm. Xác nhận và thanh toán từng suất theo luồng mua chung.</p>';
+        const add=(parent,label,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn btn-outline';b.style.margin='5px';b.textContent=label;b.onclick=fn;parent.append(b);};
+        for(const item of pending){
+          const section=document.createElement('section');
+          const heading=document.createElement('h3');heading.textContent=item.name;section.append(heading);
+          try {
+            const result=await API.groups.list(item.productId);
+            const groups=result.items.filter(x=>canPay(x.group,x.myReservation) && Date.parse(x.group.endsAt)>Date.now());
+            for(const [i,g] of groups.entries()) add(section,'Tham gia nhóm '+(i+1),()=>{location.href=detailUrl(item.productId,g.group.id);});
+            if(!groups.length) add(section,'Tạo nhóm',()=>{location.href=detailUrl(item.productId)+'&createGroup=1';});
+          } catch(error) { const note=document.createElement('p');note.textContent=errorText(error);section.append(note); }
+          dialog.append(section);
+        }
+        add(dialog,'Quay lại giỏ hàng',()=>dialog.close());
+        dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
       }catch(error){toast(errorText(error),true);}finally{busy=false;}
     },true);
 
