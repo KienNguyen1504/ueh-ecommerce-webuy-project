@@ -154,8 +154,8 @@
     const p = { ...local, id: String(sp.id ?? g.productId), name: sp.name || local.name,
       image: api.imageUrl(sp.image || local.image), retail: sp.retail ?? local.retail, group: sp.group ?? local.group,
       category: local.category || sp.category || sp.categoryId || '', minMembers: sp.minMembers ?? local.minMembers };
-    const need = Number(g.capacity) || 0, count = Number(g.occupied) || 0;
-    return { p, id: g.id, region: g.regionCode, need, count, left: need - count, ends: Date.parse(g.endsAt), status: g.status };
+    const need = Number(g.capacity) || 0, count = Number(g.confirmedCount) || 0;
+    return { p, id: g.id, region: g.regionCode, need, count, left: Math.max(0, need - (Number(g.occupied) || 0)), ends: Date.parse(g.endsAt), status: g.status };
   }
   // Cùng một nhóm cho cả thẻ trên banner, giá và tiến độ.
   function paintOffer(row) {
@@ -195,7 +195,7 @@
   async function initNearGroups() {
     const box = document.getElementById('near-groups');
     if (!box) return;
-    const region = currentRegion();
+    const region = 'all';
     const seq = ++nearSeq;
     let source;
     if (api) {
@@ -231,7 +231,7 @@
       <li class="near-slot" style="--i:${i};--ring-off:${(1 - r.count / r.need).toFixed(3)}">
         <article class="near-card fx-tilt" data-product-ref="${esc(p.id)}">
           <a class="near-photo fx-skeleton" href="${detailURL(p)}" aria-label="Xem ${name}" draggable="false"><img src="${esc(p.image)}" alt="Ảnh minh họa ${name}" width="320" height="240" loading="lazy" decoding="async" draggable="false"></a>
-          <span class="near-badge">Còn thiếu ${r.left} người</span>
+          <span class="near-badge">Còn ${r.left} slot</span>
           <div class="near-ring" role="img" aria-label="Đã có ${r.count} trên ${r.need} thành viên">
             <svg viewBox="0 0 44 44" aria-hidden="true"><circle class="ring-bg" cx="22" cy="22" r="18"></circle><circle class="ring-fg" cx="22" cy="22" r="18" pathLength="1"></circle></svg>
             <b>${r.count}/${r.need}</b>
@@ -241,7 +241,7 @@
             <p class="near-cat">${esc(p.category)}</p>
             <h3><a href="${detailURL(p)}">${name}</a></h3>
             <div class="near-price"><strong>${money(p.group)}</strong><s>${money(p.retail)}</s></div>
-            <div class="near-people" aria-hidden="true">${people}<span>Đã có <b>${r.count}/${r.need}</b> người</span></div>
+            <div class="near-people" aria-hidden="true">${people}<span>Đã thanh toán <b>${r.count}/${r.need}</b></span></div>
             <time class="near-remaining" datetime="${new Date(r.ends).toISOString()}">${esc(hoursLeft(r.ends))}</time>
             <div class="near-foot">
               <a class="near-detail fx-press" href="${detailURL(p)}" aria-label="Xem chi tiết ${name}">Xem chi tiết</a>
@@ -486,6 +486,7 @@
   }
   void initNearGroups();
   document.addEventListener('webuy:location', () => { paintOffer(null); void initNearGroups(); });
+  document.addEventListener('webuy:groups', initNearGroups);
   window.addEventListener('pageshow', e => { if (e.persisted) void initNearGroups(); });
   if (api) {
     // Nhóm thay đổi theo người tham gia / hết hạn: tải lại định kỳ và khi quay lại tab
