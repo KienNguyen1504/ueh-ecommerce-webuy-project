@@ -47,7 +47,8 @@
       ['vouchers','Voucher & ưu đãi','M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM9 15l6-6M9 9h.1M15 15h.1'],
       ['coins','Xu WeBuy','M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M7 9l3 7 2-6 2 6 3-7'],
       ['auctions','Đấu giá ngược','M4 4v16h17M8 7l6 6 3-3 4 5M16 15h5v-5'],
-      ['reviews','Đánh giá & phản hồi','M3 3h18v14H9l-6 5zM7 8h10M7 12h6']]],
+      ['reviews','Đánh giá & phản hồi','M3 3h18v14H9l-6 5zM7 8h10M7 12h6'],
+      ['community','Hỏi đáp & cộng đồng','M12 22a10 10 0 1 0 0-20 10 10 0 1 0 0 20M9 9a3 3 0 1 1 4 3q-1 1-1 2M12 17h.01']]],
     ['Quản trị hệ thống', [
       ['analytics','Báo cáo & thống kê','M4 20V9M12 20V3M20 20v-6']]]
   ];
@@ -521,6 +522,38 @@
       return table(['Sản phẩm', 'Sao', 'Nội dung', 'Ngày', 'Trạng thái', ''], list.map(r => `<tr><td>${esc(r.productName)}</td><td>${r.rating}★</td><td>${esc(r.content)}</td>
         <td>${date(r.createdAt)}</td><td>${r.status === 'hidden' ? 'Đã ẩn' : 'Hiển thị'}</td>
         <td><button class="btn btn-outline btn-sm" data-review="${esc(r.id)}" data-status="${r.status === 'hidden' ? 'visible' : 'hidden'}">${r.status === 'hidden' ? 'Hiện lại' : 'Ẩn'}</button></td></tr>`));
+    },
+    // Hưng 16/12: hỏi đáp trang Chính sách, liên hệ, góp ý, cảm nhận (trang Giới thiệu)
+    async community() {
+      if (!cloud) return '<p class="muted">Chức năng này cần chế độ Supabase.</p>';
+      const C = API.community;
+      const [qa, contacts, ideas, reviews] = await Promise.all([C.questions('newest'), C.adminContacts(), C.ideas('newest'), C.siteReviews()]);
+      const QS = { pending: 'Chờ trả lời', answered: 'Đã trả lời', hidden: 'Đã ẩn' };
+      const IS = { reviewing: 'Đang xem xét', building: 'Đang làm', done: 'Đã có', hidden: 'Đã ẩn' };
+      const RS = { pending: 'Chờ duyệt', approved: 'Đã duyệt', hidden: 'Đã ẩn' };
+      const pending = qa.items.filter(q => q.status === 'pending').length;
+      const fresh = contacts.filter(c => c.status === 'new').length;
+      const questions = [...qa.items].sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1));
+      return `<p class="muted">Câu hỏi từ trang Chính sách (mục 10) và nội dung từ trang Giới thiệu (mục Cộng đồng). Trả lời xong, người gửi nhận thông báo ở chuông.</p>
+        <h2>Câu hỏi về chính sách <small>(${pending} chờ trả lời)</small></h2>
+        ${table(['Câu hỏi', 'Lượt hỏi', 'Ngày', 'Trạng thái', 'Trả lời'], questions.map(q => `<tr><td>${esc(q.question)}</td><td>${q.votes}</td>
+          <td>${date(q.createdAt)}</td><td>${QS[q.status]}</td>
+          <td><form data-cm-answer="${q.id}"><textarea name="answer" rows="2" maxlength="2000" required placeholder="Nhập câu trả lời...">${esc(q.answer || '')}</textarea>
+          <button class="btn btn-primary btn-sm" type="submit">${q.answer ? 'Sửa trả lời' : 'Trả lời'}</button>
+          <button class="btn btn-outline btn-sm" type="button" data-cm-hide="${q.id}" data-hidden="${q.status !== 'hidden'}">${q.status === 'hidden' ? 'Hiện lại' : 'Ẩn'}</button></form></td></tr>`))}
+        <h2>Tin liên hệ <small>(${fresh} chưa phản hồi)</small></h2>
+        ${table(['Người gửi', 'Nội dung', 'Ngày', 'Trạng thái', 'Phản hồi'], contacts.map(c => `<tr><td>${esc(c.name)}<br><small>${esc(c.email)}</small></td>
+          <td>${esc(c.message)}</td><td>${date(c.createdAt)}</td><td>${c.status === 'new' ? 'Chưa phản hồi' : 'Đã phản hồi'}</td>
+          <td><form data-cm-reply="${c.id}"><textarea name="reply" rows="2" maxlength="2000" required placeholder="Nhập phản hồi...">${esc(c.reply || '')}</textarea>
+          <button class="btn btn-primary btn-sm" type="submit">Phản hồi</button></form>${c.hasAccount ? '' : '<small class="muted">Khách không có tài khoản: không nhận được thông báo.</small>'}</td></tr>`))}
+        <h2>Góp ý tính năng</h2>
+        ${table(['Góp ý', 'Người gửi', 'Bình chọn', 'Ngày', 'Trạng thái'], ideas.items.map(i => `<tr><td>${esc(i.content)}</td><td>${esc(i.author)}</td><td>${i.votes}</td>
+          <td>${date(i.createdAt)}</td><td><select data-cm-idea="${i.id}" aria-label="Trạng thái góp ý">${Object.keys(IS).map(k => `<option value="${k}"${k === i.status ? ' selected' : ''}>${IS[k]}</option>`).join('')}</select></td></tr>`))}
+        <h2>Cảm nhận về WeBuy</h2>
+        ${table(['Người gửi', 'Sao', 'Nội dung', 'Ngày', 'Trạng thái', ''], reviews.items.map(r => `<tr><td>${esc(r.name)}</td><td>${r.rating}★</td><td>${esc(r.content)}</td>
+          <td>${date(r.createdAt)}</td><td>${RS[r.status]}</td>
+          <td>${r.status !== 'approved' ? `<button class="btn btn-primary btn-sm" data-cm-review="${r.id}" data-status="approved">Duyệt</button>` : ''}
+          ${r.status !== 'hidden' ? `<button class="btn btn-outline btn-sm" data-cm-review="${r.id}" data-status="hidden">Ẩn</button>` : ''}</td></tr>`))}`;
     }
   };
 
@@ -650,6 +683,26 @@
     }
   };
   const flash = (msg, error) => { const el = document.getElementById('app-toast'); if (!el) return; el.textContent = msg; el.className = 'app-toast show' + (error ? ' is-error' : ''); setTimeout(() => el.classList.remove('show'), 3200); };
+
+  // Hưng 16/12: thao tác của tab "Hỏi đáp & cộng đồng" (chặn lan ra các trình xử lý chung bên dưới)
+  root.addEventListener('submit', e => {
+    const f = e.target, C = API.community;
+    if (!f.matches('[data-cm-answer],[data-cm-reply]')) return;
+    e.preventDefault(); e.stopPropagation();
+    if (f.dataset.cmAnswer) act(() => C.answer(Number(f.dataset.cmAnswer), f.elements.answer.value), 'Đã trả lời và gửi thông báo cho người hỏi.');
+    else act(() => C.replyContact(Number(f.dataset.cmReply), f.elements.reply.value), 'Đã gửi phản hồi.');
+  });
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-cm-hide],[data-cm-review]'); if (!b) return;
+    e.stopPropagation();
+    if (b.dataset.cmHide) act(() => API.community.hideQuestion(Number(b.dataset.cmHide), b.dataset.hidden === 'true'), 'Đã cập nhật câu hỏi.');
+    else act(() => API.community.setSiteReviewStatus(Number(b.dataset.cmReview), b.dataset.status), 'Đã cập nhật đánh giá.');
+  });
+  root.addEventListener('change', e => {
+    const s = e.target.closest('[data-cm-idea]'); if (!s) return;
+    e.stopPropagation();
+    act(() => API.community.setIdeaStatus(Number(s.dataset.cmIdea), s.value), 'Đã đổi trạng thái góp ý.');
+  });
 
   root.addEventListener('change', e => {
     if (e.target.name === 'preset' && e.target.closest('[data-dash-filter]')) {
