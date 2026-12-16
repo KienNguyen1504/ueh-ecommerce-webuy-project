@@ -20,7 +20,7 @@
   <link href="css/features.css" rel="stylesheet"/>
   <link href="css/rewards.css?v=wb-card-1214" rel="stylesheet"/>
   <link href="css/advanced-features.css?v=wb-inbox-1" rel="stylesheet"/>
-  <link href="css/about-page.css" rel="stylesheet"/>
+  <link href="css/about-page.css?v=hung-1216" rel="stylesheet"/>
   <link rel="stylesheet" href="css/cards.css?v=progress1">
   <link rel="stylesheet" href="css/motion.css">
   <script>document.documentElement.classList.add("ab-js")</script>
@@ -154,9 +154,9 @@
 
     <div class="ab-wrap">
      <div class="ab-stats" id="ab-stats">
-      <div class="ab-stat"><strong><span data-count="4" data-stat="steps">0</span></strong><span>Bước mua hàng đơn giản</span></div>
-      <div class="ab-stat"><strong><span data-count="8" data-stat="products">0</span><small>+</small></strong><span>Sản phẩm trong mỗi danh mục</span></div>
-      <div class="ab-stat"><strong><span data-count="3">0</span></strong><span>Thành viên là đủ để mở mức giá nhóm ở nhiều sản phẩm</span></div>
+      <div class="ab-stat"><strong><span data-count="1" data-stat="groups">0</span></strong><span>Nhóm mua chung đang mở</span></div>
+      <div class="ab-stat"><strong><span data-count="8" data-stat="products">0</span><small>+</small></strong><span>Sản phẩm đang bán trên WeBuy</span></div>
+      <div class="ab-stat"><strong><span data-count="0" data-stat="orders">0</span></strong><span>Đơn hàng đã thanh toán</span></div>
       <div class="ab-stat"><strong><span data-count="21" data-stat="save">0</span><small>%</small></strong><span>Mức giảm cao nhất so với giá lẻ</span></div>
      </div>
     </div>
@@ -334,13 +334,49 @@
    </section>
 
    <!-- ===== 7. CTA / LIÊN HỆ ===== -->
+   <!-- ===== Hưng 16/12: CỘNG ĐỒNG (góp ý, đánh giá, liên hệ) - dữ liệu lưu trong Supabase ===== -->
+   <section class="ab-section ab-community" id="cong-dong">
+    <div class="ab-wrap">
+     <p class="ab-eyebrow">Cộng đồng WeBuy</p>
+     <h2 class="ab-h2">Bạn góp ý, <em>WeBuy</em> lắng nghe</h2>
+     <p class="ab-lead">Đề xuất tính năng, bình chọn ý tưởng của người khác, chia sẻ cảm nhận hoặc gửi tin cho nhóm. Mọi nội dung được lưu lại và hiện ngay trên trang.</p>
+     <div class="cm-grid">
+      <div class="cm-card" id="cm-ideas">
+       <h3>💡 Góp ý tính năng</h3>
+       <form class="cm-form" id="idea-form"><input name="content" minlength="5" maxlength="300" required placeholder="Ví dụ: Nên có thanh toán MoMo"><button class="btn btn-primary" type="submit">Gửi góp ý</button></form>
+       <ol class="cm-list" id="idea-list"><li class="cm-empty">Đang tải…</li></ol>
+      </div>
+      <div class="cm-card" id="cm-reviews">
+       <h3>⭐ Cảm nhận về WeBuy <small id="review-avg"></small></h3>
+       <form class="cm-form" id="review-form" hidden>
+        <select name="rating" aria-label="Số sao"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select>
+        <input name="content" minlength="10" maxlength="500" required placeholder="Chia sẻ trải nghiệm mua chung của bạn">
+        <button class="btn btn-primary" type="submit">Gửi đánh giá</button>
+       </form>
+       <p class="cm-hint" id="review-hint">Chỉ người đã có đơn thanh toán thành công mới được đánh giá. Admin duyệt rồi mới hiện.</p>
+       <ol class="cm-list" id="review-list"><li class="cm-empty">Đang tải…</li></ol>
+      </div>
+      <div class="cm-card" id="cm-contact">
+       <h3>✉️ Liên hệ nhóm WeBuy</h3>
+       <form class="cm-form cm-stack" id="contact-form">
+        <input name="name" minlength="2" maxlength="80" required placeholder="Họ tên" autocomplete="name">
+        <input name="email" type="email" maxlength="120" required placeholder="Email" autocomplete="email">
+        <textarea name="message" minlength="10" maxlength="1000" rows="3" required placeholder="Nội dung"></textarea>
+        <button class="btn btn-primary" type="submit">Gửi tin</button>
+       </form>
+       <ol class="cm-list" id="contact-list"></ol>
+      </div>
+     </div>
+    </div>
+   </section>
+
    <section class="ab-section ab-cta" id="lien-he">
     <div class="ab-wrap">
      <div class="ab-cta-band ab-reveal ab-reveal-zoom">
       <div>
        <p class="ab-eyebrow is-light">Liên hệ</p>
        <h2>Tham gia cùng <em>WeBuy</em> khám phá cách mua mới.</h2>
-       <p>WeBuy là dự án học tập phát triển giao diện và mô hình mua chung. Thông tin liên hệ chính thức sẽ được nhóm cập nhật sau khi thống nhất.</p>
+       <p>WeBuy là dự án học tập phát triển giao diện và mô hình mua chung. Bạn có thể gửi tin cho nhóm ở <a href="#cong-dong" style="color:inherit;text-decoration:underline">mục Cộng đồng</a>, admin sẽ phản hồi.</p>
        <a class="ab-btn ab-btn-lime" href="products.html">Khám phá sản phẩm
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
       </div>
@@ -436,6 +472,7 @@
   </script>
   <script defer="" src="js/analytics.js?v=20261213-p210"></script>
   <script defer="" src="js/about-page.js"></script>
+  <script defer src="js/about-community.js?v=hung-1216"></script>
   <!-- Tính năng 11: Xu WeBuy (điểm danh, trò chơi) -->
   <script defer="" src="js/rewards-art.js"></script>
   <script defer="" src="js/rewards.js"></script>

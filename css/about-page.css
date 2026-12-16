@@ -299,3 +299,30 @@ body.about-v2{background:#fff;overflow-x:hidden}
   .ab-line>span{transform:none}
   .ab-js .ab-reveal{opacity:1;transform:none}
 }
+
+/* ===== Hưng 16/12: Cộng đồng (góp ý, cảm nhận, liên hệ) ===== */
+.ab-community{background:#f6faf2}
+.cm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:36px}
+.cm-card{background:#fff;border:1px solid #dfe9e1;border-radius:22px;padding:22px;min-width:0}
+.cm-card h3{margin:0 0 14px;font-size:20px;color:var(--green)}
+.cm-card h3 small{font-size:13px;color:var(--orange);font-weight:700}
+.cm-form{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.cm-form input,.cm-form select,.cm-form textarea{flex:1 1 160px;min-width:0;min-height:44px;padding:8px 12px;border:1px solid #dfe9e1;border-radius:12px;font:inherit}
+.cm-stack{flex-direction:column}
+.cm-form.cm-stack>*{flex:none;width:100%}
+.cm-list{list-style:none;padding:0;margin:0;display:grid;gap:10px;max-height:460px;overflow:auto}
+.cm-item{padding:12px 14px;border:1px solid #eef2ec;border-radius:14px;font-size:14px;line-height:1.6}
+.cm-item p{margin:0 0 4px}
+.cm-meta{color:var(--muted);font-size:13px}
+.cm-badge{display:inline-block;padding:1px 8px;border-radius:999px;background:#fff4e6;color:var(--orange);font-size:12px;font-style:normal;font-weight:700}
+.cm-badge.is-building{background:#e8f1ff;color:#2457c5}
+.cm-badge.is-done,.cm-badge.is-replied{background:#eef8dd;color:var(--green)}
+.cm-vote{margin-left:6px;min-height:30px;padding:0 12px;border:1px solid #8cc152;border-radius:999px;background:#fff;color:var(--green);font:700 12px/1 inherit;cursor:pointer}
+.cm-vote[aria-pressed="true"]{background:#eef8dd}
+.cm-note{margin-left:6px;color:var(--orange);font-weight:700}
+.cm-stars{color:#f5a400;letter-spacing:1px}
+.cm-reply{padding:8px 12px;background:#f5f9f2;border-left:3px solid #8cc152;border-radius:0 10px 10px 0}
+.cm-admin{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:13px}
+.cm-title{font-weight:800;color:var(--green);margin-top:6px}
+.cm-hint,.cm-empty{color:var(--muted);font-size:14px}
+@media (max-width:1023px){.cm-grid{grid-template-columns:1fr}}

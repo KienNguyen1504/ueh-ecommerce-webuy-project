@@ -860,6 +860,29 @@
 
     bids: (action, input = {}) => v2('bids.' + action, 'webuy_bids', { p_action: action, p_input: input }),
 
+    // Hưng 16/12: trang Chính sách và Giới thiệu động (migration 20261216000100_hung_dynamic_pages.sql)
+    community: {
+      questions: (sort = 'popular', q = null) => v2('community.questions', 'list_policy_questions', { p_sort: sort, p_q: q || null }, true),
+      ask: question => v2('community.ask', 'ask_policy_question', { p_question: question }),
+      voteQuestion: id => v2('community.voteQuestion', 'toggle_policy_question_vote', { p_id: id }),
+      answer: (id, answer) => v2('community.answer', 'answer_policy_question', { p_id: id, p_answer: answer }),
+      hideQuestion: (id, hidden = true) => v2('community.hideQuestion', 'hide_policy_question', { p_id: id, p_hidden: hidden }),
+      feedback: targets => v2('community.feedback', 'list_content_feedback', { p_targets: targets }, true),
+      rate: (target, helpful) => v2('community.rate', 'rate_content', { p_target: target, p_helpful: helpful }),
+      stats: () => v2('community.stats', 'site_stats', {}, true),
+      contact: (name, email, message) => v2('community.contact', 'submit_contact_message', { p_name: name, p_email: email, p_message: message }),
+      myContacts: () => v2('community.myContacts', 'list_my_contact_messages', {}, true),
+      adminContacts: () => v2('community.adminContacts', 'admin_list_contact_messages', {}, true),
+      replyContact: (id, reply) => v2('community.replyContact', 'admin_reply_contact_message', { p_id: id, p_reply: reply }),
+      ideas: (sort = 'popular') => v2('community.ideas', 'list_feature_ideas', { p_sort: sort }, true),
+      submitIdea: content => v2('community.submitIdea', 'submit_feature_idea', { p_content: content }),
+      voteIdea: id => v2('community.voteIdea', 'toggle_idea_vote', { p_id: id }),
+      setIdeaStatus: (id, status) => v2('community.setIdeaStatus', 'admin_set_idea_status', { p_id: id, p_status: status }),
+      siteReviews: () => v2('community.siteReviews', 'list_site_reviews', {}, true),
+      saveSiteReview: (rating, content) => v2('community.saveSiteReview', 'save_site_review', { p_rating: Number(rating), p_content: content }),
+      setSiteReviewStatus: (id, status) => v2('community.setSiteReviewStatus', 'admin_set_site_review_status', { p_id: id, p_status: status })
+    },
+
     wallet: {
       get: (limit = 30) => v2('wallet.get', 'get_my_wallet', { p_limit: limit }, true),
       checkin: () => v2('wallet.checkin', 'claim_daily_checkin', {}),

@@ -99,3 +99,34 @@
 .policy article a:hover { color: var(--accent); }
 .policy #voucher td { text-align: right; white-space: nowrap; }
 .policy #voucher thead th:last-child { text-align: right; }
+
+/* ===== Hưng 16/12: tìm kiếm, hỏi đáp, 👍 👎 ===== */
+.policy-search { margin-bottom: 8px; }
+.policy-search input { width: 100%; min-height: 52px; padding: 0 18px; border: 2px solid var(--rule); border-radius: 14px; background: #fff; font: inherit; color: var(--forest); }
+.policy-search input:focus { outline: none; border-color: var(--accent); }
+.policy-search p { margin: 6px 4px 0; font-size: 15px; color: var(--accent); }
+.qa-rate { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; font-size: 15px; color: #5b7268; }
+.qa-rate button { min-height: 36px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 999px; background: #fff; cursor: pointer; font: inherit; }
+.qa-rate button[aria-pressed="true"] { background: #eef8dd; border-color: #8cc152; color: var(--forest); }
+.qa-form { margin: 18px 0; padding: 18px; border: 1px solid var(--rule); border-radius: 18px; background: #fff; }
+.qa-form > div { display: flex; gap: 10px; margin: 10px 0 6px; }
+.qa-form input { flex: 1; min-width: 0; min-height: 46px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 12px; font: inherit; }
+.qa-form small { color: #6c8278; }
+.qa-sort { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; }
+.qa-sort select { min-height: 38px; border: 1px solid var(--rule); border-radius: 10px; padding: 0 10px; font: inherit; }
+.policy article .qa-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 14px; }
+.policy article .qa-item { margin: 0; padding: 18px 20px; border: 1px solid var(--rule); border-radius: 18px; background: #fff; }
+.qa-item.is-pending { border-style: dashed; }
+.qa-item.is-hidden { opacity: .55; }
+.qa-q { font-weight: 700; color: var(--forest); }
+.qa-badge { margin-left: 6px; padding: 2px 10px; border-radius: 999px; background: #fff4e6; color: var(--accent); font-size: 13px; font-style: normal; }
+.qa-meta { font-size: 14px; color: #6c8278; }
+.qa-vote { margin-left: 8px; min-height: 32px; padding: 0 12px; border: 1px solid #8cc152; border-radius: 999px; background: #fff; color: var(--forest); font: 600 13px/1 inherit; cursor: pointer; }
+.qa-vote[aria-pressed="true"] { background: #eef8dd; }
+.qa-note { margin-left: 8px; font-weight: 700; color: var(--accent); }
+.qa-a { margin-top: 10px; padding: 12px 16px; border-left: 4px solid #8cc152; background: #f5f9f2; border-radius: 0 12px 12px 0; }
+.qa-admin { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--rule); }
+.qa-admin textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 12px; font: inherit; }
+.qa-admin div { display: flex; gap: 8px; margin-top: 8px; }
+.qa-empty { color: #6c8278; }
+@media (max-width: 840px) { .qa-form > div { flex-direction: column; } }

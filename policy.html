@@ -9,7 +9,7 @@
   <link href="css/tokens.css" rel="stylesheet"><link href="css/styles.css" rel="stylesheet"><link href="css/app.css" rel="stylesheet"><link href="css/webuy-theme.css" rel="stylesheet"><link href="css/auth.css?v=wb-card-1214" rel="stylesheet"/><link href="css/fx.css" rel="stylesheet"><link href="css/features.css" rel="stylesheet"><link href="css/rewards.css?v=wb-card-1214" rel="stylesheet"><link href="css/advanced-features.css?v=wb-inbox-1" rel="stylesheet">
   <link rel="stylesheet" href="css/cards.css?v=wb-card-1214">
   <link rel="stylesheet" href="css/motion.css">
-  <link rel="stylesheet" href="css/policy.css">
+  <link rel="stylesheet" href="css/policy.css?v=hung-1216">
 </head>
 <body class="policy-page">
   <div class="announcement"><div class="container announcement-inner"><span>✳ WeBuy — Mua chung, giá tốt hơn mỗi ngày</span><a href="about.html#quy-trinh">Khám phá cách mua chung →</a></div></div>
@@ -43,8 +43,14 @@
           <a href="#seller"><span>07</span>Người bán</a>
           <a href="#dulieu"><span>08</span>Quyền riêng tư</a>
           <a href="#lienhe"><span>09</span>Liên hệ và hỗ trợ</a>
+          <a href="#hoi-dap"><span>10</span>Hỏi đáp</a>
         </nav>
         <article>
+          <div class="policy-search" role="search">
+            <label class="sr-only" for="policy-search">Tìm trong chính sách</label>
+            <input id="policy-search" type="search" maxlength="80" placeholder="🔍 Tìm trong chính sách, ví dụ: hoàn tiền" autocomplete="off">
+            <p id="policy-search-result" aria-live="polite"></p>
+          </div>
           <header class="policy-intro">
             <h2>Giới thiệu và phạm vi áp dụng</h2>
             <p>WeBuy là nền tảng mua chung (mua theo nhóm) cho phép nhiều người cùng đặt một sản phẩm để đạt mức giá nhóm thấp hơn giá lẻ. Tài liệu này mô tả các quy tắc về mua chung, Xu WeBuy, vận chuyển, voucher, thanh toán, đánh giá, người bán, dữ liệu và liên hệ.</p>
@@ -260,6 +266,20 @@
             <h3>Thay đổi chính sách</h3>
             <p>WeBuy có thể cập nhật chính sách để phù hợp với quá trình phát triển. Phiên bản mới có hiệu lực kể từ khi được đăng trên website.</p>
           </section>
+          <section id="hoi-dap">
+            <h2><span>10</span>Hỏi đáp</h2>
+            <p>Chưa tìm thấy câu trả lời? Đặt câu hỏi cho WeBuy. Câu hỏi được lưu lại, admin trả lời và câu trả lời hiện ngay tại đây.</p>
+            <form class="qa-form" id="qa-form">
+              <label for="qa-question"><strong>Bạn thắc mắc gì?</strong></label>
+              <div><input id="qa-question" name="question" minlength="5" maxlength="500" required placeholder="Ví dụ: Xu có hết hạn không?">
+              <button type="submit" class="btn btn-primary">Gửi câu hỏi</button></div>
+              <small>Cần đăng nhập để gửi. Tối đa 5 câu hỏi mỗi ngày.</small>
+            </form>
+            <label class="qa-sort">Sắp xếp:
+              <select id="qa-sort"><option value="popular">Nhiều người hỏi nhất</option><option value="newest">Mới nhất</option></select>
+            </label>
+            <ol class="qa-list" id="qa-list"><li class="qa-empty">Đang tải câu hỏi…</li></ol>
+          </section>
           <a class="policy-top" href="#dau-trang">Về đầu trang ↑</a>
         </article>
       </div>
@@ -270,6 +290,7 @@
   <script defer src="js/catalog-data.js"></script><script defer src="js/api-config.js"></script><script defer src="js/api-client.js?v=wb-criteria-1"></script><script defer src="js/auth-ui.js"></script><script defer src="js/app.js?v=wb-card-1214"></script><script defer src="js/analytics.js?v=20261213-p210"></script><script defer src="js/rewards-art.js"></script><script defer src="js/rewards.js"></script><script src="js/image-features.js"></script>
   <script defer src="js/image-search.js?v=wb-image-2"></script><script defer src="js/weby-assistant.js?v=wb-criteria-1"></script><script defer src="js/notifications.js?v=wb-inbox-1"></script>
   <script defer src="js/feature-shell.js?v=wb-policy-hover-2"></script>
+  <script defer src="js/policy-qa.js?v=hung-1216"></script>
   <script defer src="js/image-fallback.js"></script>
   <script defer src="js/motion.js"></script>
   <script>
