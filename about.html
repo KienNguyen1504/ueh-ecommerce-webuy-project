@@ -24,7 +24,9 @@
   <link rel="stylesheet" href="css/cards.css?v=progress1">
   <link rel="stylesheet" href="css/motion.css">
   <script>document.documentElement.classList.add("ab-js")</script>
- </head>
+ <link rel="stylesheet" href="css/community-studio.css?v=1">
+  <script defer src="js/community-studio.js?v=1"></script>
+</head>
  <body class="about-v2">
   <a class="skip-link" href="#main">
    Bỏ qua &dstrok;iều hướng
@@ -135,6 +137,7 @@
         <a class="ab-btn ab-btn-main" href="products.html">Khám phá sản phẩm
          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
         <a class="ab-btn ab-btn-line" href="#quy-trinh">Xem cách mua chung</a>
+        <a class="ab-btn ab-btn-line" href="#cong-dong">Cộng đồng ↓</a>
        </div>
       </div>
 
@@ -337,31 +340,43 @@
    <!-- ===== Hưng 16/12: CỘNG ĐỒNG (góp ý, đánh giá, liên hệ) - dữ liệu lưu trong Supabase ===== -->
    <section class="ab-section ab-community" id="cong-dong">
     <div class="ab-wrap">
-     <p class="ab-eyebrow">Cộng đồng WeBuy</p>
-     <h2 class="ab-h2">Bạn góp ý, <em>WeBuy</em> lắng nghe</h2>
-     <p class="ab-lead">Đề xuất tính năng, bình chọn ý tưởng của người khác, chia sẻ cảm nhận hoặc gửi tin cho nhóm. Mọi nội dung được lưu lại và hiện ngay trên trang.</p>
+     <div class="wb-stage">
+  <div class="wb-copy">
+    <div class="wb-kicker">Cộng đồng WeBuy</div>
+    <h2>Bạn góp ý,<br><em>WeBuy lắng nghe.</em></h2>
+    <p>Bình chọn ý tưởng bạn thích, kể chuyện mua chung hoặc gửi tin riêng cho nhóm.</p>
+  </div>
+  <div class="wb-space" aria-hidden="true">
+    <div class="wb-orbit"></div>
+    <div class="wb-model"><img src="images/weby-love.webp" width="640" height="640" alt=""></div>
+    <b>♥</b><i>✦</i><i>✦</i>
+  </div>
+</div>
+     <nav class="wb-switch" aria-label="Cộng đồng WeBuy">
+      <a href="#cm-ideas">Góp ý</a><a href="#cm-reviews">Cảm nhận</a><a href="#cm-contact">Liên hệ</a>
+     </nav>
      <div class="cm-grid">
       <div class="cm-card" id="cm-ideas">
-       <h3>💡 Góp ý tính năng</h3>
-       <form class="cm-form" id="idea-form"><input name="content" minlength="5" maxlength="300" required placeholder="Ví dụ: Nên có thanh toán MoMo"><button class="btn btn-primary" type="submit">Gửi góp ý</button></form>
+       <h3>Bạn muốn thêm tính năng gì?</h3>
+       <form class="cm-form" id="idea-form"><textarea rows="3" name="content" aria-label="Nội dung chia sẻ" minlength="5" maxlength="300" required placeholder="Ví dụ: Nên có thanh toán MoMo"></textarea><button class="btn btn-primary" type="submit">Gửi góp ý</button></form>
        <ol class="cm-list" id="idea-list"><li class="cm-empty">Đang tải…</li></ol>
       </div>
       <div class="cm-card" id="cm-reviews">
-       <h3>⭐ Cảm nhận về WeBuy <small id="review-avg"></small></h3>
+       <h3>Trải nghiệm mua chung <small id="review-avg"></small></h3>
        <form class="cm-form" id="review-form" hidden>
         <select name="rating" aria-label="Số sao"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select>
-        <input name="content" minlength="10" maxlength="500" required placeholder="Chia sẻ trải nghiệm mua chung của bạn">
+        <textarea rows="3" name="content" aria-label="Nội dung chia sẻ" minlength="10" maxlength="500" required placeholder="Chia sẻ trải nghiệm mua chung của bạn"></textarea>
         <button class="btn btn-primary" type="submit">Gửi đánh giá</button>
        </form>
-       <p class="cm-hint" id="review-hint">Chỉ người đã có đơn thanh toán thành công mới được đánh giá. Admin duyệt rồi mới hiện.</p>
+       <p class="cm-hint" id="review-hint">Chỉ người đã có đơn thanh toán thành công mới được đánh giá. Cảm nhận sẽ hiển thị sau khi được duyệt.</p>
        <ol class="cm-list" id="review-list"><li class="cm-empty">Đang tải…</li></ol>
       </div>
       <div class="cm-card" id="cm-contact">
-       <h3>✉️ Liên hệ nhóm WeBuy</h3>
+       <h3>Gửi tin cho WeBuy</h3>
        <form class="cm-form cm-stack" id="contact-form">
-        <input name="name" minlength="2" maxlength="80" required placeholder="Họ tên" autocomplete="name">
-        <input name="email" type="email" maxlength="120" required placeholder="Email" autocomplete="email">
-        <textarea name="message" minlength="10" maxlength="1000" rows="3" required placeholder="Nội dung"></textarea>
+        <input name="name" aria-label="Họ tên" minlength="2" maxlength="80" required placeholder="Họ tên" autocomplete="name">
+        <input name="email" aria-label="Email" type="email" maxlength="120" required placeholder="Email" autocomplete="email">
+        <textarea name="message" aria-label="Nội dung" minlength="10" maxlength="1000" rows="3" required placeholder="Nội dung"></textarea>
         <button class="btn btn-primary" type="submit">Gửi tin</button>
        </form>
        <ol class="cm-list" id="contact-list"></ol>
@@ -482,7 +497,7 @@
   <script defer src="js/image-fallback.js"></script>
   <script defer src="js/weby-assistant.js?v=wb-criteria-1"></script>
   <script defer src="js/notifications.js?v=wb-inbox-1"></script>
-  <script defer src="js/feature-shell.js?v=wb-policy-hover-2"></script>
+  <script defer src="js/feature-shell.js?v=wb-community-1"></script>
   <script defer src="js/motion.js"></script>
 </body>
 </html>

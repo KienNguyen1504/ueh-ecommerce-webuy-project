@@ -1,0 +1,121 @@
+/* WeBuy community & policy Q&A */
+a.wb-entry, .policy-banner .wb-entry {
+  display:inline-flex; align-items:center; gap:9px; background:#deff73; color:#073f30;
+  padding:10px 19px; border-radius:30px; margin-top:18px; font-size:16px;
+  font-weight:800; text-decoration:none; transition:transform .22s, background .22s;
+}
+.wb-entry img { margin:-11px 0 -9px -12px; object-fit:contain }
+a.wb-entry:hover { transform:translateY(-3px); background:#f2ffb3 }
+.policy-nav a[href="#hoi-dap"] { background:#deff73; color:#093d30; font-weight:800 }
+.policy-nav a[href="#hoi-dap"] span { color:inherit }
+#cong-dong, #cong-dong .cm-card { scroll-margin-top:185px }
+#hoi-dap { border:0; padding:0; margin-top:52px }
+#cong-dong .ab-wrap { max-width:1120px }
+.wb-stage {
+  position:relative; isolation:isolate; display:grid; grid-template-columns:56% 44%;
+  align-items:center; overflow:hidden; border-radius:30px; container-type:inline-size;
+  background:radial-gradient(ellipse at 83% 76%,#119363,transparent 46%),#064735;
+  color:white; text-align:left;
+}
+.wb-stage::before {
+  content:''; position:absolute; inset:0; z-index:-1; opacity:.26;
+  background:radial-gradient(#d4ff92 1px,transparent 1.4px) 0 0/19px 19px;
+  mask-image:linear-gradient(90deg,transparent 22%,black);
+}
+.wb-copy { padding:clamp(24px,5cqw,58px) 0 clamp(24px,5cqw,58px) clamp(22px,5cqw,58px); z-index:1 }
+.wb-kicker { color:#e1ffab; font-size:13px; font-weight:800; letter-spacing:.12em; text-transform:uppercase }
+:is(#cong-dong,#hoi-dap) .wb-copy h2 {
+  display:block; margin:15px 0; color:white; font:800 clamp(30px,6.25cqw,72px)/1.12 "Reddit Sans",sans-serif;
+  letter-spacing:-.05em; text-wrap:balance;
+}
+.wb-copy h2 em { color:#deff73; font-style:normal }
+:is(#cong-dong,#hoi-dap) .wb-copy p { margin:0; max-width:41ch; font-size:clamp(15px,2cqw,19px); line-height:1.52; color:#ecfff4 }
+.wb-space {
+  width:100%; max-width:435px; aspect-ratio:1.2; justify-self:center; position:relative;
+  transform-style:preserve-3d; transition:transform .32s ease-out; pointer-events:none;
+}
+.wb-orbit, .wb-orbit::before {
+  position:absolute; inset:23% 1%; border:1px solid #dcff9a85; border-radius:50%; transform:rotate(-25deg);
+}
+.wb-orbit::before { content:''; inset:-4% 0; transform:rotate(52deg); opacity:.58 }
+.wb-model { position:absolute; inset:4% 0; transform:translateZ(26px) }
+.wb-model img { display:block; margin:auto; height:100%; width:100%; object-fit:contain; filter:drop-shadow(0 18px 12px #002e2070) }
+.wb-space b {
+  position:absolute; top:8%; left:6%; width:19%; aspect-ratio:1; display:grid; place-items:center;
+  background:linear-gradient(140deg,#fff,#c4f6ec); color:#096344; border-radius:48% 48% 12% 48%;
+  box-shadow:0 4px #80cbbb,0 10px 20px #003e3170; font-size:min(5cqw,54px); line-height:1;
+  transform:translateZ(58px) rotate(-14deg);
+}
+#cong-dong .wb-space b { color:#f4544b }
+.wb-space i { position:absolute; right:9%; top:19%; color:#e8ff86; font:normal min(5cqw,52px)/1 sans-serif; transform:translateZ(42px) }
+.wb-space i:last-child { top:73%; left:12%; right:auto; font-size:min(3.5cqw,40px) }
+.wb-switch {
+  display:flex; gap:4px; background:#e6f0e4; padding:5px; margin:24px auto;
+  border-radius:32px; width:min(100%,550px);
+}
+.wb-switch a {
+  flex:1; text-align:center; padding:12px 2px; border-radius:26px; color:#285244;
+  font-weight:750; font-size:clamp(14px,2vw,17px); text-decoration:none;
+}
+.wb-switch a:hover { background:white }
+.wb-switch a[aria-current] { background:#07543e; color:white; box-shadow:0 3px 8px #00332524 }
+#cong-dong .cm-grid { display:block; margin:0 }
+#cong-dong .cm-card {
+  display:grid; grid-template-columns:minmax(0,4fr) minmax(0,5fr); align-items:start;
+  grid-template-rows:auto 1fr; column-gap:5%; padding:clamp(18px,3vw,42px); text-align:left;
+}
+#cong-dong [hidden] { display:none!important }
+#cong-dong h3, #hoi-dap .wb-sort h3 { color:#073f30; font-size:clamp(21px,2vw,27px); line-height:1.25; letter-spacing:-.035em; margin:0 0 16px }
+#review-avg { display:block; margin-top:8px }
+#cong-dong .cm-form { flex-direction:column; gap:12px; margin:0 }
+#cong-dong .cm-form > * { flex:none; width:100%; box-sizing:border-box }
+#cong-dong .cm-list { grid-area:1 / 2 / 3 / 3; gap:14px; padding:2px; min-width:0 }
+#contact-list:empty::after { content:'Bạn có thể gửi câu hỏi riêng cho nhóm tại đây. Nếu muốn hỏi công khai, hãy đến mục Hỏi đáp trong trang Chính sách.'; color:#426258; padding:22px; background:#f4f8ee; border-radius:16px }
+#cong-dong .cm-item, #hoi-dap .qa-item {
+  padding:clamp(16px,2.3vw,26px); border-radius:19px; border-color:#dce8dd;
+  overflow-wrap:anywhere; min-width:0; font-size:16px; background:#fff;
+}
+#cong-dong .cm-item { background:#f7faf5 }
+#cong-dong .cm-meta, #hoi-dap .qa-meta { color:#50685e; line-height:1.8; margin:8px 0 0; font-size:14px }
+#cong-dong .cm-badge, #hoi-dap .qa-badge { display:inline-block; font-weight:700; vertical-align:middle; font-size:13px }
+#hoi-dap .qa-badge, #cong-dong .cm-badge.is-reviewing { color:#924006 }
+#hoi-dap .qa-form { margin:16px 0 32px; background:#f0f7e9; padding:clamp(16px,2.4vw,28px); border-radius:22px }
+#hoi-dap .qa-form label { color:#073f30; font-size:20px }
+#hoi-dap .qa-form small { color:#50685e }
+#hoi-dap .qa-form input, #cong-dong .cm-form :is(input,textarea,select) {
+  font-size:16px; line-height:1.45; color:#093d30; padding:14px; background:white; border:1px solid #bacfc1; border-radius:14px; resize:vertical;
+}
+:is(#cong-dong,#hoi-dap) :focus-visible { outline:3px solid #329977; outline-offset:2px }
+:is(#cong-dong,#hoi-dap) form .btn-primary { background:#07543e; color:white; box-shadow:none; min-height:50px; border-radius:14px }
+:is(#cong-dong,#hoi-dap) form .btn-primary:hover { background:#096f53 }
+#hoi-dap .wb-sort { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px }
+#hoi-dap .wb-sort h3 { margin:0 }
+#hoi-dap .qa-sort { flex-wrap:wrap }
+#hoi-dap .qa-q { font-size:21px; line-height:1.35; margin:0; letter-spacing:-.02em }
+#hoi-dap .qa-a { background:#edf7ef; color:#143e31; padding:16px 20px; border:0; border-radius:4px 18px 18px; margin-top:18px; white-space:pre-line }
+#hoi-dap .qa-a strong { display:block; font-size:15px; color:#096344; margin-bottom:4px }
+#hoi-dap .qa-vote, #cong-dong .cm-vote { color:#07543e; padding:4px 13px; font-size:14px; min-height:38px; font-weight:700; border-color:#89b29d }
+#hoi-dap .qa-vote:hover, #cong-dong .cm-vote:hover { background:#deff73 }
+@media (max-width:760px) {
+  #cong-dong .cm-card { display:block }
+  #cong-dong .cm-list { margin-top:22px }
+  .wb-stage { border-radius:21px }
+  #hoi-dap .qa-admin div { flex-wrap:wrap }
+}
+@container (max-width:570px) {
+  .wb-stage .wb-copy { grid-column:1/-1; padding:24px 20px 0 }
+  .wb-stage .wb-space { grid-column:1/-1; width:190px; margin:4px auto 12px }
+  .wb-space b { font-size:23px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .in-view .wb-model img { animation:wb-float 4.6s ease-in-out infinite }
+  .in-view .wb-model { animation:wb-arrive .85s cubic-bezier(.2,.9,.3,1.2) both }
+  .in-view .wb-space b, .in-view .wb-space i { animation:wb-pulse 3s ease-in-out infinite alternate }
+  .in-view .wb-space i:last-child { animation-delay:-1.5s }
+  #cong-dong .cm-card { animation:wb-panel .32s ease-out }
+  .wb-entry:hover img { transform:rotate(-12deg) scale(1.1) }
+}
+@keyframes wb-arrive { from { opacity:0; transform:translate3d(28px,28px,-40px) rotate(12deg) scale(.76) } }
+@keyframes wb-float { 50% { transform:translateY(-4%) rotate(-3deg) } }
+@keyframes wb-pulse { to { scale:1.12; rotate:10deg } }
+@keyframes wb-panel { from { opacity:.25; transform:translateY(7px) } }

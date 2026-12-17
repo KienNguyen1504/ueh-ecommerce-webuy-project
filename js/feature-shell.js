@@ -12,7 +12,7 @@
   const policy = nav?.querySelector('a[href="policy.html"]');
   if (policy) {
     const sections = [
-      ['nhom','Mua chung'],['xu','Xu WeBuy'],['vanchuyen','Vận chuyển'],
+      ['hoi-dap','Hỏi đáp WeBuy'],['nhom','Mua chung'],['xu','Xu WeBuy'],['vanchuyen','Vận chuyển'],
       ['voucher','Voucher'],['thanhtoan','Thanh toán'],['danhgia','Đánh giá sản phẩm'],
       ['seller','Người bán'],['dulieu','Quyền riêng tư'],['lienhe','Liên hệ và hỗ trợ']
     ];
