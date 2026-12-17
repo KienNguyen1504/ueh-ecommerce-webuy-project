@@ -1,7 +1,6 @@
 (() => {
   const intro = document.getElementById('wb-intro');
-  const replay = document.getElementById('wb-replay');
-  if (!intro?.showModal || !replay) return;
+  if (!intro?.showModal) return;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let end;
   function play() {
@@ -17,8 +16,6 @@
     intro.querySelector('img').removeAttribute('src');
     document.dispatchEvent(new Event('webuy:intro-done'));
   };
-  replay.hidden = false;
-  replay.onclick = play;
   if (motion.matches || location.hash || document.hidden) return;
   try {
     if (sessionStorage.getItem('webuy:entrance:v1')) return;
