@@ -88,3 +88,7 @@
 
 /* Responsive safeguards */
 @media(max-width:960px){.console .workspace,.console .admin-page,.console .admin-root{min-width:0}.console .admin-table{display:block;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}.console .admin-table td{overflow-wrap:anywhere}.console .admin-filter{flex-wrap:wrap}.console .admin-filter :is(input,select){max-width:100%;min-width:0}} @media(max-width:520px){.console .admin-table .btn{min-height:44px}.console .admin-page :is(input,select,textarea){max-width:100%;min-width:0;font-size:16px}}
+/* DigiMar 17/12: khối sản phẩm chờ duyệt */
+.admin-approval{margin:0 0 22px;padding:18px 20px;border-radius:16px;background:#fffbea;border:1px solid #f1dd9b}
+.admin-approval h2{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:20px}
+.admin-approval h2 b{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:20px;background:#ff6a1a;color:#fff;font-size:14px}

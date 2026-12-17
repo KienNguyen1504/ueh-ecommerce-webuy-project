@@ -150,3 +150,7 @@ a { color:inherit; }
 
 /* Responsive safeguards */
 @media(max-width:880px){.sc-main,.sc-panel,.sc-dash-grid>*{min-width:0}.sc-panel table{display:block;max-width:100%;overflow-x:auto}.sc-group-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}} @media(max-width:620px){.sc-product-actions{margin-left:0}.sc-form-grid>*{min-width:0}.sc-form-grid :is(input,select,textarea){max-width:100%;min-width:0;font-size:16px}.sc-toast{max-width:calc(100vw - 32px);right:16px}.sc-btn{min-height:44px}}
+/* DigiMar 17/12: trạng thái duyệt sản phẩm */
+.sc-state[data-state="pending"] { background:#fff6d6;color:#8a6200; }
+.sc-state[data-state="rejected"] { background:#ffe6e1;color:#a3321c; }
+.sc-reject-note { display:block;color:#a3321c;margin-top:4px; }

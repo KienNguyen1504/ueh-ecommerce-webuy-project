@@ -28,7 +28,7 @@
   const picture = url => USE_API ? API.imageUrl(url || '') : (isPicture(url) ? url : 'images/logo-mark.png');
   const asInt = value => Number.isInteger(Number(value)) && String(value).trim() !== '' ? Number(value) : NaN;
   const durationLabel = hours => hours === 168 ? '7 ngày' : hours + ' giờ';
-  const statusLabel = state => ({published:'Đang hiển thị', hidden:'Đang ẩn',draft:'Bản nháp',open:'Đang chờ đủ người',success:'Đã đủ thành viên',expired:'Hết hạn'})[state] || state;
+  const statusLabel = state => ({published:'Đang hiển thị', hidden:'Đang ẩn',draft:'Bản nháp',pending:'Chờ admin duyệt',rejected:'Chưa được duyệt',open:'Đang chờ đủ người',success:'Đã đủ thành viên',expired:'Hết hạn'})[state] || state;
   const errorText = error => USE_API ? API.ui.errorMessage(error) : (error?.message || 'Có lỗi xảy ra, vui lòng thử lại.');
 
   let categories = LOCAL_CATEGORIES.slice();
@@ -145,6 +145,7 @@
       stock: Number(p.stock?.available) || 0,
       weight: p.weight ?? 500, length: p.length ?? 20, width: p.width ?? 15, height: p.height ?? 10,
       status: p.status || 'draft',
+      approval: p.approval || 'approved', approvalNote: p.approvalNote || '',
       updatedAt: Date.parse(p.updatedAt) || 0,
       shopId: shop?.id
     });
@@ -601,8 +602,12 @@
     const buttons = qa('#sc-publish, #sc-save-draft');
     buttons.forEach(b => { b.disabled = true; });
     try {
-      await backend.saveProduct(values, status, editingId);
-      toast(status === 'draft' ? 'Đã lưu bản nháp.' : 'Đã đăng/lưu sản phẩm thành công! Sản phẩm đã kết nối với Kênh người mua.');
+      const saved = await backend.saveProduct(values, status, editingId);
+      // DigiMar 17/12: sản phẩm mới phải chờ admin duyệt (máy chủ giữ ở bản nháp + chờ duyệt)
+      const waiting = status === 'published' && saved && saved.status !== 'published';
+      toast(status === 'draft' ? 'Đã lưu bản nháp.' : waiting
+        ? 'Đã gửi sản phẩm cho admin duyệt. Sản phẩm sẽ lên sàn ngay khi được duyệt.'
+        : 'Đã đăng/lưu sản phẩm thành công! Sản phẩm đã kết nối với Kênh người mua.');
       resetEditor();
       await reload();
       switchView('products');
@@ -630,12 +635,12 @@
   const sortedItems = () => items.slice().sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0));
 
   function renderProductRow(p, recent = false) {
-    const status = p.status || 'draft';
+    const status = p.approval === 'pending' ? 'pending' : p.approval === 'rejected' && p.status !== 'published' ? 'rejected' : (p.status || 'draft');
     const info = `${money(p.retail)} lẻ · ${money(p.group)} mua chung` + (USE_API ? ` · Còn ${p.stock}` : '');
     const actions = `<button type="button" class="sc-small-btn" data-sc-edit="${esc(p.id)}">Chỉnh sửa</button>
       ${status === 'published' ? `<button type="button" class="sc-small-btn danger" data-sc-toggle="${esc(p.id)}">Ẩn</button>` : status === 'hidden' ? `<button type="button" class="sc-small-btn" data-sc-toggle="${esc(p.id)}">Hiện lại</button>` : ''}
       ${status === 'published' ? `<a class="sc-small-btn" target="_blank" rel="noopener noreferrer" href="product-detail.html?id=${encodeURIComponent(p.id)}">Xem bên mua ↗</a>` : ''}`;
-    return `<article class="sc-product-line"><img data-product-image="${esc(p.id)}" src="${esc(picture(p.image))}" alt="Ảnh ${esc(p.name)}" loading="lazy"><div class="sc-product-info"><strong>${esc(p.name || 'Chưa có tên')}</strong><small>${esc(p.category || 'Chưa chọn danh mục')} · ${info}</small><small><span class="sc-state" data-state="${esc(status)}">${statusLabel(status)}</span></small></div><div class="sc-product-actions">${recent ? `<button type="button" class="sc-small-btn" data-sc-edit="${esc(p.id)}">Chỉnh sửa</button>` : actions}</div></article>`;
+    return `<article class="sc-product-line"><img data-product-image="${esc(p.id)}" src="${esc(picture(p.image))}" alt="Ảnh ${esc(p.name)}" loading="lazy"><div class="sc-product-info"><strong>${esc(p.name || 'Chưa có tên')}</strong><small>${esc(p.category || 'Chưa chọn danh mục')} · ${info}</small><small><span class="sc-state" data-state="${esc(status)}">${statusLabel(status)}</span></small>${status === 'rejected' && p.approvalNote ? `<small class="sc-reject-note">Lý do: ${esc(p.approvalNote)} — sửa rồi bấm Đăng sản phẩm để gửi duyệt lại.</small>` : ''}</div><div class="sc-product-actions">${recent ? `<button type="button" class="sc-small-btn" data-sc-edit="${esc(p.id)}">Chỉnh sửa</button>` : actions}</div></article>`;
   }
   function renderGroupCard(g) {
     const p = items.find(item => item.id === g.productId);

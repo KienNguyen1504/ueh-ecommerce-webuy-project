@@ -424,11 +424,25 @@
           ${table(['ID', 'Sản phẩm', 'Danh mục', 'Giá lẻ', 'Giá nhóm'], list.map(p => `<tr><td>${esc(p.id)}</td><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${money(p.retail)}</td><td>${money(p.group)}</td></tr>`))}`;
       }
       // BUG-06: CRUD sản phẩm. Sửa toàn bộ thông tin qua form; xóa mềm = Lưu trữ (status hidden)
-      const [list, cats] = await Promise.all([API.admin.products({ q: prodFilter.q || null, status: prodFilter.status || null, limit: 300 }), API.products.categories()]);
+      const [list, cats, pending] = await Promise.all([API.admin.products({ q: prodFilter.q || null, status: prodFilter.status || null, limit: 300 }), API.products.categories(),
+        API.admin.pendingProducts ? API.admin.pendingProducts(100).catch(() => []) : []]);
+      // DigiMar 17/12: sản phẩm người bán gửi lên phải được admin duyệt mới hiện trên sàn
+      const approvalBox = `<section class="admin-approval">
+          <h2>Sản phẩm chờ duyệt <b>${pending.length}</b></h2>
+          ${pending.length ? table(['Ảnh', 'Sản phẩm', 'Cửa hàng', 'Giá lẻ / nhóm', 'Gửi lúc', ''], pending.map(p => `<tr>
+            <td><img class="admin-thumb" src="${esc(API.imageUrl(p.image, p.id))}" alt="" width="48" height="48" loading="lazy"></td>
+            <td><strong>${esc(p.name)}</strong><br><small>${esc(p.category)} · ${esc(p.id)}</small>${p.description ? `<br><small class="muted">${esc(String(p.description).slice(0, 140))}${String(p.description).length > 140 ? '…' : ''}</small>` : ''}</td>
+            <td>${esc(p.storeName || p.store?.name || '')}</td>
+            <td>${money(p.retail)}<br><small>${money(p.group)} · từ ${p.minMembers} người</small></td>
+            <td>${p.approvalRequestedAt ? esc(new Date(p.approvalRequestedAt).toLocaleString('vi-VN')) : '–'}</td>
+            <td class="admin-actions"><button class="btn btn-primary btn-sm" type="button" data-approve-product="${esc(p.id)}">Duyệt</button>
+              <button class="plain-danger" type="button" data-reject-product="${esc(p.id)}">Từ chối</button></td></tr>`))
+            : '<p class="muted">Không có sản phẩm nào đang chờ duyệt.</p>'}
+        </section>`;
       categoryCache = cats;
       productCache = new Map(list.map(p => [String(p.id), p]));
       const STATUS = { published: 'Đang bán', hidden: 'Đã lưu trữ', draft: 'Nháp' };
-      return `<div class="admin-toolbar">
+      return `${approvalBox}<div class="admin-toolbar">
           <button class="btn btn-primary" type="button" data-product-new>+ Thêm sản phẩm</button>
           <form class="admin-filter" id="product-filter" role="search">
             <label>Tìm<input name="q" value="${esc(prodFilter.q)}" placeholder="Tên hoặc mã SP"></label>
@@ -816,6 +830,17 @@
       if (reason === null) return;
       if (!reason.trim() || reason.length > 200) return flash('Nhập lý do từ 1 đến 200 ký tự.',true);
       act(() => refund ? API.orders.refundDemo(o.id) : API.admin.resolveOrder(o.id,o.status,reason.trim()),refund ? 'Đã hoàn tiền mô phỏng.' : o.status === 'PAID_DEMO' ? 'Đã hủy và hoàn tiền mô phỏng.' : 'Đã hủy đơn.');
+      return;
+    }
+    if (t.dataset.approveProduct) {
+      act(() => API.admin.reviewProduct(t.dataset.approveProduct, true), 'Đã duyệt, sản phẩm đã lên sàn.');
+      return;
+    }
+    if (t.dataset.rejectProduct) {
+      const note = prompt('Lý do từ chối (người bán sẽ thấy để sửa lại):', '');
+      if (note === null) return;
+      if (note.trim().length < 3) return flash('Hãy ghi lý do từ chối (ít nhất 3 ký tự).', true);
+      act(() => API.admin.reviewProduct(t.dataset.rejectProduct, false, note.trim()), 'Đã từ chối và báo cho người bán.');
       return;
     }
     if (t.hasAttribute('data-product-new')) { productEditor(null); return; }
