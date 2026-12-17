@@ -37,9 +37,10 @@
   async function loadIdeas() {
     let d = { items: [], isAdmin: false };
     try { d = await C.ideas(); } catch (e) { console.warn('about-community:', e); }
-    $('#idea-list').innerHTML = d.items.length ? d.items.map(i => `<li class="cm-item">
-        <p><strong>${esc(i.content)}</strong> <em class="cm-badge is-${i.status}">${IDEA_STATUS[i.status] || i.status}</em></p>
-        <p class="cm-meta">${esc(i.author)} · ${date(i.createdAt)} · 👍 ${i.votes} người muốn
+    $('#idea-list').innerHTML = d.items.length ? d.items.map(i => `<li class="cm-item idea-row">
+        <div class="idea-top"><strong>${esc(i.content)}</strong><em class="cm-badge is-${i.status}">${IDEA_STATUS[i.status] || i.status}</em></div>
+        <div class="idea-by"><span>${esc(i.author)}</span><time>${date(i.createdAt)}</time></div>
+        <p class="cm-meta"><span><b>${i.votes}</b> lượt ủng hộ</span>
           ${i.mine ? '<span class="cm-note">Góp ý của bạn</span>'
             : `<button type="button" class="cm-vote" data-idea="${i.id}" aria-pressed="${i.voted}">${i.voted ? 'Bỏ bình chọn' : 'Tôi cũng muốn'}</button>`}</p>
         ${d.isAdmin ? `<label class="cm-admin">Admin đổi trạng thái: <select data-idea-status="${i.id}">${Object.keys(IDEA_STATUS)
@@ -66,7 +67,7 @@
   async function loadReviews() {
     let d = { items: [], isAdmin: false, canReview: false, average: null, count: 0 };
     try { d = await C.siteReviews(); } catch (e) { console.warn('about-community:', e); }
-    $('#review-avg').textContent = d.count ? `${d.average}/5 · ${d.count} đánh giá` : '';
+    $('#review-avg').textContent = d.count ? `${d.average}/5 — ${d.count} đánh giá` : '';
     $('#review-form').hidden = !d.canReview;
     $('#review-hint').hidden = d.canReview;
     $('#review-list').innerHTML = d.items.length ? d.items.map(r => `<li class="cm-item">
@@ -98,7 +99,7 @@
     let items = [];
     try { items = isAdmin ? await C.adminContacts() : await C.myContacts(); } catch (e) { console.warn('about-community:', e); }
     box.innerHTML = (items.length ? `<li class="cm-title">${isAdmin ? 'Hộp thư liên hệ (admin)' : 'Tin bạn đã gửi'}</li>` : '') + items.map(m => `<li class="cm-item">
-        ${isAdmin ? `<p class="cm-meta"><strong>${esc(m.name)}</strong> · ${esc(m.email)} · ${date(m.createdAt)}</p>` : `<p class="cm-meta">${date(m.createdAt)}</p>`}
+        ${isAdmin ? `<p class="cm-meta"><strong>${esc(m.name)}</strong> — ${esc(m.email)} — ${date(m.createdAt)}</p>` : `<p class="cm-meta">${date(m.createdAt)}</p>`}
         <p>${esc(m.message)} <em class="cm-badge is-${m.status}">${CONTACT_STATUS[m.status] || m.status}</em></p>
         ${m.reply ? `<p class="cm-reply"><strong>WeBuy phản hồi:</strong> ${esc(m.reply)}</p>` : ''}
         ${isAdmin ? `<form class="cm-form" data-contact="${m.id}"><input name="reply" maxlength="2000" required placeholder="Phản hồi..." value="${esc(m.reply || '')}"><button class="btn btn-primary" type="submit">Phản hồi</button></form>` : ''}

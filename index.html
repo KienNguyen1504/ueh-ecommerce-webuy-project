@@ -32,8 +32,23 @@
   <link href="css/auth.css?v=wb-card-1214" rel="stylesheet"/>
   <script>document.documentElement.classList.add('js');</script>
  <link rel="stylesheet" href="css/community-studio.css?v=1">
+<link rel="stylesheet" href="css/market.css?v=1">
 </head>
  <body class="home">
+  <dialog id="wb-intro" aria-label="Chào mừng đến WeBuy">
+    <div class="launch-scene" aria-hidden="true">
+      <div class="launch-halo"></div>
+      <div class="launch-brand">We<span>Buy</span></div>
+      <div class="launch-cast">
+        <i>Xu</i><i>%</i><i>✦</i><i>✦</i>
+        <img width="288" height="288" alt="">
+        <div class="launch-base"></div>
+      </div>
+      <div class="launch-line">Mua chung, giá tốt hơn</div>
+    </div>
+    <button type="button">Bỏ qua →</button>
+  </dialog>
+  <script src="js/entrance.js?v=1" defer></script>
   <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
 
   <div class="announcement">
@@ -101,6 +116,8 @@
        <button class="hero-search-btn fx-press" type="submit">Tìm</button>
       </form>
       <a class="wb-entry" href="policy.html#hoi-dap"><img src="images/weby-ask.webp" width="46" height="46" alt="">Hỏi đáp WeBuy ↗</a>
+      <a class="market-link" href="#ban-tin">Bản tin ↓</a>
+      <button type="button" id="wb-replay" hidden>▶ Xem intro</button>
      </div>
 
      <div class="hero3d-scene" aria-hidden="true">
@@ -167,6 +184,14 @@
    </section>
 
    <!-- ============ 2. TẤT CẢ DANH MỤC ============ -->
+   <section class="container market-news" id="ban-tin">
+    <header><h2>Bản tin WeBuy</h2><a href="groups.html">Tất cả nhóm →</a></header>
+    <div class="market-stories">
+      <a class="market-story" id="news-open" href="groups.html"><img src="images/webuy-group.webp" alt=""><div><small>Nhóm mua</small><strong>Khám phá nhóm đang mở</strong><span>Tìm nhóm phù hợp →</span></div></a>
+      <a class="market-story" id="news-save" href="products.html"><img src="images/product-10.webp" alt=""><div><small>Giá nhóm</small><strong>Mua chung tiết kiệm bao nhiêu?</strong><span>So sánh giá sản phẩm →</span></div></a>
+      <a class="market-story" href="reverse-bidding.html"><div><small>Đấu giá ngược</small><strong>Bạn ra giá, cửa hàng gửi đề xuất</strong><span>Tạo yêu cầu mua →</span></div></a>
+    </div>
+   </section>
    <section class="home-cats" aria-labelledby="cats-title">
     <div class="container">
      <div class="section-header">
@@ -440,7 +465,7 @@
   <script defer src="js/auth-ui.js"></script>
   <script defer src="js/supabase-commerce.js?v=shared-cart-1215"></script>
   <script defer src="js/app.js?v=progress1"></script><script defer src="js/analytics.js?v=20261213-p210"></script>
-  <script defer src="js/home.js?v=wb-groups-sync-1215"></script>
+  <script defer src="js/home.js?v=market1"></script>
   <script defer src="js/home-steps.js"></script>
   <script defer src="js/home-stats.js"></script>
   <script defer src="js/home-cats.js?v=wb-card-1214"></script>
@@ -453,7 +478,7 @@
   <script defer src="js/image-search.js?v=wb-image-2"></script>
   <script defer src="js/image-fallback.js"></script>
   <script defer src="js/weby-assistant.js?v=wb-criteria-1"></script>
-  <script defer src="js/notifications.js?v=wb-inbox-1"></script>
+  <script defer src="js/notifications.js?v=market1"></script>
   <script defer src="js/feature-shell.js?v=wb-community-1"></script>
   <script defer src="js/motion.js"></script>
 </body>

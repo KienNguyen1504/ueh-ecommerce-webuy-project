@@ -193,6 +193,28 @@
   }
   let nearSeq = 0;
   async function initNearGroups() {
+    function updateBulletin(rows) {
+      const show = (id, row, label, caption) => {
+        const link = document.getElementById(id);
+        if (!link) return;
+        if (!row) {
+          link.hidden = true;
+          return;
+        }
+        link.hidden = false;
+        link.querySelector('small').textContent = label;
+        link.querySelector('strong').textContent = row.p.name;
+        link.querySelector('span').textContent = caption + ' →';
+        link.querySelector('img').src = row.p.image || 'images/webuy-group.webp';
+        link.href = detailURL(row.p) + '&group=' + encodeURIComponent(row.id) + '#group-' + encodeURIComponent(row.id);
+      };
+      const first = rows[0];
+      const saving = r => Number(r.p.retail) - Number(r.p.group);
+      const best = rows.filter(r => r.p.id !== first.p.id && saving(r)>0 && Number(r.p.group)>0)
+        .sort((a,b) => saving(b)-saving(a))[0];
+      show('news-open', first, 'Nhóm đang mở', first && 'Còn ' + first.left + ' chỗ');
+      show('news-save', best, 'Mua chung giá tốt', best && 'Tiết kiệm ' + money(saving(best)));
+    }
     const box = document.getElementById('near-groups');
     if (!box) return;
     const region = 'all';
@@ -218,6 +240,7 @@
     const open = source.filter(r => r.p && r.p.name && r.need > 0 && r.left > 0 && r.ends > Date.now())
       .sort((a, b) => a.left - b.left || b.count / b.need - a.count / a.need || a.p.group - b.p.group);
     paintOffer(open.find(r => String(r.p.id) === '1') || open[0]);
+    updateBulletin(open);
     const rows = open.slice(0, 4);
 
     if (!rows.length) {

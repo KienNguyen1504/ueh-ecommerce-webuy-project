@@ -124,11 +124,53 @@
     <div class="notice-list"></div><p role="alert" data-notice-error hidden></p><footer><button type="button" data-notice-read>Đọc tất cả</button><button type="button" data-notice-clear>Xóa tất cả</button></footer>`;
   document.body.append(panel);
   const errorMessage = panel.querySelector('[data-notice-error]');
+  // Only active requests returned to this account by the existing list RPC.
+  let bidItems = [], bidTask = null;
+  async function checkBids() {
+    if (!session || bidTask || document.hidden || API?.mode !== 'supabase' || window.WeBuyLan) return;
+    const uid = session.user.id;
+    const task = bidTask = {};
+    try {
+      const rows = await API.bids('list');
+      if (bidTask !== task || session?.user.id !== uid) return;
+      const key = 'bidDates:' + uid;
+      const dates = read(key, {}) || {};
+      const next = {};
+      const now = new Date().toISOString();
+      const alerts = [];
+      for (const row of rows) {
+        if (row.status !== 'open' || Date.parse(row.deadline) <= Date.now()) continue;
+        const quotes = row.quotes || [];
+        if (!row.mine && quotes.length) continue;
+        for (const quote of row.mine ? quotes : [null]) {
+          const id = ['bid',uid,row.id,quote?.id,quote?.price,quote?.leadTime].join(':');
+          next[id] = dates[id] || now;
+          alerts.unshift({id, bid:true, date:next[id],
+            title: quote ? 'Báo giá cho ' + row.productType : 'Yêu cầu mua ' + row.productType,
+            body: quote ? quote.seller + ' đề xuất ' + Number(quote.price).toLocaleString('vi-VN') + ' đ' :
+              row.people + ' người, mục tiêu ' + Number(row.targetPrice).toLocaleString('vi-VN') + ' đ/sản phẩm',
+            url:'reverse-bidding.html#' + (quote ? 'compare-' : 'seller-') + encodeURIComponent(row.id)});
+        }
+      }
+      if (JSON.stringify(next) !== JSON.stringify(dates)) {
+        try { localStorage.setItem(prefix+key, JSON.stringify(next)); } catch {}
+      }
+      if (JSON.stringify(alerts) !== JSON.stringify(bidItems)) {
+        bidItems = alerts;
+        refresh();
+      }
+    } catch { /* Keep the last successful list during a network interruption. */ }
+    finally { if (task === bidTask) bidTask = null; }
+  }
+  window.addEventListener('focus', checkBids);
+  document.addEventListener('visibilitychange', checkBids);
+  document.addEventListener('webuy:bids-updated', checkBids);
+  setInterval(checkBids, 15000);
   let items = [];
   function refresh() {
     const uid = read('uid',null), wallet = read('rewards',{}), now = new Date();
     const today = [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
-    const events = [];
+    const events = [...bidItems];
     if (!wallet.lastCheckin || wallet.lastCheckin < today) events.push({id:'daily-'+today,title:'Bạn còn lượt điểm danh hôm nay',url:'profile.html#profile-coins'});
     for (const h of (wallet.history || []).slice().reverse()) {
       events.push({id:JSON.stringify([h.time,h.note,h.balance]),title:h.note + ' · ' + (h.amount>0?'+':'') + h.amount + ' xu',url:'profile.html#profile-coins'});
@@ -175,7 +217,7 @@
       link.innerHTML = `<span class="notice-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${icons[kind]}</svg></span>
         <span class="notice-copy"><small></small><strong></strong></span>`;
       const copy = link.querySelector('.notice-copy');
-      copy.querySelector('small').textContent = labels[kind];
+      copy.querySelector('small').textContent = item.bid ? 'Đấu giá ngược' : labels[kind];
       copy.querySelector('strong').textContent = item.title;
       if (item.body) {
         const desc = document.createElement('span');
@@ -248,7 +290,7 @@
   };
   bell.onclick = () => {
     if ([...document.querySelectorAll('[aria-modal="true"],dialog[open]')].some(el=>el.getClientRects().length)) return;
-    filter = 'all'; refresh(); panel.showModal(); loadServer(); loadChat();
+    filter = 'all'; refresh(); panel.showModal(); checkBids(); loadServer(); loadChat();
   };
   for (const name of ['webuy:wallet','webuy:groups']) document.addEventListener(name,refresh);
   document.addEventListener('webuy:notifications',loadServer);
@@ -257,11 +299,13 @@
     if (session?.user.id !== next?.user.id) {
       ++revision;
       pendingMark = null;
+      bidItems = []; bidTask = null;
       server = []; chats.clear(); chatRequest = null;
       serverUnread = 0;
       errorMessage.hidden = true;
     }
     session = next;
+    checkBids();
     loadChat(); refresh();
     loadServer();
   });
@@ -273,5 +317,5 @@
   setInterval(loadServer,60000);
   if (window.WeBuyAuthUI?.getSession) session = window.WeBuyAuthUI.getSession();
   refresh();
-  loadServer(); loadChat();
+  checkBids(); loadServer(); loadChat();
 })();

@@ -7,8 +7,9 @@
   <link href="css/tokens.css" rel="stylesheet"><link href="css/styles.css" rel="stylesheet"><link href="css/app.css" rel="stylesheet"><link href="css/webuy-theme.css?v=interaction-polish-1215" rel="stylesheet"><link href="css/auth.css?v=wb-card-1214" rel="stylesheet"/><link href="css/fx.css" rel="stylesheet"><link href="css/rewards.css?v=wb-card-1214" rel="stylesheet"><link href="css/advanced-features.css?v=wb-inbox-1" rel="stylesheet">
   <link rel="stylesheet" href="css/cards.css?v=wb-card-1214">
   <link rel="stylesheet" href="css/motion.css">
+<link rel="stylesheet" href="css/market.css?v=1">
 </head>
-<body>
+<body class="auction">
   <div class="announcement"><div class="container announcement-inner"><span>✳ WeBuy — Mua chung, giá tốt hơn mỗi ngày</span><a href="about.html#quy-trinh">Khám phá cách mua chung →</a></div></div>
   <header class="site-header"><div class="container header-inner">
     <a class="brand" href="index.html" aria-label="WeBuy - Trang chủ"><img class="brand-mark" src="images/logo-mark.png" alt=""><span class="brand-text"><span class="brand-name">We<span>Buy</span></span><span class="brand-line">Mua chung · Giá tốt hơn</span></span></a>
@@ -19,15 +20,37 @@
      </a><a class="header-avatar" href="profile.html"><span class="avatar-circle" data-avatar>WB</span><span class="avatar-caption">Tài khoản</span></a></div>
   </div></header>
   <main class="feature-page"><div class="container">
-    <section class="feature-hero"><span class="eyebrow">ĐẤU GIÁ NGƯỢC</span><h1>Tìm mức giá phù hợp cho nhu cầu của bạn</h1><p>Tạo yêu cầu mua chung, nhận các báo giá và chọn phương án phù hợp.</p></section>
+    <section class="auction-hero">
+      <div><strong>Đấu giá ngược</strong><h1>Bạn ra giá<br><em>Shop chào hàng</em></h1>
+      <p>Cho các cửa hàng biết bạn cần gì. So sánh từng đề xuất rồi chọn nơi bán phù hợp.</p></div>
+      <svg viewBox="0 0 420 285" aria-hidden="true">
+        <defs>
+          <linearGradient id="hammer" x2="0" y2="1"><stop stop-color="#fff8ad"/><stop offset=".4" stop-color="#ffbe30"/><stop offset="1" stop-color="#ff7514"/></linearGradient>
+          <linearGradient id="jade" x2="0" y2="1"><stop stop-color="#83edac"/><stop offset="1" stop-color="#09825b"/></linearGradient>
+        </defs>
+        <g fill="none" stroke="#d7ff9385"><ellipse cx="218" cy="155" rx="198" ry="80" transform="rotate(-18 218 155)"/><circle cx="210" cy="150" r="132"/></g>
+        <ellipse cx="169" cy="258" rx="119" ry="14" fill="#003a28"/>
+        <rect x="74" y="219" width="190" height="33" rx="16" fill="url(#jade)"/>
+        <ellipse cx="169" cy="220" rx="91" ry="17" fill="#d6ff85"/>
+        <g class="auction-strike"><g transform="rotate(-22 163 148)">
+          <rect x="170" y="127" width="232" height="35" rx="17" fill="url(#hammer)"/>
+          <rect x="259" y="123" width="147" height="42" rx="21" fill="url(#jade)"/>
+          <rect x="107" y="88" width="116" height="110" rx="20" fill="url(#hammer)"/>
+          <rect x="90" y="71" width="150" height="34" rx="15" fill="url(#hammer)"/>
+          <rect x="90" y="182" width="150" height="34" rx="15" fill="url(#hammer)"/>
+          <text x="165" y="162" fill="#174638" text-anchor="middle" font-size="53" font-weight="900">W</text>
+        </g></g>
+        <path d="M61 90l9 24 24 8-24 8-9 24-8-24-24-8 24-8zM333 181l6 18 18 6-18 6-6 18-6-18-18-6 18-6z" fill="#e5ff81"/>
+      </svg>
+    </section>
     <div class="bid-tabs" role="tablist" aria-label="Luồng đấu giá ngược">
-      <button id="bid-tab-buyer" class="is-active" type="button" role="tab" aria-selected="true" aria-controls="bid-form-panel">Người mua: Tạo yêu cầu</button>
-      <button id="bid-tab-seller" type="button" role="tab" aria-selected="false" aria-controls="bid-seller-panel">Người bán: Gửi báo giá</button>
-      <button id="bid-tab-compare" type="button" role="tab" aria-selected="false" aria-controls="bid-compare-panel">Người mua: Chọn báo giá</button>
+      <button id="bid-tab-buyer" class="is-active" type="button" role="tab" aria-selected="true" aria-controls="bid-form-panel"><b>01</b> Tạo yêu cầu</button>
+      <button id="bid-tab-seller" type="button" role="tab" aria-selected="false" aria-controls="bid-seller-panel"><b>02</b> Gửi báo giá</button>
+      <button id="bid-tab-compare" type="button" role="tab" aria-selected="false" aria-controls="bid-compare-panel"><b>03</b> Chọn báo giá</button>
     </div>
     <div class="bid-layout">
       <section class="bid-panel" id="bid-form-panel" role="tabpanel" aria-labelledby="bid-tab-buyer">
-        <h2>Tạo yêu cầu mua chung</h2><p>Điền nhu cầu mua, số người dự kiến, giá mục tiêu và hạn cuối để người bán gửi đề xuất.</p>
+        <div class="auction-input"><h2>Tạo yêu cầu mua chung</h2><p>Điền nhu cầu mua, số người dự kiến, giá mục tiêu và hạn cuối để người bán gửi đề xuất.</p>
         <form id="bid-form" novalidate>
           <label class="bid-field">Loại sản phẩm<input name="productType" type="text" minlength="2" maxlength="100" placeholder="Ví dụ: balo laptop, bình giữ nhiệt" required></label>
           <label class="bid-field">Danh mục<select name="category" id="bid-category"><option value="">Chưa xác định / khác</option></select></label>
@@ -36,7 +59,15 @@
           <label class="bid-field">Hạn chót nhận báo giá<input name="deadline" type="datetime-local" required></label>
           <p id="bid-form-error" class="bid-form-error" role="alert" hidden></p>
           <button class="btn btn-primary" type="submit">Tạo yêu cầu mua</button>
-        </form>
+        </form></div>
+        <aside class="auction-ticket">
+          <small>Xem trước yêu cầu</small>
+          <h3 data-preview="productType">Sản phẩm của bạn</h3>
+          <p>Số người <strong data-preview="people">—</strong></p>
+          <p>Hạn nhận giá <strong data-preview="deadline">—</strong></p>
+          <div>Giá mục tiêu mỗi sản phẩm<b data-preview="targetPrice">—</b></div>
+          <a href="#compare">Xem báo giá của tôi →</a>
+        </aside>
       </section>
 
       <section class="bid-panel" id="bid-seller-panel" role="tabpanel" aria-labelledby="bid-tab-seller" hidden>
@@ -50,11 +81,45 @@
       </section>
     </div>
   </div></main>
-  <footer class="site-footer"><div class="container footer-bottom"><span>© 2026 WeBuy · Giao diện phục vụ đồ án học tập.</span><span>Đấu giá ngược</span></div></footer>
+  <footer class="site-footer">
+   <div class="container footer-upper">
+    <div class="footer-intro">
+     <a aria-label="WeBuy - trang chủ" class="brand brand-footer" href="index.html">
+      <img alt="" class="brand-mark" src="images/logo-mark.png"/>
+      <span class="brand-text">
+       <span class="brand-name">We<span>Buy</span></span>
+       <span class="brand-line">Mua chung · Giá tốt hơn</span>
+      </span>
+     </a>
+     <p>Kết nối người có cùng nhu cầu mua sắm. Khám phá giá theo nhóm, xem điều kiện rõ ràng và chọn cách mua phù hợp với bạn.</p>
+    </div>
+    <div class="footer-links">
+     <h3>Khám phá</h3>
+     <a href="index.html">Trang chủ</a>
+     <a href="products.html">Sản phẩm mua chung</a>
+     <a href="about.html">Về WeBuy</a>
+    </div>
+    <div class="footer-links">
+     <h3>Thông tin</h3>
+     <a href="about.html#quy-trinh">Quy trình mua chung</a>
+     <a href="about.html#gia-tri">Giá trị WeBuy</a>
+     <a href="about.html#lien-he">Liên hệ</a>
+    </div>
+    <div class="footer-highlight">
+     <span class="footer-dot"></span>
+     <h3>Cùng nhau mua tốt hơn.</h3>
+     <p>Khám phá sản phẩm, so sánh giá lẻ và giá theo nhóm ngay hôm nay.</p>
+     <a href="products.html">Khám phá sản phẩm →</a>
+    </div>
+   </div>
+   <div class="container footer-bottom">
+    <span>© 2026 WeBuy. Giao diện phục vụ đồ án học tập.</span>
+   </div>
+  </footer>
   <div class="app-toast" id="app-toast" role="status" aria-live="polite"></div>
-  <script defer src="js/catalog-data.js"></script><script defer src="js/api-config.js"></script><script defer src="js/api-client.js?v=wb-criteria-1"></script><script defer src="js/auth-ui.js"></script><script defer src="js/app.js?v=wb-card-1214"></script><script defer src="js/analytics.js?v=20261213-p210"></script><script defer src="js/rewards-art.js"></script><script defer src="js/rewards.js"></script><script defer src="js/reverse-bidding.js"></script><script src="js/image-features.js"></script>
-  <script defer src="js/image-search.js?v=wb-image-2"></script><script defer src="js/weby-assistant.js?v=wb-criteria-1"></script><script defer src="js/notifications.js?v=wb-inbox-1"></script>
-  <script defer src="js/feature-shell.js?v=wb-policy-hover-2"></script>
+  <script defer src="js/catalog-data.js"></script><script defer src="js/api-config.js"></script><script defer src="js/api-client.js?v=wb-criteria-1"></script><script defer src="js/auth-ui.js"></script><script defer src="js/app.js?v=wb-card-1214"></script><script defer src="js/analytics.js?v=20261213-p210"></script><script defer src="js/rewards-art.js"></script><script defer src="js/rewards.js"></script><script defer src="js/reverse-bidding.js?v=market1"></script><script src="js/image-features.js"></script>
+  <script defer src="js/image-search.js?v=wb-image-2"></script><script defer src="js/weby-assistant.js?v=wb-criteria-1"></script><script defer src="js/notifications.js?v=market1"></script>
+  <script defer src="js/feature-shell.js?v=wb-community-1"></script>
   <script defer src="js/image-fallback.js"></script>
 <div id="app-dialog-root"></div>  <script defer src="js/motion.js"></script>
 </body></html>
