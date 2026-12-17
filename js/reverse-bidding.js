@@ -43,8 +43,13 @@
     saving = true;
     try {
       if (!await api.auth.getSession()) return toast('Vui lòng đăng nhập trước.');
-      await api.bids(action, input);
+      const result = await api.bids(action, input);
       document.dispatchEvent(new Event('webuy:bids-updated'));
+      if (action === 'accept' && result?.groupId) {
+        toast('Đã chốt giá. Nhóm mua đã mở, đang chuyển tới thanh toán…');
+        saving = false;
+        return payGroup(result.groupId);
+      }
       form?.reset();
       preview();
       toast({create:'Đã tạo yêu cầu.', offer:'Đã lưu báo giá.', accept:'Đã chốt báo giá.'}[action]);
@@ -54,6 +59,19 @@
       toast(err.message || 'Không thể lưu. Hãy thử lại.');
       if (err.status === 409 || action === 'accept') await reloadBids();
     } finally { saving = false; }
+  }
+  async function payGroup(groupId) {
+    if (saving) return;
+    saving = true;
+    try {
+      const res = await api.groups.startCheckout(groupId);
+      if (res?.itemId) { location.href = 'checkout.html?' + new URLSearchParams({ item: res.itemId }); return; }
+      if (res?.orderId) { toast(res.paid ? 'Bạn đã thanh toán suất này rồi.' : 'Bạn đã có đơn cho suất này.'); location.href = 'profile.html#orders'; return; }
+      toast('Không mở được thanh toán. Hãy thử lại.');
+    } catch (err) {
+      toast(err.message || 'Không mở được thanh toán.');
+    } finally { saving = false; }
+    await reloadBids();
   }
   const saveRequests = () => localStorage.setItem(KEY, JSON.stringify(requests));
   const toast = (message) => {
@@ -117,6 +135,48 @@
     return '<span class="hub-state state-open">Đang nhận báo giá</span>';
   }
 
+  const regions = window.WeBuyRegions || [];
+  const regionName = (code) => (regions.find(r => r.code === code) || {}).name || (code && code !== 'all' ? code.toUpperCase() : 'Toàn quốc');
+  const imgUrl = (path, id) => (path && api?.imageUrl) ? api.imageUrl(path, id) : (path || 'images/webuy-group.webp');
+  function countdown(deadline) {
+    const ms = new Date(deadline).getTime() - Date.now();
+    if (!Number.isFinite(ms) || ms <= 0) return 'Đã hết hạn';
+    const days = Math.floor(ms / 864e5), hours = Math.floor(ms % 864e5 / 36e5), mins = Math.floor(ms % 36e5 / 6e4);
+    if (days > 0) return `Còn ${days} ngày ${hours} giờ`;
+    if (hours > 0) return `Còn ${hours} giờ ${mins} phút`;
+    return `Còn ${Math.max(1, mins)} phút`;
+  }
+  // Gợi ý ngày giao: 1 ngày shop chuẩn bị hàng + thời gian giao tiêu chuẩn tới khu vực của người mua
+  // (bảng phí ship WeBuy: TP.HCM/Hà Nội 2 ngày, thành phố lớn khác 3 ngày, còn lại 5 ngày).
+  const suggestDays = (request) => 1 + (Number(request.etaDays) || 5);
+
+  let myProducts = null, productsLoading = false;
+  async function loadMyProducts() {
+    if (!live || myProducts || productsLoading) return;
+    productsLoading = true;
+    try { myProducts = await api.bids('my_products'); }
+    catch { myProducts = []; }
+    finally { productsLoading = false; }
+    renderSellerRequests();
+  }
+
+  function productPicker(request, previous) {
+    if (!live) return '';
+    if (!myProducts) return '<p class="bid-hint">Đang tải sản phẩm của shop…</p>';
+    if (!myProducts.length) return `<div class="bid-no-product"><b>Shop chưa có sản phẩm đang bán.</b> Người mua cần xem sản phẩm trước khi chọn. Hãy <a href="seller-center.html">đăng sản phẩm ở Kênh người bán</a> (admin duyệt xong là dùng được) rồi quay lại báo giá.</div>`;
+    const chosen = previous?.productId || '';
+    return `<label class="bid-field bid-field-wide">Sản phẩm của shop sẽ giao cho khách
+        <select name="productId" required data-bid-product>
+          <option value="">Chọn sản phẩm đang bán…</option>
+          ${myProducts.map(p => `<option value="${esc(p.id)}" ${p.id === chosen ? 'selected' : ''}>${esc(p.name)} · giá lẻ ${money(p.retail)}</option>`).join('')}
+        </select></label>
+        <div class="bid-product-preview" data-bid-product-preview>${productPreview(myProducts.find(p => p.id === chosen))}</div>`;
+  }
+  function productPreview(p) {
+    if (!p) return '<small>Khách sẽ thấy ảnh, tên và trang chi tiết của sản phẩm bạn chọn.</small>';
+    return `<img src="${esc(imgUrl(p.image, p.id))}" alt=""><div><b>${esc(p.name)}</b><small>Giá lẻ ${money(p.retail)} · Giá nhóm hiện tại ${money(p.group)}</small><a href="product-detail.html?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">Xem trang sản phẩm ↗</a></div>`;
+  }
+
   function renderSellerRequests() {
     updateExpiredRequests();
     const box = $('#bid-seller-requests');
@@ -126,32 +186,56 @@
       box.innerHTML = '<div class="feature-empty"><h3>Chưa có yêu cầu mua nào</h3><p>Chuyển sang tab Người mua: Tạo yêu cầu để tạo nhu cầu mua trước.</p><button class="btn btn-outline" type="button" data-bid-go-create>Đi đến tạo yêu cầu</button></div>';
       return;
     }
+    if (live && !myProducts) loadMyProducts();
 
     box.innerHTML = sellerRequests.map((request) => {
       const status = requestStatus(request);
-      const deadlineText = new Date(request.deadline).toLocaleString('vi-VN');
-      const previous = live ? request.quotes?.[0] : null;
-      const quoteCount = Array.isArray(request.quotes) ? request.quotes.length : 0;
+      const deadline = new Date(request.deadline);
+      const deadlineText = deadline.toLocaleString('vi-VN', {hour:'2-digit', minute:'2-digit', day:'2-digit', month:'2-digit', year:'numeric'});
+      const quotes = Array.isArray(request.quotes) ? request.quotes : [];
+      const previous = live ? (quotes.find(q => q.mine) || null) : null;
+      const target = Number(request.targetPrice) || 0;
+      const totalQuotes = live ? Number(request.quoteCount ?? quotes.length) : quotes.length;
+      let mineText = '<strong class="is-muted">Chưa gửi</strong><small>Hãy gửi giá để khách so sánh</small>';
+      if (previous) {
+        const diff = Number(previous.price) - target;
+        const pct = target ? Math.round(Math.abs(diff) * 100 / target) : 0;
+        mineText = `<strong>${money(previous.price)}</strong><small class="${diff > 0 ? 'is-up' : 'is-down'}">${diff === 0 ? 'Bằng đúng giá khách mong muốn' : (diff > 0 ? `Cao hơn ${money(diff)} (+${pct}%)` : `Thấp hơn ${money(-diff)} (−${pct}%)`)}</small>`;
+      }
+      const suggest = suggestDays(request);
+      const lead = previous?.leadTime ?? suggest;
       const formMarkup = status === 'open' ? `
           <form class="bid-seller-quote-form" data-bid-seller-form="${esc(request.id)}" novalidate>
-            <h4>Gửi báo giá của cửa hàng <span class="demo-pill">${live ? 'SHOP' : 'DEMO'}</span></h4>
+            <h4>${previous ? 'Cập nhật báo giá của shop' : 'Gửi báo giá của shop'}</h4>
+            ${productPicker(request, previous)}
             <div class="bid-seller-fields">
-              ${live ? '<p>Tên cửa hàng lấy từ tài khoản bán hàng. Gửi lại để cập nhật báo giá.</p>' : `<label class="bid-field">Tên cửa hàng / người bán<input name="sellerName" type="text" minlength="2" maxlength="70" placeholder="Ví dụ: Cửa hàng Phương Nam" required></label>`}
-              <label class="bid-field">Giá chào / sản phẩm (VNĐ)<input name="price" type="number" min="1000" step="1000" value="${esc(previous?.price ?? '')}" placeholder="Ví dụ: 235000" required></label>
-              <label class="bid-field">Thời gian giao dự kiến (ngày)<input name="leadTime" type="number" min="1" max="90" step="1" value="${esc(previous?.leadTime ?? 3)}" required></label>
+              ${live ? '' : `<label class="bid-field">Tên cửa hàng / người bán<input name="sellerName" type="text" minlength="2" maxlength="70" placeholder="Ví dụ: Cửa hàng Phương Nam" required></label>`}
+              <label class="bid-field">Giá chào / sản phẩm (VNĐ)<input name="price" type="number" min="1000" step="1000" value="${esc(previous?.price ?? '')}" placeholder="Ví dụ: ${esc(target || 235000)}" required>
+                <button type="button" class="bid-agree" data-bid-agree="${esc(target)}">✓ Đồng ý giá khách mong muốn (${money(target)})</button></label>
+              <label class="bid-field">Thời gian giao dự kiến (ngày)<input name="leadTime" type="number" min="1" max="90" step="1" value="${esc(lead)}" required>
+                <small class="bid-hint">Gợi ý ${suggest} ngày: 1 ngày chuẩn bị hàng + ${suggest - 1} ngày giao tiêu chuẩn tới ${esc(regionName(request.region))}. Có thể sửa nếu shop dùng hãng vận chuyển khác.</small></label>
             </div>
             <label class="bid-field">Ghi chú báo giá<textarea name="note" rows="2" maxlength="240" placeholder="Ví dụ: Giá đã gồm phí vận chuyển nội thành.">${esc(previous?.note || '')}</textarea></label>
             <p class="bid-form-error" data-bid-seller-error role="alert" hidden></p>
-            <button class="btn btn-primary" type="submit">${previous ? 'Cập nhật báo giá' : 'Gửi báo giá'}${live ? '' : ' DEMO'}</button>
-          </form>` : `<p class="bid-expiry-note">${status === 'expired' ? 'Yêu cầu đã hết hạn, không nhận thêm báo giá.' : 'Người mua đã chọn phương án và khóa yêu cầu.'}</p>`;
+            <button class="btn btn-primary" type="submit" ${live && myProducts && !myProducts.length ? 'disabled' : ''}>${previous ? 'Cập nhật báo giá' : 'Gửi báo giá'}${live ? '' : ' DEMO'}</button>
+          </form>` : `<p class="bid-expiry-note">${status === 'expired' ? 'Yêu cầu đã hết hạn, không nhận thêm báo giá.' : (previous && request.acceptedQuoteId === previous.id ? '🎉 Khách đã chọn báo giá của shop bạn. Nhóm mua đã mở theo đúng giá này, khách đang thanh toán.' : 'Người mua đã chọn phương án khác và khóa yêu cầu.')}</p>`;
       return `
         <article class="bid-seller-request-card" data-request-id="${esc(request.id)}">
           <div class="bid-request-head">
             <div><span class="demo-pill">YÊU CẦU MUA${live ? '' : ' DEMO'}</span><h3>${esc(request.productType)}</h3>
-              <p>${esc(request.category || 'Chưa chọn danh mục')}<br>${Number(request.people) || 0} người<br>Hạn: ${esc(deadlineText)}</p></div>
+              <div class="bid-chips">
+                <span class="bid-chip">🏷️ ${esc(request.category || 'Chưa chọn danh mục')}</span>
+                <span class="bid-chip">👥 ${Number(request.people) || 0} người</span>
+                <span class="bid-chip">📍 Giao tới ${esc(regionName(request.region))}</span>
+                <span class="bid-chip bid-chip-time ${status === 'open' ? '' : 'is-off'}" title="Hạn chót ${esc(deadlineText)}">⏳ ${esc(status === 'locked' ? 'Đã chốt' : countdown(request.deadline))}<small>Hạn ${esc(deadlineText)}</small></span>
+              </div></div>
             ${statusMarkup(status)}
           </div>
-          <div class="bid-seller-request-facts"><span>Giá mục tiêu <strong>${money(request.targetPrice)}</strong></span><span>${live ? 'Báo giá của bạn' : 'Đã có'} <strong>${quoteCount}</strong></span></div>
+          <div class="bid-seller-request-facts">
+            <span>Giá khách mong muốn<strong>${money(target)}</strong><small>mỗi sản phẩm</small></span>
+            <span>Báo giá của bạn${mineText}</span>
+            <span>Số shop đã báo giá<strong class="is-count">${totalQuotes}</strong><small>${totalQuotes ? 'đang cạnh tranh' : 'bạn có thể là shop đầu tiên'}</small></span>
+          </div>
           ${formMarkup}
         </article>`;
     }).join('');
@@ -179,7 +263,7 @@
       return `
         <article class="bid-request-card" data-request-id="${esc(request.id)}">
           <div class="bid-request-head"><div><span class="demo-pill">YÊU CẦU${live ? '' : ' DEMO'}</span><h3>${esc(request.productType)}</h3>
-            <p>${esc(request.category || 'Chưa chọn danh mục')}<br>${Number(request.people) || 0} người<br>Hạn nhận báo giá: ${esc(deadlineText)}</p></div>${statusMarkup(status)}</div>
+            <div class="bid-chips"><span class="bid-chip">🏷️ ${esc(request.category || 'Chưa chọn danh mục')}</span><span class="bid-chip">👥 ${Number(request.people) || 0} người</span><span class="bid-chip">📍 ${esc(regionName(request.region))}</span><span class="bid-chip bid-chip-time ${status === 'open' ? '' : 'is-off'}">⏳ ${esc(status === 'locked' ? 'Đã chốt' : countdown(request.deadline))}<small>Hạn ${esc(deadlineText)}</small></span></div></div>${statusMarkup(status)}</div>
           <div class="bid-target"><span>Giá mục tiêu / sản phẩm</span><strong>${money(request.targetPrice)}</strong></div>
           <div class="bid-quotes"><h4>Báo giá nhận được <span class="demo-pill">${live ? 'TỪ CỬA HÀNG' : 'DỮ LIỆU MÔ PHỎNG'}</span></h4>
             ${quotes.length ? quotes.map((quote) => {
@@ -194,12 +278,17 @@
               else action = `<button type="button" data-bid-accept="${esc(request.id)}" data-quote-id="${esc(quote.id)}">Chọn phương án</button>`;
               return `<div class="bid-quote ${selected ? 'is-selected' : ''}">
                 <div class="bid-quote-info"><strong>${esc(quote.seller)} ${isBest ? '<span class="demo-pill">GIÁ THẤP NHẤT</span>' : ''}</strong>
+                  ${quote.productId ? `<a class="bid-quote-product" href="product-detail.html?id=${encodeURIComponent(quote.productId)}" target="_blank" rel="noopener"><img src="${esc(imgUrl(quote.productImage, quote.productId))}" alt=""><span>${esc(quote.productName || 'Xem sản phẩm')}<small>Xem sản phẩm ↗</small></span></a>` : ''}
                   <small>${esc(quote.note || 'Không có ghi chú')}<br>Dự kiến ${Number(quote.leadTime) || 0} ngày${live ? '' : quote.source === 'seller-form' ? '<br>Người bán nhập' : '<br>Báo giá mẫu'}</small></div>
                 <b>${money(quote.price)}<small>${gap}</small></b>${action}
               </div>`;
             }).join('') : '<div class="feature-empty"><p>Chưa có báo giá cho yêu cầu này.</p></div>'}
           </div>
-          ${request.acceptedQuoteId ? '<p class="bid-selection-note">Bạn đã chọn một phương án. Yêu cầu này đã được khóa.</p>' : ''}
+          ${request.acceptedQuoteId ? (request.groupId ? `<div class="bid-next">
+            <div><b>Đã chốt giá với shop. Nhóm mua của bạn đã mở!</b><small>Bước tiếp theo: thanh toán suất của bạn, rồi chia sẻ nhóm để đủ ${Number(request.people) || 0} người theo đúng giá đã thỏa thuận.</small></div>
+            <button type="button" class="btn btn-primary" data-bid-pay="${esc(request.groupId)}">Thanh toán suất của tôi →</button>
+            <a class="btn btn-outline" href="product-detail.html?id=${encodeURIComponent((request.quotes || []).find(q => q.id === request.acceptedQuoteId)?.productId || '')}&group=${encodeURIComponent(request.groupId)}">Xem nhóm &amp; chia sẻ</a>
+          </div>` : '<p class="bid-selection-note">Bạn đã chọn một phương án. Yêu cầu này đã được khóa.</p>') : ''}
           ${status === 'expired' ? '<p class="bid-expiry-note">Đã đến hạn chót. Yêu cầu tự khóa và không thể chọn thêm báo giá.</p>' : ''}
           
         </article>`;
@@ -261,7 +350,8 @@
       createdAt: Date.now(),
       quotes: []
     };
-    if (live) return submitBid('create', {productType, category: request.category, people, targetPrice, deadline: request.deadline}, event.currentTarget);
+    request.region = String(formData.get('region') || 'all');
+    if (live) return submitBid('create', {productType, category: request.category, region: request.region, people, targetPrice, deadline: request.deadline}, event.currentTarget);
     request.quotes = createDemoQuotes(request);
     requests.push(request);
     saveRequests();
@@ -307,7 +397,9 @@
       return;
     }
 
-    if (live) return submitBid('offer', {id: request.id, price, leadTime, note}, form);
+    const productId = String(data.get('productId') || '');
+    if (live && !productId) { error.textContent = 'Hãy chọn sản phẩm của shop để khách xem trước.'; error.hidden = false; return; }
+    if (live) return submitBid('offer', {id: request.id, price, leadTime, note, productId}, form);
     request.quotes = Array.isArray(request.quotes) ? request.quotes : [];
     request.quotes.push({
       id: `${request.id}-seller-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
@@ -339,6 +431,15 @@
       return;
     }
 
+    const agree = event.target.closest('[data-bid-agree]');
+    if (agree) {
+      const input = agree.closest('form')?.elements.price;
+      if (input) { input.value = agree.dataset.bidAgree; input.focus(); input.closest('label')?.classList.add('is-agreed'); }
+      return;
+    }
+    const pay = event.target.closest('[data-bid-pay]');
+    if (pay) { payGroup(pay.dataset.bidPay); return; }
+
     const button = event.target.closest('[data-bid-accept]');
     if (!button) return;
     const request = requests.find((item) => item.id === button.dataset.bidAccept);
@@ -365,6 +466,23 @@
     setActiveTab('compare');
     toast('Đã chọn báo giá. Yêu cầu đã khóa.');
   });
+
+  document.addEventListener('change', (event) => {
+    const select = event.target.closest('[data-bid-product]');
+    if (!select) return;
+    const box = select.closest('form').querySelector('[data-bid-product-preview]');
+    if (box) box.innerHTML = productPreview((myProducts || []).find(p => p.id === select.value));
+  });
+
+  const regionSelect = $('#bid-region');
+  if (regionSelect) {
+    let saved = 'all';
+    try { saved = JSON.parse(localStorage.getItem('webuy_demo_v2_location') || '{}').code || 'all'; } catch {}
+    regionSelect.innerHTML = regions.map(r => `<option value="${esc(r.code)}">${esc(r.name)}</option>`).join('') || '<option value="all">Toàn quốc</option>';
+    regionSelect.value = saved;
+    regionSelect.dataset.default = regionSelect.value;
+    $('#bid-form').addEventListener('reset', () => setTimeout(() => { regionSelect.value = regionSelect.dataset.default; }, 0));
+  }
 
   const fields = $('#bid-form').elements;
   function preview() {
@@ -412,8 +530,9 @@
   $('#bid-tab-compare').addEventListener('click', () => { setActiveTab('compare'); if (live) reloadBids(); });
 
   window.setInterval(() => {
-    if (updateExpiredRequests()) renderAll();
-  }, 15000);
+    updateExpiredRequests();
+    if (!document.querySelector('.bid-panel:not([hidden]) form:focus-within')) renderAll();
+  }, 60000);
 
   if (live) {
     api.auth.onChange(() => { requests = []; renderAll(); setTimeout(reloadBids, 0); });
