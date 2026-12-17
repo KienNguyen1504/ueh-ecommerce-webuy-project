@@ -212,3 +212,10 @@
 @media(max-width:1020px){.wb-board-grid{grid-template-columns:1fr 1fr}.wb-board-hero{grid-row:span 2}}
 @media(max-width:680px){.wb-board-grid{grid-template-columns:1fr}.wb-board-hero{grid-row:auto;min-height:320px}.wb-board>.container{border-radius:0}}
 @media(prefers-reduced-motion:reduce){.wb-board-ticker div,.wb-board-live span{animation:none}}
+/* DigiMar (1): bảng tin tràn viền 2 bên */
+.wb-board{position:relative;isolation:isolate;overflow:hidden;margin:0;padding:clamp(44px,5vw,72px) 0;color:#fff;
+  background:radial-gradient(ellipse at 88% -20%,#2bb27a 0,transparent 45%),radial-gradient(ellipse at 6% 120%,#ff7a1a66 0,transparent 42%),radial-gradient(ellipse at 50% 50%,#0e6a4a 0,transparent 70%),linear-gradient(120deg,#04382a 0%,#0a5a40 48%,#07452f 100%)}
+.wb-board:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(115deg,#ffffff08 0 2px,transparent 2px 28px)}
+.wb-board:after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,#ff7a1a,#e3ff78,#2bb27a)}
+.wb-board>.container{border-radius:0;background:none;box-shadow:none;overflow:visible;padding:0}
+.wb-board>.container:before{display:none}
