@@ -122,7 +122,7 @@
         sec.hidden = !hit; if (hit) shown++;
         const link = document.querySelector('.policy-nav a[href="#' + id + '"]'); if (link) link.hidden = !hit;
       });
-      $('#policy-search-result').textContent = q ? `Có ${shown} mục chính sách khớp với "${query}". Kết quả hỏi đáp ở mục 10.` : '';
+      $('#policy-search-result').textContent = q ? `Có ${shown} mục chính sách khớp với "${query}". Kết quả hỏi đáp ở khung phía trên.` : '';
       load();
       if (q.length >= 2 && q !== lastTracked && window.WeBuyAnalytics) { lastTracked = q; window.WeBuyAnalytics.track('search', { term: query }); }
     }, 400);

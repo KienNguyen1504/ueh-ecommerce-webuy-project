@@ -129,16 +129,12 @@
 }
 
 /* ===== Chi tiết sản phẩm: Chia sẻ nhóm / Chat nhóm nổi bật ===== */
-.group-social{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}
-.group-social-btn{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;
-  padding:12px 16px;border-radius:16px;border:0;cursor:pointer;font:inherit;transition:transform .2s,box-shadow .2s}
-.group-social-btn span{grid-row:span 2;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;font-size:21px;background:rgba(255,255,255,.22)}
-.group-social-btn b{font-size:15.5px;font-weight:800}
-.group-social-btn small{font-size:12px;opacity:.85}
-.group-social-btn.is-share{background:linear-gradient(135deg,#ff8a2a,#ff5a00);color:#fff;box-shadow:0 14px 26px -14px rgba(255,90,0,.8)}
-.group-social-btn.is-chat{background:linear-gradient(135deg,#0d6b47,#08472f);color:#fff;box-shadow:0 14px 26px -14px rgba(8,71,47,.8)}
-.group-social-btn.is-chat span{animation:gsPulse 2.4s ease-in-out infinite}
-.group-social-btn:hover{transform:translateY(-2px)}
+.group-social{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.group-social-btn{flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;font:inherit;font-size:14.5px;font-weight:750;cursor:pointer;transition:background-color .15s,border-color .15s}
+.group-social-btn span{font-size:16px;line-height:1}
+.group-social-btn.is-share{background:#fff;color:#0b5a40;border:1.5px solid #0b5a40}
+.group-social-btn.is-share:hover{background:#eef7f2}
+.group-social-btn.is-chat{background:#0b5a40;color:#fff;border:1.5px solid #0b5a40}
+.group-social-btn.is-chat:hover{background:#08472f}
 .group-social-btn:disabled{opacity:.6;cursor:wait}
-@keyframes gsPulse{0%,100%{box-shadow:0 0 0 0 rgba(217,255,79,.6)}60%{box-shadow:0 0 0 8px rgba(217,255,79,0)}}
 @media (prefers-reduced-motion:reduce){.group-social-btn.is-chat span{animation:none}}

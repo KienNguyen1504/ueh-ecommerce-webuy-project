@@ -9,7 +9,7 @@
   <link href="css/tokens.css" rel="stylesheet"><link href="css/styles.css" rel="stylesheet"><link href="css/app.css" rel="stylesheet"><link href="css/webuy-theme.css" rel="stylesheet"><link href="css/auth.css?v=wb-card-1214" rel="stylesheet"/><link href="css/fx.css" rel="stylesheet"><link href="css/features.css?v=digimar1" rel="stylesheet"><link href="css/rewards.css?v=wb-card-1214" rel="stylesheet"><link href="css/advanced-features.css?v=wb-inbox-1" rel="stylesheet">
   <link rel="stylesheet" href="css/cards.css?v=wb-card-1214">
   <link rel="stylesheet" href="css/motion.css?v=digimar1">
-  <link rel="stylesheet" href="css/policy.css?v=hung-1216">
+  <link rel="stylesheet" href="css/policy.css?v=digimar2">
 <link rel="stylesheet" href="css/community-studio.css?v=1">
   <script defer src="js/community-studio.js?v=1"></script>
 <link rel="stylesheet" href="css/market.css?v=digimar2">
@@ -35,9 +35,33 @@
         </div>
         <img src="images/value-trust.webp" alt="">
       </div>
+          <section id="hoi-dap" class="policy-qa-box" aria-label="Hỏi đáp WeBuy">
+            <div class="wb-stage">
+  <div class="wb-copy">
+    <div class="wb-kicker">Hỏi đáp WeBuy</div>
+    <h2>Bạn hỏi,<br><em>WeBuy giải đáp.</em></h2>
+    <p>Đặt câu hỏi hoặc chọn “Tôi cũng hỏi câu này” để nhận thông báo khi WeBuy trả lời.</p>
+  </div>
+  <div class="wb-space" aria-hidden="true">
+    <div class="wb-orbit"></div>
+    <div class="wb-model"><img src="images/weby-ask.webp" width="640" height="640" alt=""></div>
+    <b>?</b><i>✦</i><i>✦</i>
+  </div>
+</div>
+            <form class="qa-form" id="qa-form">
+              <label for="qa-question"><strong>Bạn thắc mắc gì?</strong></label>
+              <div><input id="qa-question" name="question" minlength="5" maxlength="500" required placeholder="Ví dụ: Xu có hết hạn không?">
+              <button type="submit" class="btn btn-primary">Gửi câu hỏi</button></div>
+              <small>Cần đăng nhập để gửi. Tối đa 5 câu trong 24 giờ.</small>
+            </form>
+            <div class="wb-sort"><h3>Câu hỏi cộng đồng</h3><label class="qa-sort">Sắp xếp
+              <select id="qa-sort"><option value="popular">Nhiều người hỏi nhất</option><option value="newest">Mới nhất</option></select>
+            </label></div>
+            <ol class="qa-list" id="qa-list"><li class="qa-empty">Đang tải câu hỏi…</li></ol>
+          </section>
       <div class="policy-layout">
         <nav aria-label="Mục lục chính sách" class="policy-nav">
-          <strong>Trong trang này</strong>
+          <strong>Thông tin chính sách</strong>
           <a href="#nhom"><span>01</span>Mua chung</a>
           <a href="#xu"><span>02</span>Xu WeBuy</a>
           <a href="#vanchuyen"><span>03</span>Vận chuyển</a>
@@ -47,7 +71,6 @@
           <a href="#seller"><span>07</span>Người bán</a>
           <a href="#dulieu"><span>08</span>Quyền riêng tư</a>
           <a href="#lienhe"><span>09</span>Liên hệ và hỗ trợ</a>
-          <a href="#hoi-dap"><span>10</span>Hỏi đáp</a>
         </nav>
         <article>
           <div class="policy-search" role="search">
@@ -270,30 +293,6 @@
             <h3>Thay đổi chính sách</h3>
             <p>WeBuy có thể cập nhật chính sách để phù hợp với quá trình phát triển. Phiên bản mới có hiệu lực kể từ khi được đăng trên website.</p>
           </section>
-          <section id="hoi-dap">
-            <div class="wb-stage">
-  <div class="wb-copy">
-    <div class="wb-kicker">10 &nbsp; / &nbsp; Hỏi đáp WeBuy</div>
-    <h2>Bạn hỏi,<br><em>WeBuy giải đáp.</em></h2>
-    <p>Đặt câu hỏi hoặc chọn “Tôi cũng hỏi câu này” để nhận thông báo khi WeBuy trả lời.</p>
-  </div>
-  <div class="wb-space" aria-hidden="true">
-    <div class="wb-orbit"></div>
-    <div class="wb-model"><img src="images/weby-ask.webp" width="640" height="640" alt=""></div>
-    <b>?</b><i>✦</i><i>✦</i>
-  </div>
-</div>
-            <form class="qa-form" id="qa-form">
-              <label for="qa-question"><strong>Bạn thắc mắc gì?</strong></label>
-              <div><input id="qa-question" name="question" minlength="5" maxlength="500" required placeholder="Ví dụ: Xu có hết hạn không?">
-              <button type="submit" class="btn btn-primary">Gửi câu hỏi</button></div>
-              <small>Cần đăng nhập để gửi. Tối đa 5 câu trong 24 giờ.</small>
-            </form>
-            <div class="wb-sort"><h3>Câu hỏi cộng đồng</h3><label class="qa-sort">Sắp xếp
-              <select id="qa-sort"><option value="popular">Nhiều người hỏi nhất</option><option value="newest">Mới nhất</option></select>
-            </label></div>
-            <ol class="qa-list" id="qa-list"><li class="qa-empty">Đang tải câu hỏi…</li></ol>
-          </section>
           <a class="policy-top" href="#dau-trang">Về đầu trang ↑</a>
         </article>
       </div>
@@ -338,7 +337,7 @@
   <script defer src="js/catalog-data.js"></script><script defer src="js/api-config.js"></script><script defer src="js/api-client.js?v=digimar1"></script><script defer src="js/auth-ui.js?v=digimar1"></script><script defer src="js/app.js?v=digimar1"></script><script defer src="js/analytics.js?v=20261213-p210"></script><script defer src="js/rewards-art.js"></script><script defer src="js/rewards.js"></script><script src="js/image-features.js"></script>
   <script defer src="js/image-search.js?v=wb-image-2"></script><script defer src="js/weby-assistant.js?v=wb-criteria-1"></script><script defer src="js/notifications.js?v=market1"></script>
   <script defer src="js/feature-shell.js?v=wb-community-1"></script>
-  <script defer src="js/policy-qa.js?v=studio-1"></script>
+  <script defer src="js/policy-qa.js?v=digimar2"></script>
   <script defer src="js/image-fallback.js"></script>
   <script defer src="js/motion.js"></script>
   <script>

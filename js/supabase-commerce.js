@@ -122,8 +122,8 @@
         <small>${esc(regionName)} · ${g.confirmedCount}/${g.capacity} đã thanh toán${end}</small>${slot}
         <div class="group-tools">${actions.join('')}</div>
         ${Number(g.confirmedCount) > 0 || active(r) || g.canCancel ? `<div class="group-social">
-          ${Number(g.confirmedCount) > 0 ? `<button type="button" class="group-social-btn is-share" data-live-action="share" data-target="${esc(g.id)}" ${busy ? 'disabled' : ''}><span aria-hidden="true">🔗</span><b>Chia sẻ nhóm</b><small>Rủ bạn vào để chốt nhanh hơn</small></button>` : ''}
-          ${active(r) || g.canCancel ? `<button type="button" class="group-social-btn is-chat" data-chat-group="${esc(g.id)}" data-chat-product="${esc(product.id)}"><span aria-hidden="true">💬</span><b>Chat nhóm</b><small>Trò chuyện với thành viên</small></button>` : ''}
+          ${Number(g.confirmedCount) > 0 ? `<button type="button" class="group-social-btn is-share" data-live-action="share" data-target="${esc(g.id)}" ${busy ? 'disabled' : ''}><span aria-hidden="true">🔗</span>Chia sẻ nhóm</button>` : ''}
+          ${active(r) || g.canCancel ? `<button type="button" class="group-social-btn is-chat" data-chat-group="${esc(g.id)}" data-chat-product="${esc(product.id)}"><span aria-hidden="true">💬</span>Chat nhóm</button>` : ''}
         </div>` : ''}
       </article>`;
     }).join('') || '<p class="muted">Chưa có nhóm mua đang hoạt động.</p>';

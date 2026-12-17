@@ -130,3 +130,6 @@
 .qa-admin div { display: flex; gap: 8px; margin-top: 8px; }
 .qa-empty { color: #6c8278; }
 @media (max-width: 840px) { .qa-form > div { flex-direction: column; } }
+/* DigiMar: Hỏi đáp tách thành khung riêng, nằm trên các mục chính sách */
+.policy #hoi-dap.policy-qa-box{margin:28px 0 40px;padding:clamp(18px,3vw,36px);border:1px solid #d9e8df;border-radius:28px;background:linear-gradient(180deg,#f7fbf3,#fff 60%);box-shadow:0 24px 50px -36px rgba(7,63,48,.45);scroll-margin-top:var(--offset,120px)}
+.policy #hoi-dap.policy-qa-box .qa-list{max-height:560px;overflow:auto;padding-right:4px}
