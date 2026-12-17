@@ -284,3 +284,7 @@ body.cmp-open{overflow:hidden}
   .site-header .header-search{max-width:300px;flex:1 1 200px}
   .site-header .avatar-caption,.site-header .header-location-btn .loc-label{display:inline}
 }
+
+/* DigiMar 17/12: nút Yêu thích và Giỏ hàng có viền tròn giống nút Thông báo */
+.site-header .header-actions .header-wish,.site-header .header-actions .header-cart{width:42px;height:42px;border-radius:50%;background:#fff;border:1px solid rgb(214,226,218);box-shadow:none}
+.site-header .header-actions .header-wish:hover,.site-header .header-actions .header-cart:hover{background:var(--soft-lime,#f3ffd0);border-color:var(--wb-lime-200,#d9f59a)}

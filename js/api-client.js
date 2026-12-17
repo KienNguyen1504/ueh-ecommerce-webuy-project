@@ -859,6 +859,8 @@
     },
 
     bids: (action, input = {}) => v2('bids.' + action, 'webuy_bids', { p_action: action, p_input: input }),
+    // DigiMar 17/12: bảng tin trang chủ — yêu cầu đấu giá ngược đang mở (ẩn danh, khách cũng xem được)
+    bidHighlights: (limit = 6) => v2('bids.highlights', 'public_bid_highlights', { p_limit: limit }, true),
 
     // Hưng 16/12: trang Chính sách và Giới thiệu động (migration 20261216000100_hung_dynamic_pages.sql)
     community: {
@@ -1032,6 +1034,9 @@
       saveVoucher: voucher => v2('admin.saveVoucher', 'admin_save_voucher', { p_voucher: voucher }),
       groups: (status = null) => v2('admin.groups', 'admin_list_groups', { p_status: status, p_limit: 100 }, true),
       reviews: (status = null) => v2('admin.reviews', 'admin_list_reviews', { p_status: status, p_limit: 100 }, true),
+      // DigiMar 17/12: người bán đăng SP -> admin duyệt rồi mới lên sàn
+      pendingProducts: (limit = 100) => v2('admin.pendingProducts', 'admin_list_pending_products', { p_limit: limit }, true),
+      reviewProduct: (id, approve, note = '') => v2('admin.reviewProduct', 'admin_review_product', { p_id: String(id), p_approve: !!approve, p_note: note || '' }),
       setReviewStatus: (id, status) => v2('admin.setReviewStatus', 'admin_set_review_status', { p_review_id: id, p_status: status }),
       // BUG-06: tạo mới (không có id) hoặc sửa toàn bộ sản phẩm; xóa mềm = status 'hidden'
       saveProduct: product => v2('admin.saveProduct', 'admin_save_product', { p_product: product }),

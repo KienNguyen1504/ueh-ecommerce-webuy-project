@@ -64,11 +64,6 @@
           <span>${esc(session.user.email)}</span>
           <em class="wb-role wb-role-${esc(profile?.role || 'buyer')}">${ROLE_LABEL[profile?.role] || 'Người mua'}</em>
         </div>
-        ${hasBell() ? '<button type="button" role="menuitem" data-wb-open-notices>Thông báo</button>' : `
-        <div class="wb-notify">
-          <div class="wb-notify-head"><span>Thông báo</span><button type="button" data-wb-read-all>Đánh dấu đã đọc</button></div>
-          <ul class="wb-notify-list" data-wb-notify-list><li class="wb-notify-empty">Đang tải…</li></ul>
-        </div>`}
         <a role="menuitem" href="profile.html">Hồ sơ của tôi</a>
         <a role="menuitem" href="order-payment.html">Đơn hàng trên tài khoản</a>
         <a role="menuitem" href="seller-center.html">${isSeller ? 'Seller Center' : 'Đăng ký bán hàng'}</a>

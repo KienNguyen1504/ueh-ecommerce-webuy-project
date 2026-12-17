@@ -1069,15 +1069,20 @@ const normalizeSearchText = (text) =>
   renderCart();
   renderCheckout();
   renderProfile();
-  if (!(liveCommerce && page === 'checkout.html') && !get('location', null)) {
+  // DigiMar 17/12: mỗi phiên trình duyệt đều hỏi khu vực một lần, dù đã đăng nhập hay chưa.
+  // Trang chủ có intro thì đợi intro chạy xong rồi mới mở popup.
+  if (!(liveCommerce && page === 'checkout.html')) {
     let shouldPrompt = true;
     try {
-      const promptStore = window.WeBuyAPI?.mode === 'supabase' ? sessionStorage : localStorage;
-      if (promptStore.getItem('webuy_location_prompted')) shouldPrompt = false;
-      else promptStore.setItem('webuy_location_prompted', '1');
+      if (sessionStorage.getItem('webuy_location_session')) shouldPrompt = false;
+      else sessionStorage.setItem('webuy_location_session', '1');
     } catch (error) {
       console.warn('WeBuy: không thể ghi nhận lần mở popup địa điểm trong phiên này.', error);
     }
-    if (shouldPrompt) window.setTimeout(openLocationModal, 0);
+    if (shouldPrompt) {
+      const intro = document.getElementById('wb-intro');
+      if (intro && intro.open) document.addEventListener('webuy:intro-done', () => window.setTimeout(openLocationModal, 250), { once: true });
+      else window.setTimeout(openLocationModal, 0);
+    }
   }
 })();

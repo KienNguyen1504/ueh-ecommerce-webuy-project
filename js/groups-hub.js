@@ -183,9 +183,9 @@
     const pct = v => Math.round(v * 100);
     matchOut.innerHTML = ranked.length
       ? `<p class="smart-match-summary">Tìm thấy <strong>${ranked.length}</strong> nhóm phù hợp nhất${ranked.length < 3 ? ' (chỉ có bấy nhiêu nhóm đạt điều kiện)' : ''}. Hệ thống chỉ gợi ý, bạn tự chọn có tham gia hay không.</p>
-         <div class="hub-grid smart-match-grid">${ranked.map((r, i) => card(r.g, `<div class="smart-match-why"><strong>#${i + 1} · ${r.score} điểm</strong>
-           <span title="40%">Thiếu ít người: ${pct(r.parts.missing)}%</span><span title="25%">Thời gian còn lại: ${pct(r.parts.time)}%</span>
-           <span title="20%">Mức tiết kiệm: ${pct(r.parts.price)}%</span><span title="15%">Khu vực: ${pct(r.parts.region)}%</span>
+         <div class="hub-grid smart-match-grid">${ranked.map((r, i) => card(r.g, `<div class="smart-match-why"><strong>#${i + 1} · Độ phù hợp ${r.score}/100</strong>
+           <span>👥 Sắp đủ người: ${pct(r.parts.missing)}/100</span><span>⏳ Thời gian: ${pct(r.parts.time)}/100</span>
+           <span>💸 Tiết kiệm: ${pct(r.parts.price)}/100</span><span>📍 Khu vực: ${pct(r.parts.region)}/100</span>
            ${r.g.missing === 1 ? '<em class="smart-match-tag">Chỉ thiếu 1 người</em>' : ''}${r.hoursLeft < 2 ? '<em class="smart-match-tag is-warn">Sắp hết hạn</em>' : ''}</div>`)).join('')}</div>`
       : '<p class="smart-match-summary">Không có nhóm đang mở nào đạt điều kiện (còn hạn, còn chỗ, giá trong ngân sách). Hãy tăng ngân sách hoặc đổi danh mục.</p>';
     bindImages(matchOut);

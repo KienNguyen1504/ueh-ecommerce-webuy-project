@@ -9,12 +9,13 @@
     const image = intro.querySelector('img');
     image.src = motion.matches ? 'images/weby-ask.webp' : 'images/weby-spin.webp';
     intro.showModal();
-    end = setTimeout(() => intro.close(), 3100);
+    end = setTimeout(() => intro.close(), 6200);
   }
   intro.querySelector('button').onclick = () => intro.close();
   intro.onclose = () => {
     clearTimeout(end);
     intro.querySelector('img').removeAttribute('src');
+    document.dispatchEvent(new Event('webuy:intro-done'));
   };
   replay.hidden = false;
   replay.onclick = play;

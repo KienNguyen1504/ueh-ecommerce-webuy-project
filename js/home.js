@@ -193,27 +193,10 @@
   }
   let nearSeq = 0;
   async function initNearGroups() {
+    // DigiMar 17/12: Bảng tin vẽ ở js/home-bulletin.js từ cùng danh sách nhóm đang mở
     function updateBulletin(rows) {
-      const show = (id, row, label, caption) => {
-        const link = document.getElementById(id);
-        if (!link) return;
-        if (!row) {
-          link.hidden = true;
-          return;
-        }
-        link.hidden = false;
-        link.querySelector('small').textContent = label;
-        link.querySelector('strong').textContent = row.p.name;
-        link.querySelector('span').textContent = caption + ' →';
-        link.querySelector('img').src = row.p.image || 'images/webuy-group.webp';
-        link.href = detailURL(row.p) + '&group=' + encodeURIComponent(row.id) + '#group-' + encodeURIComponent(row.id);
-      };
-      const first = rows[0];
-      const saving = r => Number(r.p.retail) - Number(r.p.group);
-      const best = rows.filter(r => r.p.id !== first.p.id && saving(r)>0 && Number(r.p.group)>0)
-        .sort((a,b) => saving(b)-saving(a))[0];
-      show('news-open', first, 'Nhóm đang mở', first && 'Còn ' + first.left + ' chỗ');
-      show('news-save', best, 'Mua chung giá tốt', best && 'Tiết kiệm ' + money(saving(best)));
+      window.WeBuyBulletinRows = rows;
+      document.dispatchEvent(new CustomEvent('webuy:bulletin', { detail: rows }));
     }
     const box = document.getElementById('near-groups');
     if (!box) return;
@@ -229,6 +212,7 @@
         if (seq !== nearSeq) return;
         box.removeAttribute('aria-busy');
         paintOffer(null);
+        updateBulletin([]);
         box.innerHTML = `<li class="near-empty" role="alert">Chưa tải được nhóm mua: ${esc(api.ui.errorMessage(err))} <a class="section-link-light" href="groups.html">Mở Group Hub →</a></li>`;
         return;
       }

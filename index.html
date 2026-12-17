@@ -17,22 +17,22 @@
   <link href="css/app.css" rel="stylesheet"/>
   <link href="css/webuy-theme.css?v=interaction-polish-1215" rel="stylesheet"/>
   <link href="css/fx.css" rel="stylesheet"/>
-  <link href="css/features.css" rel="stylesheet"/>
+  <link href="css/features.css?v=digimar1" rel="stylesheet"/>
   <link href="css/home.css?v=wb-criteria-1" rel="stylesheet"/>
   <link href="css/rewards.css?v=wb-card-1214" rel="stylesheet"/>
   <link href="css/advanced-features.css?v=wb-inbox-1" rel="stylesheet"/>
   <link href="css/seller-entry.css" rel="stylesheet"/>
   <link rel="stylesheet" href="css/cards.css?v=progress1">
-  <link rel="stylesheet" href="css/motion.css">
+  <link rel="stylesheet" href="css/motion.css?v=digimar1">
   <link rel="stylesheet" href="css/home-steps.css">
   <link rel="stylesheet" href="css/home-stats.css">
   <link rel="stylesheet" href="css/home-cats.css">
   <link rel="stylesheet" href="css/home-trust.css">
-  <link rel="stylesheet" href="css/home-promo.css">
+  <link rel="stylesheet" href="css/home-promo.css?v=digimar1">
   <link href="css/auth.css?v=wb-card-1214" rel="stylesheet"/>
   <script>document.documentElement.classList.add('js');</script>
  <link rel="stylesheet" href="css/community-studio.css?v=1">
-<link rel="stylesheet" href="css/market.css?v=1">
+<link rel="stylesheet" href="css/market.css?v=2">
 </head>
  <body class="home">
   <dialog id="wb-intro" aria-label="Chào mừng đến WeBuy">
@@ -45,10 +45,16 @@
         <div class="launch-base"></div>
       </div>
       <div class="launch-line">Mua chung, giá tốt hơn</div>
+      <ol class="launch-steps">
+        <li><b>1</b>Chọn món yêu thích</li>
+        <li><b>2</b>Rủ bạn vào nhóm</li>
+        <li><b>3</b>Cùng nhận giá nhóm</li>
+      </ol>
+      <div class="launch-progress"><span></span></div>
     </div>
     <button type="button">Bỏ qua →</button>
   </dialog>
-  <script src="js/entrance.js?v=1" defer></script>
+  <script src="js/entrance.js?v=2" defer></script>
   <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
 
   <div class="announcement">
@@ -184,12 +190,29 @@
    </section>
 
    <!-- ============ 2. TẤT CẢ DANH MỤC ============ -->
-   <section class="container market-news" id="ban-tin">
-    <header><h2>Bản tin WeBuy</h2><a href="groups.html">Tất cả nhóm →</a></header>
-    <div class="market-stories">
-      <a class="market-story" id="news-open" href="groups.html"><img src="images/webuy-group.webp" alt=""><div><small>Nhóm mua</small><strong>Khám phá nhóm đang mở</strong><span>Tìm nhóm phù hợp →</span></div></a>
-      <a class="market-story" id="news-save" href="products.html"><img src="images/product-10.webp" alt=""><div><small>Giá nhóm</small><strong>Mua chung tiết kiệm bao nhiêu?</strong><span>So sánh giá sản phẩm →</span></div></a>
-      <a class="market-story" href="reverse-bidding.html"><div><small>Đấu giá ngược</small><strong>Bạn ra giá, cửa hàng gửi đề xuất</strong><span>Tạo yêu cầu mua →</span></div></a>
+   <section class="wb-board" id="ban-tin" aria-labelledby="board-title">
+    <div class="container">
+     <header class="wb-board-head">
+      <div>
+       <p class="wb-board-live"><span aria-hidden="true"></span>Cập nhật trực tiếp</p>
+       <h2 id="board-title">Bảng tin WeBuy</h2>
+       <p class="wb-board-sub">Nhóm hot vừa mở, deal mua chung hời nhất và các yêu cầu đấu giá ngược đang chờ báo giá.</p>
+      </div>
+      <a class="wb-board-all" href="groups.html">Tất cả nhóm →</a>
+     </header>
+     <div class="wb-board-ticker" aria-hidden="true"><div data-board-ticker></div></div>
+     <div class="wb-board-grid">
+      <a class="wb-board-hero" data-board-hero href="groups.html">
+       <span class="wb-board-tag">🔥 Nhóm hot</span>
+       <img src="images/webuy-group.webp" alt="">
+       <div class="wb-board-hero-body"><strong>Đang tải bảng tin…</strong></div>
+      </a>
+      <div class="wb-board-side" data-board-side></div>
+      <div class="wb-board-bids">
+       <div class="wb-board-bids-head"><span class="wb-board-tag wb-tag-orange">⚡ Đấu giá ngược</span><a href="reverse-bidding.html">Tạo yêu cầu →</a></div>
+       <ul data-board-bids><li class="wb-bid-empty">Đang tải…</li></ul>
+      </div>
+     </div>
     </div>
    </section>
    <section class="home-cats" aria-labelledby="cats-title">
@@ -216,7 +239,7 @@
     </div>
    </section>
 
-   <!-- ============ 2b. BANNER KHUYẾN MÃI: carousel lớn + 2 banner phụ (kiểu sàn TMĐT) ============ -->
+   <!-- ============ 2b. BANNER KHUYẾN MÃI: carousel toàn chiều ngang (DigiMar 17/12: bỏ 2 banner phụ) ============ -->
    <section class="promo-section" aria-label="Chương trình khuyến mãi">
     <div class="container promo-board">
      <div class="promo-main" data-promo role="region" aria-roledescription="carousel" aria-label="Banner chương trình">
@@ -232,6 +255,7 @@
          <div class="ps-art ps-scene" aria-hidden="true">
           <img alt="" src="images/promo/promo-1212.webp" width="842" height="793" loading="lazy"/>
          </div>
+         <div class="ps-stickers" aria-hidden="true"><span class="ps-burst" data-max-discount>Mua chung<b>rẻ hơn</b></span><span class="ps-chip">👥 Càng đông càng rẻ</span></div>
         </article>
         <article class="promo-slide ps-green ps-v2 ps-forest" role="group" aria-roledescription="slide" aria-label="2 / 3">
          <div class="ps-copy">
@@ -243,6 +267,7 @@
          <div class="ps-art ps-scene" aria-hidden="true">
           <img alt="" src="images/promo/promo-blackfriday.webp" width="842" height="793" loading="lazy"/>
          </div>
+         <div class="ps-stickers" aria-hidden="true"><span class="ps-burst ps-burst-lime">Deal<b>x2</b></span><span class="ps-chip">⚡ Chỉ trong mùa sale</span></div>
         </article>
         <article class="promo-slide ps-photo" role="group" aria-roledescription="slide" aria-label="3 / 3">
          <img class="ps-bg" alt="" src="images/webuy-group.webp" width="1536" height="864" loading="lazy"/>
@@ -260,14 +285,6 @@
       <div class="promo-dots" role="group" aria-label="Chọn banner"></div>
      </div>
 
-     <a class="promo-side pside-lime fx-press" href="#nhom-sap-du">
-      <span class="pside-copy"><small>Sắp đủ người</small><b>Vào nhóm ngay, <br/>kẻo lỡ giá tốt</b><em>Xem nhóm →</em></span>
-      <img alt="" src="images/product-17.webp" width="600" height="600" loading="lazy"/>
-     </a>
-     <a class="promo-side pside-cream fx-press" href="seller-center.html">
-      <span class="pside-copy"><small>Kênh người bán</small><b>Đăng sản phẩm, <br/>mở nhóm bán</b><em>Bắt đầu →</em></span>
-      <img alt="" src="images/product-05.webp" width="600" height="600" loading="lazy"/>
-     </a>
     </div>
    </section>
 
@@ -461,11 +478,11 @@
   <script defer src="js/compare.js?v=photo1"></script>
   <script defer src="js/fx.js"></script>
   <script defer src="js/api-config.js"></script>
-  <script defer src="js/api-client.js?v=wb-criteria-1"></script>
-  <script defer src="js/auth-ui.js"></script>
-  <script defer src="js/supabase-commerce.js?v=shared-cart-1215"></script>
-  <script defer src="js/app.js?v=progress1"></script><script defer src="js/analytics.js?v=20261213-p210"></script>
-  <script defer src="js/home.js?v=market1"></script>
+  <script defer src="js/api-client.js?v=digimar1"></script>
+  <script defer src="js/auth-ui.js?v=digimar1"></script>
+  <script defer src="js/supabase-commerce.js?v=digimar1"></script>
+  <script defer src="js/app.js?v=digimar1"></script><script defer src="js/analytics.js?v=20261213-p210"></script>
+  <script defer src="js/home.js?v=digimar1"></script><script defer src="js/home-bulletin.js?v=1"></script>
   <script defer src="js/home-steps.js"></script>
   <script defer src="js/home-stats.js"></script>
   <script defer src="js/home-cats.js?v=wb-card-1214"></script>

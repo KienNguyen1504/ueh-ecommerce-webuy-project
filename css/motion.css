@@ -251,3 +251,7 @@ img.wb-img-in{opacity:1}
 .cart-ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
 .fp-btn-ghost:hover .cart-ico,.wish-cart:hover .cart-ico{transform:translateY(-2px) rotate(-8deg) scale(1.1)}
 .image-search-loading{margin:10px 0;color:var(--green-dark,#08472f);font-weight:600}
+
+/* DigiMar 17/12: bỏ nền phía sau 2 nhân vật (quả cầu lime, vòng nét đứt, quầng sáng) — chỉ giữ bóng đổ mềm dưới chân */
+.hero3d .l-blob,.l-people:before{display:none!important}
+.people-cut{filter:drop-shadow(0 24px 24px rgba(90,28,0,.28)) drop-shadow(0 6px 8px rgba(90,28,0,.16))}
