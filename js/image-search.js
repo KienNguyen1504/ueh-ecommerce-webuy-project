@@ -78,9 +78,11 @@
     const image=shrink(previewImg),key=await hashOf(image);
     let res=AI_CACHE.get(key);
     if(!res){res=await api().assistant.imageSearch(image,'image/jpeg');AI_CACHE.set(key,res);if(AI_CACHE.size>20)AI_CACHE.delete(AI_CACHE.keys().next().value);}
-    const matches=(res.matches||[]).filter(m=>Number(m.score)>=80).sort((a,b)=>b.score-a.score);
+    /* 80+ = gần như cùng món; 50-79 = cùng loại khác màu/kiểu (VD balo đen khi shop chỉ có balo kem) vẫn hiện để người dùng chọn */
+    const matches=(res.matches||[]).filter(m=>Number(m.score)>=50).sort((a,b)=>b.score-a.score);
+    const exact=matches[0]?.score>=80;
     const list=(matches[0]?.score>=95?matches.slice(0,1):matches).map(m=>({p:products.find(x=>String(x.id)===String(m.id))||m,m}));
-    return `<div class="image-search-result-heading"><b>${list.length?list.length+' sản phẩm phù hợp':'Chưa thấy sản phẩm phù hợp'}</b></div>`
+    return `<div class="image-search-result-heading"><b>${!list.length?'Chưa thấy sản phẩm phù hợp':exact?list.length+' sản phẩm phù hợp':'Chưa có món giống hệt, đây là '+list.length+' sản phẩm cùng loại'}</b></div>`
       +(res.description?`<p class="image-search-ai-note">AI nhận ra: ${esc(res.description)}</p>`:'')
       +(list.length?list.map(({p,m})=>card(p,m.score,m.reason)).join(''):'<p>WeBuy chưa có sản phẩm giống ảnh này. Hãy thử ảnh rõ món đồ hơn.</p>');
   }
