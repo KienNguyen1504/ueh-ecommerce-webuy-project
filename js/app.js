@@ -517,8 +517,8 @@ const normalizeSearchText = (text) =>
         gridEl.parentNode.insertBefore(locBanner, gridEl);
       }
       locBanner.innerHTML = `
-        <span>📍 Đang hiển thị các sản phẩm tại khu vực <strong>${safe(currentLocation.name)}</strong> (ưu tiên nhóm mua gần bạn).</span>
-        <button type="button" data-open-location>Đổi khu vực</button>
+        <span>Ưu tiên nhóm gần <strong>${safe(currentLocation.name)}</strong></span>
+        <button type="button" data-open-location>Chọn nơi khác ↗</button>
       `;
     } else if (locBanner) {
       locBanner.remove();
@@ -539,7 +539,7 @@ const normalizeSearchText = (text) =>
         grid?.removeAttribute('aria-busy');
         window.renderProducts(res.items.map(p => ({ ...p, image: api.imageUrl(p.image, p.id), initialMembers: 0 })));
         const count = document.getElementById('catalog-count');
-        if (count) count.innerHTML = `Hiển thị <b>${res.items.length}</b>/${res.total} sản phẩm từ máy chủ`;
+        if (count) count.innerHTML = res.items.length === Number(res.total) ? `<b>${res.items.length}</b> sản phẩm` : `<b>${res.items.length}</b> trong ${Number(res.total)} sản phẩm`;
       })
       .catch(err => {
         if (seq !== renderCatalog.seq) return;
