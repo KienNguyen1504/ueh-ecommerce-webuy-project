@@ -32,10 +32,10 @@
       const fill = Math.round(100 * g.count / Math.max(1, g.need));
       box.dataset.pid = String(g.p.id);
       box.href = `${detailURL(g.p)}&group=${encodeURIComponent(g.id)}#group-${encodeURIComponent(g.id)}`;
-      box.innerHTML = `<span class="wb-board-tag">🔥 Nhóm hot đang mở</span>
+      box.innerHTML = `<span class="wb-board-tag">Nhóm đang mở</span>
         <img src="${esc(g.p.image || 'images/webuy-group.webp')}" alt="">
         <div class="wb-board-hero-body">
-          <small>${esc(left(g.ends))} · còn ${g.left} chỗ</small>
+          <small>${esc(left(g.ends))} — còn ${g.left} chỗ</small>
           <strong>${esc(g.p.name)}</strong>
           <div class="wb-board-price"><b>${money(g.p.group)}</b><s>${money(g.p.retail)}</s>${pct(g.p) ? `<em>-${pct(g.p)}%</em>` : ''}</div>
           <div class="wb-board-bar" role="img" aria-label="Đã có ${g.count} trên ${g.need} thành viên"><span style="width:${fill}%"></span></div>
@@ -47,7 +47,7 @@
     if (!best) return;
     box.dataset.pid = String(best.id);
     box.href = detailURL(best);
-    box.innerHTML = `<span class="wb-board-tag">💥 Deal mua chung hời nhất</span>
+    box.innerHTML = `<span class="wb-board-tag">Giá nhóm nổi bật</span>
       <img src="${esc(best.image)}" alt="">
       <div class="wb-board-hero-body">
         <small>Chưa có nhóm nào mở — hãy là người mở nhóm đầu tiên</small>
@@ -64,10 +64,10 @@
     const deal = [...products].filter(p => saving(p) > 0 && !used.has(String(p.id))).sort((a, b) => saving(b) - saving(a))[0];
     if (deal) { used.add(String(deal.id)); items.push({ tag: 'Tiết kiệm nhiều nhất', title: deal.name, note: `Rẻ hơn ${money(saving(deal))} khi mua chung`, img: deal.image, href: detailURL(deal) }); }
     const ending = (groups || []).slice(1).sort((a, b) => a.ends - b.ends)[0];
-    if (ending) items.push({ tag: '⏰ Sắp chốt nhóm', title: ending.p.name, note: `${left(ending.ends)} · thiếu ${ending.left} người`, img: ending.p.image,
+    if (ending) items.push({ tag: 'Sắp chốt nhóm', title: ending.p.name, note: `${left(ending.ends)} — thiếu ${ending.left} người`, img: ending.p.image,
       href: `${detailURL(ending.p)}&group=${encodeURIComponent(ending.id)}#group-${encodeURIComponent(ending.id)}` });
     const fresh = products.find(p => !used.has(String(p.id)));
-    if (items.length < 2 && fresh) items.push({ tag: '✨ Mới lên kệ', title: fresh.name, note: `Giá nhóm ${money(fresh.group)}`, img: fresh.image, href: detailURL(fresh) });
+    if (items.length < 2 && fresh) items.push({ tag: 'Mới lên kệ', title: fresh.name, note: `Giá nhóm ${money(fresh.group)}`, img: fresh.image, href: detailURL(fresh) });
     box.innerHTML = items.map(it => `<a class="wb-board-item" href="${esc(it.href)}">
         <img src="${esc(it.img)}" alt="" loading="lazy">
         <div><small>${esc(it.tag)}</small><strong>${esc(it.title)}</strong><span>${esc(it.note)}</span></div>
@@ -86,9 +86,9 @@
     box.innerHTML = bids.slice(0, 4).map(b => {
       const gap = b.bestPrice ? Math.max(0, b.targetPrice - b.bestPrice) : 0;
       return `<li><a href="reverse-bidding.html">
-        <div><strong>${esc(b.productType)}</strong><span>${b.people} người · ${esc(left(Date.parse(b.deadline)))}</span></div>
+        <div><strong>${esc(b.productType)}</strong><span>${b.people} người — ${esc(left(Date.parse(b.deadline)))}</span></div>
         <div class="wb-bid-price"><small>Giá mong muốn</small><b>${money(b.targetPrice)}</b>
-          <em>${b.quotes ? `${b.quotes} báo giá${gap ? ` · rẻ hơn ${money(gap)}` : ''}` : 'Chờ báo giá'}</em></div></a></li>`;
+          <em>${b.quotes ? `${b.quotes} báo giá${gap ? ` — rẻ hơn ${money(gap)}` : ''}` : 'Chờ báo giá'}</em></div></a></li>`;
     }).join('');
   }
 
@@ -97,11 +97,11 @@
     const open = groups ? groups.length : 0;
     const top = [...products].sort((a, b) => pct(b) - pct(a))[0];
     const parts = [
-      open ? `🔥 ${open} nhóm mua chung đang mở` : '🔥 Mở nhóm mới chỉ mất 30 giây',
-      top && pct(top) ? `💸 Giảm tới ${pct(top)}% khi mua chung` : '',
-      bids && bids.length ? `⚡ ${bids.length} yêu cầu đấu giá ngược đang chờ báo giá` : '⚡ Đấu giá ngược: bạn ra giá, shop cạnh tranh',
-      `🛍️ ${products.length} sản phẩm đang bán`,
-      '🔒 Hết hạn chưa đủ người: hoàn 100% tiền'
+      open ? `${open} nhóm mua chung đang mở` : 'Mở nhóm mua cho sản phẩm bạn thích',
+      top && pct(top) ? `Giảm tới ${pct(top)}% khi mua chung` : '',
+      bids && bids.length ? `${bids.length} yêu cầu đấu giá ngược đang chờ báo giá` : 'Đấu giá ngược: bạn ra giá, shop cạnh tranh',
+      `${products.length} sản phẩm đang bán`,
+      'Hết hạn chưa đủ người: hoàn 100% tiền'
     ].filter(Boolean);
     const run = parts.map(t => `<span>${esc(t)}</span>`).join('');
     box.innerHTML = run + run;
