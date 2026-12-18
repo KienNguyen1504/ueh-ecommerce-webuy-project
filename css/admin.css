@@ -1,9 +1,9 @@
-.console { --side:248px; --green:#0d6b47; --ink:#103c2d; --line:#e1e8e5; background:#f5f7f9; color:#172f27; font:15px/1.5 "Reddit Sans",Arial,sans-serif; margin:0 }
+.console { --side:248px; --green:#157832; --ink:#155423; --line:#e1e8e5; background:#f5f7f9; color:#155423; font:15px/1.5 "Reddit Sans",Arial,sans-serif; margin:0 }
 .console [hidden],#console-shade,#close-nav { display:none!important }
 .console button { cursor:pointer }
 .console svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.75 }
-.console :focus-visible { outline:3px solid #ff6b00; outline-offset:2px }
-#console-nav { position:fixed; inset:0 auto 0 0; width:min(var(--side),90vw); background:var(--ink); color:white; z-index:22; overflow:auto; padding:14px; transform:translateX(-100%); transition:transform .18s; scrollbar-width:thin; scrollbar-color:#3e6759 transparent }
+.console :focus-visible { outline:3px solid #14762d; outline-offset:2px }
+#console-nav { position:fixed; inset:0 auto 0 0; width:min(var(--side),90vw); background:var(--ink); color:white; z-index:22; overflow:auto; padding:14px; transform:translateX(-100%); transition:transform .18s; scrollbar-width:thin; scrollbar-color:#157832 transparent }
 .nav-open #console-nav { transform:none }
 .console-brand,#console-menu button,.console-head,#admin-tools,.legend,.operations,.distribution { display:flex; align-items:center; gap:12px }
 .console-brand { padding:4px 6px 18px; border-bottom:1px solid #ffffff24; font-size:22px; font-weight:800; line-height:1.1 }
@@ -28,7 +28,7 @@
 .console .admin-filter :is(input,select) { background:white; color:inherit; max-width:100% }
 .console .btn { border-radius:8px; box-shadow:none; min-height:40px }
 .console .btn-primary { color:white; background:var(--green) }
-.console .admin-kpi,.console .admin-chart,.console .admin-table-wrap,.console .panel,.group-entry,.operations,.console .admin-access { background:white; border-radius:10px; border:1px solid var(--line); min-width:0; box-shadow:0 2px 4px #103c2d04 }
+.console .admin-kpi,.console .admin-chart,.console .admin-table-wrap,.console .panel,.group-entry,.operations,.console .admin-access { background:white; border-radius:10px; border:1px solid var(--line); min-width:0; box-shadow:0 2px 4px #15542304 }
 .console .panel,.operations,.console .admin-access { padding:18px }
 .console .admin-kpi { align-content:start; overflow-wrap:anywhere }
 .console .admin-kpi span { font-weight:700; font-size:14px }
@@ -52,20 +52,20 @@
 .operations { flex-wrap:wrap; justify-content:space-between; gap:6px; font-size:14px }
 .operations button { background:#f5f7f9 }
 .operations b { color:var(--green); margin-left:6px }
-.console .admin-table th { background:#f0f6f3; color:#425c52 }
+.console .admin-table th { background:#f0f6f3; color:#14692b }
 .console .admin-table td { padding-block:14px }
 .console .admin-table tbody tr:hover { background:#fbfdfb }
 .group-entry { padding:16px; margin:10px 0; overflow-wrap:anywhere }
 .group-entry summary { display:grid; cursor:pointer; grid-template-columns:2fr 1fr 1fr 1fr; gap:16px; align-items:center; font-weight:700 }
 .group-entry small,.group-entry progress { display:block; max-width:100%; font-size:12px; accent-color:var(--green); color:#597169 }
-.group-entry .state { color:#435b51; background:#eef2f1; padding:4px 10px; width:fit-content; border-radius:16px; font-size:13px }
-.group-entry .state-OPEN,.group-entry .state-COMPLETED { background:#e4f9ea; color:#0d6b47 }
+.group-entry .state { color:#14692b; background:#eef2f1; padding:4px 10px; width:fit-content; border-radius:16px; font-size:13px }
+.group-entry .state-OPEN,.group-entry .state-COMPLETED { background:#e4f9ea; color:#157832 }
 .group-entry .state-FULL { background:#e8fbb5; color:#345407 }
 .group-entry .state-EXPIRED { background:#fff0da; color:#984900 }
 .group-entry .state-CANCELLED { background:#ffe7e4; color:#972911 }
 @media(max-width:960px) {
   .nav-open .workspace { margin:0 }
-  .nav-open #console-shade { display:block!important; position:fixed; inset:0; background:#0a261f75; z-index:20; border:0 }
+  .nav-open #console-shade { display:block!important; position:fixed; inset:0; background:#15542375; z-index:20; border:0 }
   #close-nav { display:block!important; margin-left:auto }
   .console-head,.console .admin-page { padding-inline:16px }
 }
@@ -89,6 +89,6 @@
 /* Responsive safeguards */
 @media(max-width:960px){.console .workspace,.console .admin-page,.console .admin-root{min-width:0}.console .admin-table{display:block;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}.console .admin-table td{overflow-wrap:anywhere}.console .admin-filter{flex-wrap:wrap}.console .admin-filter :is(input,select){max-width:100%;min-width:0}} @media(max-width:520px){.console .admin-table .btn{min-height:44px}.console .admin-page :is(input,select,textarea){max-width:100%;min-width:0;font-size:16px}}
 /* DigiMar 17/12: khối sản phẩm chờ duyệt */
-.admin-approval{margin:0 0 22px;padding:18px 20px;border-radius:16px;background:#fffbea;border:1px solid #f1dd9b}
+.admin-approval{margin:0 0 22px;padding:18px 20px;border-radius:16px;background:#f9fff1;border:1px solid #d9f4c2}
 .admin-approval h2{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:20px}
-.admin-approval h2 b{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:20px;background:#ff6a1a;color:#fff;font-size:14px}
+.admin-approval h2 b{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:20px;background:#14762d;color:#fff;font-size:14px}
