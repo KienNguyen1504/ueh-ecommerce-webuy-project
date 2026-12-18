@@ -4,7 +4,7 @@
 :root {
   --wb-green: var(--green, #157832);
   --wb-green-deep: var(--green-deep, #14692b);
-  --wb-lime: var(--lime, #D9FF4F);
+  --wb-lime: var(--lime, #cdf882);
   --wb-orange: var(--orange, #14762d);
   --wb-font: var(--sans, 'Reddit Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif);
   --wb-shadow: var(--shadow, 0 12px 32px rgba(38,145,47, .10));
@@ -22,7 +22,7 @@
 .wb-btn-primary { background: var(--wb-green); color: #fff; }
 .wb-btn-primary:hover { background: var(--wb-green-deep); }
 .wb-btn-accent { background: var(--wb-orange); color: #fff; }
-.wb-btn-ghost { background: #fff; color: var(--wb-green); border-color: var(--wb-line); }
+.wb-btn-ghost { background: #fff; color: var(--wb-green); border-color: var(--wb-line, #dcecd4); }
 .wb-btn-danger { background: #fff; color: #B42318; border-color: #F4C7C3; }
 .wb-btn:focus-visible, .wb-link-btn:focus-visible, .wb-tab:focus-visible { outline: 3px solid var(--wb-orange); outline-offset: 2px; }
 .wb-link-btn { background: none; border: 0; padding: 4px; color: var(--wb-green); font: 700 14px var(--wb-font); text-decoration: underline; cursor: pointer; }
@@ -37,32 +37,32 @@
 .wb-badge[hidden] { display: none; }
 .wb-account-menu {
   position: absolute; right: 0; top: calc(100% + 10px); z-index: 150; width: min(340px, calc(100vw - 24px));
-  padding: 8px; background: #fff; border: 1px solid var(--wb-line); border-radius: 18px; box-shadow: var(--wb-shadow);
-  font-family: var(--wb-font); color: var(--wb-ink);
+  padding: 8px; background: #fff; border: 1px solid var(--wb-line, #dcecd4); border-radius: 18px; box-shadow: var(--wb-shadow);
+  font-family: var(--wb-font); color: var(--wb-ink, #17391c);
 }
 .wb-account-menu[hidden] { display: none; }
-.wb-account-head { display: grid; gap: 2px; padding: 10px 12px 12px; border-bottom: 1px solid var(--wb-line); }
+.wb-account-head { display: grid; gap: 2px; padding: 10px 12px 12px; border-bottom: 1px solid var(--wb-line, #dcecd4); }
 .wb-account-head strong { font-size: 16px; }
-.wb-account-head span { font-size: 13px; color: var(--wb-muted); overflow-wrap: anywhere; }
-.wb-role { justify-self: start; margin-top: 4px; padding: 2px 10px; border-radius: 999px; font: 700 12px/1.6 var(--wb-font); font-style: normal; background: var(--wb-surface); color: var(--wb-green); }
+.wb-account-head span { font-size: 13px; color: var(--wb-muted, #576b57); overflow-wrap: anywhere; }
+.wb-role { justify-self: start; margin-top: 4px; padding: 2px 10px; border-radius: 999px; font: 700 12px/1.6 var(--wb-font); font-style: normal; background: var(--wb-surface, #f7fcf2); color: var(--wb-green); }
 .wb-role-buyer { background:#e2f6e9; color:#157832; border:1px solid #b6e1c7; }
-.wb-role-seller { background: var(--wb-lime); color: var(--wb-ink); }
-.wb-role-admin { background: var(--wb-ink); color: #fff; }
+.wb-role-seller { background: var(--wb-lime); color: var(--wb-ink, #17391c); }
+.wb-role-admin { background: var(--wb-ink, #17391c); color: #fff; }
 .wb-account-menu > a, .wb-account-menu > button {
   display: flex; width: 100%; min-height: 44px; align-items: center; padding: 0 12px; border-radius: 12px;
-  background: none; border: 0; font: 600 15px var(--wb-font); color: var(--wb-ink); text-decoration: none; cursor: pointer;
+  background: none; border: 0; font: 600 15px var(--wb-font); color: var(--wb-ink, #17391c); text-decoration: none; cursor: pointer;
 }
-.wb-account-menu > a:hover, .wb-account-menu > button:hover { background: var(--wb-surface); }
+.wb-account-menu > a:hover, .wb-account-menu > button:hover { background: var(--wb-surface, #f7fcf2); }
 .wb-account-menu > button[data-wb-logout] { color: #B42318; }
-.wb-notify { padding: 8px 4px; border-bottom: 1px solid var(--wb-line); margin-bottom: 4px; }
-.wb-notify-head { display: flex; justify-content: space-between; align-items: center; padding: 0 8px 6px; font-size: 13px; font-weight: 700; color: var(--wb-muted); }
+.wb-notify { padding: 8px 4px; border-bottom: 1px solid var(--wb-line, #dcecd4); margin-bottom: 4px; }
+.wb-notify-head { display: flex; justify-content: space-between; align-items: center; padding: 0 8px 6px; font-size: 13px; font-weight: 700; color: var(--wb-muted, #576b57); }
 .wb-notify-head button { background: none; border: 0; color: var(--wb-green); font: 600 12px var(--wb-font); cursor: pointer; padding: 6px; }
 .wb-notify-list { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; }
-.wb-notify-list a { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; color: var(--wb-ink); text-decoration: none; font-size: 13px; }
-.wb-notify-list a:hover { background: var(--wb-surface); }
+.wb-notify-list a { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; color: var(--wb-ink, #17391c); text-decoration: none; font-size: 13px; }
+.wb-notify-list a:hover { background: var(--wb-surface, #f7fcf2); }
 .wb-notify-list .is-unread a { background: #FAFFF0; box-shadow: inset 3px 0 0 var(--wb-orange); }
-.wb-notify-list time, .wb-notify-list span { color: var(--wb-muted); font-size: 12px; }
-.wb-notify-empty { padding: 8px 10px; font-size: 13px; color: var(--wb-muted); }
+.wb-notify-list time, .wb-notify-list span { color: var(--wb-muted, #576b57); font-size: 12px; }
+.wb-notify-empty { padding: 8px 10px; font-size: 13px; color: var(--wb-muted, #576b57); }
 
 /* ---------- Cổng đăng nhập (Seller Center khi chưa đăng nhập) ---------- */
 .wb-gate {
@@ -71,16 +71,16 @@
 }
 .wb-gate-card {
   width: min(440px, 100%); padding: 32px 28px; border-radius: 24px; background: #fff; box-shadow: var(--wb-shadow);
-  display: grid; gap: 12px; justify-items: center; text-align: center; font-family: var(--wb-font); color: var(--wb-body);
+  display: grid; gap: 12px; justify-items: center; text-align: center; font-family: var(--wb-font); color: var(--wb-body, #304431);
 }
-.wb-gate-card h1 { margin: 6px 0 0; font-size: 24px; line-height: 1.25; color: var(--wb-ink); }
+.wb-gate-card h1 { margin: 6px 0 0; font-size: 24px; line-height: 1.25; color: var(--wb-ink, #17391c); }
 .wb-gate-card p { margin: 0 0 8px; line-height: 1.55; }
 .wb-gate-card .wb-btn { width: 100%; }
 
 /* ---------- Trang đứng riêng (login, thanh toán) ---------- */
-.wb-page { margin: 0; min-height: 100vh; background: var(--wb-surface); font-family: var(--wb-font); color: var(--wb-body); }
+.wb-page { margin: 0; min-height: 100vh; background: var(--wb-surface, #f7fcf2); font-family: var(--wb-font); color: var(--wb-body, #304431); }
 .wb-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1080px; margin: 0 auto; padding: 18px 20px; }
-.wb-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--wb-ink); text-decoration: none; font-weight: 800; font-size: 22px; }
+.wb-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--wb-ink, #17391c); text-decoration: none; font-weight: 800; font-size: 22px; }
 .wb-brand img { width: 40px; height: 40px; }
 .wb-brand span span { color: var(--wb-orange); }
 .wb-topbar a.wb-back { color: var(--wb-green); font-weight: 700; text-decoration: none; }
@@ -96,30 +96,30 @@
 .wb-auth-hero h1 { margin: 0 0 12px; font-size: clamp(30px, 4vw, 44px); line-height: 1.1; color: #fff; }
 .wb-auth-hero p { margin: 0; max-width: 380px; font-size: 17px; line-height: 1.55; color: #E8FFF4; }
 .wb-auth-hero ul { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; font-weight: 600; }
-.wb-auth-hero li::before { content: '✓'; display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; background: var(--wb-lime); color: var(--wb-ink); font-size: 13px; }
-.wb-card { padding: 28px; border-radius: 24px; background: #fff; border: 1px solid var(--wb-line); box-shadow: var(--wb-shadow); }
-.wb-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; margin-bottom: 20px; border-radius: 999px; background: var(--wb-surface); }
-.wb-tab { min-height: 44px; border: 0; border-radius: 999px; background: none; font: 700 15px var(--wb-font); color: var(--wb-muted); cursor: pointer; }
+.wb-auth-hero li::before { content: '✓'; display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; background: var(--wb-lime); color: var(--wb-ink, #17391c); font-size: 13px; }
+.wb-card { padding: 28px; border-radius: 24px; background: #fff; border: 1px solid var(--wb-line, #dcecd4); box-shadow: var(--wb-shadow); }
+.wb-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; margin-bottom: 20px; border-radius: 999px; background: var(--wb-surface, #f7fcf2); }
+.wb-tab { min-height: 44px; border: 0; border-radius: 999px; background: none; font: 700 15px var(--wb-font); color: var(--wb-muted, #576b57); cursor: pointer; }
 .wb-tab[aria-selected="true"] { background: #fff; color: var(--wb-green); box-shadow: 0 2px 8px rgba(38,145,47, .12); }
 .wb-form { display: grid; gap: 14px; }
 .wb-form[hidden] { display: none; }
 .wb-field { display: grid; gap: 6px; }
-.wb-field label { font-weight: 700; font-size: 14px; color: var(--wb-ink); }
+.wb-field label { font-weight: 700; font-size: 14px; color: var(--wb-ink, #17391c); }
 .wb-field input {
-  min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1.5px solid var(--wb-line); background: #fff;
-  font: 500 16px var(--wb-font); color: var(--wb-ink);
+  min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1.5px solid var(--wb-line, #dcecd4); background: #fff;
+  font: 500 16px var(--wb-font); color: var(--wb-ink, #17391c);
 }
 .wb-field input:focus { outline: none; border-color: var(--wb-green); box-shadow: 0 0 0 4px rgba(38,145,47, .14); }
 .wb-field input[aria-invalid="true"] { border-color: #B42318; }
-.wb-field small { color: var(--wb-muted); font-size: 13px; }
+.wb-field small { color: var(--wb-muted, #576b57); font-size: 13px; }
 .wb-field .wb-field-error { color: #B42318; font-weight: 600; }
 .wb-alert { margin: 0; padding: 12px 14px; border-radius: 14px; font-size: 14px; line-height: 1.5; }
 .wb-alert[hidden] { display: none; }
 .wb-card > .wb-alert { margin-bottom: 14px; }
 .wb-alert-error { background: #FEF3F2; color: #912018; border: 1px solid #FDDCD7; }
-.wb-alert-ok { background: #F4FFD9; color: var(--wb-ink); border: 1px solid #D9F0A3; }
+.wb-alert-ok { background: #F4FFD9; color: var(--wb-ink, #17391c); border: 1px solid #D9F0A3; }
 .wb-alert-info { background: #edfada; color: #185c27; border: 1px solid #d9f4c2; }
-.wb-demo-note { margin-top: 16px; font-size: 13px; color: var(--wb-muted); text-align: center; }
+.wb-demo-note { margin-top: 16px; font-size: 13px; color: var(--wb-muted, #576b57); text-align: center; }
 
 /* ---------- Trang thanh toán mô phỏng / danh sách đơn ---------- */
 [data-require-auth="orders"] .wb-topbar .avatar-caption {
@@ -131,20 +131,20 @@
 #pay-root .wb-card { min-width: 0; overflow-wrap: anywhere; }
 #pay-root .wb-sum-row strong { flex-shrink: 0; }
 .wb-pay { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 24px; align-items: start; }
-.wb-pay h1 { margin: 0 0 6px; font-size: 28px; color: var(--wb-ink); }
-.wb-product-thumb { display: block; flex: none; width: 48px; height: 48px; object-fit: cover; border-radius: 10px; background: var(--wb-surface); }
+.wb-pay h1 { margin: 0 0 6px; font-size: 28px; color: var(--wb-ink, #17391c); }
+.wb-product-thumb { display: block; flex: none; width: 48px; height: 48px; object-fit: cover; border-radius: 10px; background: var(--wb-surface, #f7fcf2); }
 .wb-order-ref, .wb-sandbox-products li { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; }
 .wb-sandbox-products { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
 .checkout-line.wb-checkout-product { align-items: center; }
 .wb-checkout-product > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .wb-items { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
 .wb-items li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
-.wb-items img { width: 64px; height: 64px; object-fit: cover; border-radius: 12px; background: var(--wb-surface); }
-.wb-items small { display: block; color: var(--wb-muted); }
+.wb-items img { width: 64px; height: 64px; object-fit: cover; border-radius: 12px; background: var(--wb-surface, #f7fcf2); }
+.wb-items small { display: block; color: var(--wb-muted, #576b57); }
 .wb-sum { display: grid; gap: 10px; }
 .wb-sum-row { display: flex; justify-content: space-between; gap: 12px; }
-.wb-sum-total { padding-top: 12px; border-top: 1px solid var(--wb-line); font-size: 20px; font-weight: 800; color: var(--wb-ink); }
-.wb-status { display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--wb-surface); color: var(--wb-muted); }
+.wb-sum-total { padding-top: 12px; border-top: 1px solid var(--wb-line, #dcecd4); font-size: 20px; font-weight: 800; color: var(--wb-ink, #17391c); }
+.wb-status { display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--wb-surface, #f7fcf2); color: var(--wb-muted, #576b57); }
 .wb-status-PENDING { background: #edfada; color: #185c27; }
 .wb-status-PAID_DEMO { background: #E7F8EF; color: var(--wb-green); }
 .wb-status-CANCELLED { background: #FEF3F2; color: #B42318; }
@@ -152,9 +152,9 @@
 .wb-countdown { font-variant-numeric: tabular-nums; font-weight: 800; color: #185c27; }
 .wb-actions { display: grid; gap: 10px; margin-top: 16px; }
 .wb-order-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.wb-order-list a { display: grid; grid-template-columns: auto auto 1fr auto; gap: 6px 14px; align-items: center; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--wb-line); background: #fff; color: var(--wb-ink); text-decoration: none; }
+.wb-order-list a { display: grid; grid-template-columns: auto auto 1fr auto; gap: 6px 14px; align-items: center; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--wb-line, #dcecd4); background: #fff; color: var(--wb-ink, #17391c); text-decoration: none; }
 .wb-order-list a:hover { border-color: var(--wb-green); }
-.wb-order-list time { color: var(--wb-muted); font-size: 13px; }
+.wb-order-list time { color: var(--wb-muted, #576b57); font-size: 13px; }
 .wb-skeleton { height: 64px; margin-bottom: 10px; border-radius: 16px; background: linear-gradient(90deg, #EEF3EA 25%, #F7FAF4 50%, #EEF3EA 75%); background-size: 200% 100%; animation: wb-shimmer 1.2s linear infinite; }
 @keyframes wb-shimmer { to { background-position: -200% 0; } }
 .wb-error { color: #B42318; }
@@ -190,7 +190,7 @@
 .wb-forgot:disabled { opacity:.55; cursor:wait; }
 .wb-password-wrap { position:relative; min-width:0; }
 .wb-password-wrap input { box-sizing:border-box; width:100%; padding-right:52px; }
-.wb-password-toggle { position:absolute; right:5px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:40px; height:40px; border:0; border-radius:10px; background:transparent; color:var(--wb-muted); cursor:pointer; }
+.wb-password-toggle { position:absolute; right:5px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:40px; height:40px; border:0; border-radius:10px; background:transparent; color:var(--wb-muted, #576b57); cursor:pointer; }
 .wb-password-toggle svg { width:21px; height:21px; }
 .wb-password-toggle:hover { background:#eef5ee; color:var(--wb-green); }
 .wb-password-toggle:focus-visible,.wb-forgot:focus-visible { outline:2px solid var(--wb-green); outline-offset:2px; }
