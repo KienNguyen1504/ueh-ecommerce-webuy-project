@@ -308,6 +308,9 @@ body:not(.home) .site-header .header-actions :is(.header-cart,.header-wish,.noti
   body:not(.home) .site-header .header-actions .notice-bell {grid-area:1/3}
   body:not(.home) .site-header .header-actions .header-cart {grid-area:1/4}
   body:not(.home) .site-header .header-actions .header-avatar {grid-area:1/5}
-  body:not(.home) .site-header .header-inner:has(.header-wish) .header-search {grid-area:2/1/3/-1}
-  body:not(.home) .site-header .header-inner:has(.header-wish) .primary-nav {grid-area:3/1/4/-1}
+  body:not(.home) .site-header .header-inner:has(.header-wish) .header-search {grid-area:3/1/4/-1}
+  body:not(.home) .site-header .header-actions .wbr-chip {grid-area:2/4/3/6;justify-self:end}
+  body:not(.home) .site-header .header-inner:has(.header-wish) .header-location-btn {grid-area:2/1/3/4}
+  body:not(.home) .site-header .header-inner:has(.header-wish) .brand-line {display:none}
+  body:not(.home) .site-header .header-inner:has(.header-wish) .primary-nav {grid-area:4/1/5/-1}
 }
