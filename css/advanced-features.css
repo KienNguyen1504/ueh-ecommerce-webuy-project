@@ -207,7 +207,7 @@ body.wbr-has-fab #weby-assistant { right:auto; left:16px; }
 body.wbr-has-fab .assistant-panel { left:0; right:auto; }
 /* Mobile shortcuts stay in document flow. Only the open conversation floats. */
 .mobile-checkin { display:none }
-@media(max-width:900px) {
+@media(max-width:1399px) {
   body .wbr-fab { display:none!important }
   #weby-assistant {
     position:static; display:flex; flex-wrap:wrap; justify-content:center;
@@ -366,4 +366,26 @@ dialog.notice-panel[open] {
   .notice-panel footer { padding:10px }
   .notice-panel footer button { padding:0 10px }
   #cart-popularity:not([hidden]) { padding:10px;gap:6px;font-size:13px }
+}
+
+/* Keep both launchers in the gutters when the layout has room for them. */
+@media(min-width:1400px) {
+  body .wbr-fab { width:78px; right:13px }
+  body .wbr-fab-main { animation:none; filter:drop-shadow(0 5px 7px #17341d25) }
+  body .wbr-fab-close { width:25px; height:25px; top:-10px; right:-3px }
+  body .wbr-fab-dot { width:12px; height:12px }
+  #weby-assistant .assistant-launch { padding:0; justify-content:center; width:54px; height:54px; background:#214d33 }
+  #weby-assistant .assistant-launch span { font-size:25px }
+  #weby-assistant .assistant-launch b {
+    position:absolute;
+    bottom:calc(100% + 8px);
+    min-width:max-content;
+    padding:7px 12px;
+    border-radius:10px;
+    background:#214d33;
+    visibility:hidden;
+  }
+  #weby-assistant .assistant-launch:is(:hover,:focus-visible)[aria-expanded=false] b { visibility:visible }
+  body.wbr-has-fab #weby-assistant .assistant-launch b { left:0 }
+  body:not(.wbr-has-fab) #weby-assistant .assistant-launch b { right:0 }
 }

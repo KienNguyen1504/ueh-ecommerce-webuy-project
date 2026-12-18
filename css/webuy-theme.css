@@ -316,12 +316,12 @@ body:not(.home) .site-header .header-actions :is(.header-cart,.header-wish,.noti
 }
 
 /* The bright bands frame the white shopping surfaces. */
-body .announcement {background:linear-gradient(105deg,#dfF7bb,#f4ffda 50%,#c0ee9b);color:#17471d}
+body .announcement {background:linear-gradient(110deg,#1b412c,#305838);color:#f7ffe5}
 body .announcement :is(a,span),body .announcement a:hover {color:inherit}
 body .announcement a:hover {text-decoration:underline}
 .site-header .nav-item:after {background:var(--wb-leaf)}
 .site-header .header-search button[type=submit] {background:var(--wb-action)}
-body .site-footer {background:linear-gradient(165deg,#f5fce9,#e6f9ce 65%,#c2eea6);color:#214d21;border-top:1px solid #c1eaa2}
+body .site-footer {background:linear-gradient(135deg,#f6f9e8,#e0eec6 70%,#cedeb9);color:#214d21;border-top:1px solid #c1eaa2}
 .site-footer :is(.brand-name,.brand-line,.footer-intro>p,.footer-note,.footer-bottom,.footer-links h3,.footer-links a,.footer-highlight h3,.footer-highlight p,.footer-highlight a) {color:#214d21}
 .site-footer .brand-footer .brand-name>span,.site-footer .footer-links a:hover,.site-footer .footer-highlight a:hover {color:#12652a}
 .site-footer .footer-highlight {background:#ffffffb8;border:1px solid white}
@@ -348,3 +348,39 @@ body :is(#cart-checkout,.btn-primary,.fp-btn-main):is(.is-disabled,:disabled,[ar
 }
 body .product-card :is(.fp-retail,.fp-cond),body .cart-summary .cart-pending-note {color:#506356}
 body .extras-section .reviews-stars {color:#985200}
+
+/* Shared navigation and search */
+body .announcement .ann-star { color:var(--wb-lime-500) }
+body .site-header { box-shadow:0 2px 14px #243e250a; border-bottom:1px solid #dfe7dc }
+body .site-header form.header-search {
+  background:#fcfdf9;
+  border:1.5px solid #95ad89;
+  box-shadow:inset 0 1px 2px #23451e08;
+}
+body .site-header form.header-search:focus-within { border-color:#28673f; box-shadow:0 0 0 3px #cce2a5 }
+body .site-header .header-search input::placeholder { color:#536657 }
+body .site-header .header-location-btn { color:#21482c; background:#f5f8ed; border-color:#d4e3bf }
+body .site-header .primary-nav .nav-item.is-active { color:#205435; font-weight:800 }
+body .site-header .primary-nav .nav-item.is-active:after { height:3px; background:#ff832d }
+body .site-header .wbr-chip {
+  height:42px;
+  color:#253d22;
+  background:var(--wb-lime-300);
+  border:1px solid #c7de83;
+  box-shadow:none;
+  font-size:16px;
+  padding-inline:10px 14px;
+}
+body .site-header .wbr-chip:hover { background:var(--wb-lime-500) }
+body .empty-panel p { color:var(--wb-muted) }
+@media(max-width:1100px) {
+  body .site-header .header-avatar .avatar-caption { display:none }
+  body .site-header .header-avatar { flex-shrink:0 }
+}
+@media(max-width:599px) {
+  body .site-header .wbr-chip { height:36px; padding-inline:7px 10px; font-size:14px }
+  body .site-header .wbr-chip svg { width:21px; height:21px }
+  body .announcement { display:none }
+  body .site-header .primary-nav .nav-item { font-size:14px }
+  body .site-header .primary-nav { gap:18px; scroll-padding-inline:12px }
+}

@@ -593,3 +593,13 @@ body.wbr-lock { overflow: hidden; }
 
 button.wbr-fab-close,button.wbr-round[data-wbr="close"] { color:white; background:#157832; border:2px solid white }
 button.wbr-fab-close:hover,button.wbr-round[data-wbr="close"]:hover { background:#12652a }
+
+/* Separate reward amounts from action and game backgrounds. */
+.wbr-popup .wbr-head { background:var(--wb-action) }
+.wbr-popup .wbr-worth,.wbr-popup .wbr-balance > span:last-child { color:#fff }
+.wbr-popup .wbr-btn-orange:enabled { background:var(--wb-citrus); color:var(--wb-citrus-ink) }
+.wbr-popup .wbr-btn-orange:enabled:hover { background:var(--wb-citrus-hover) }
+.wbr-popup .wbr-day.is-big:not(.is-done) { background:#ffdaa3; color:#412a12 }
+.wbr-popup .wbr-day.is-big.is-done small { color:#fff }
+.wbr-popup .wbr-fly-card { background:#e5f4b3 }
+.wbr-popup .wbr-fly-card .wbr-game-name { color:#24492c; text-shadow:none }
