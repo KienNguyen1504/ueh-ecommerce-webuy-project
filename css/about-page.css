@@ -335,7 +335,7 @@ body.about-v2{background:#fff;overflow-x:hidden}
 .about-v2 .ab-tile:nth-child(1),.about-v2 .ab-chip.c2,.about-v2 .ab-sim-visual {background:#c6f696}
 .about-v2 .ab-story-media:before {border-color:#c6f696}
 .about-v2 .ab-values,.about-v2 .ab-cta-band {background:var(--wb-action)}
-.about-v2 .ab-values .ab-h2 em,.about-v2 .ab-eyebrow.is-light {color:#c6f696}
+.about-v2 .ab-values .ab-h2 em,.about-v2 .ab-eyebrow.is-light {color:#e3fda5}
 .about-v2 .ab-sim {background:linear-gradient(#edfada,#f9fff1)}
 .about-v2 .ab-process {background:#f9fff1}
 .about-v2 .ab-community {background:linear-gradient(#f9fff1,#edfada 65%,#f9fff1)}
@@ -364,3 +364,9 @@ body.about-v2{background:#fff;overflow-x:hidden}
 @media(hover:none),(max-width:760px){
   .about-v2 .ab-vcard:after {background:linear-gradient(transparent,#10371ecf 42%,#10371efa)}
 }
+
+.about-v2 .ab-values .ab-lead { color:#f2f8e9 }
+.about-v2 .ab-hero h1 .ab-line.is-hl > span { width:fit-content; background:none; color:#245a30 }
+.about-v2 .ab-hero h1 .ab-hl::after { background:#ffd58d; bottom:.08em; height:.23em }
+.about-v2 #cong-dong .wb-space i { color:#356232 }
+.about-v2 .ab-values .ab-eyebrow span { background:#d7f67b }

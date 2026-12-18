@@ -71,7 +71,7 @@
 .auction .bid-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#e5eee5;padding:6px;margin:22px auto;border-radius:20px;scroll-margin-top:170px}
 .auction .bid-tabs button {border:0;border-radius:15px;min-height:60px;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px;color:#14692b;background:transparent;cursor:pointer}
 .auction .bid-tabs button:hover {background:white}
-.auction .bid-tabs button.is-active {background:#14692b;color:white}
+.auction .bid-tabs button.is-active {background:#224d32;color:white}
 .auction .bid-tabs b {background:white;color:#14692b;font-size:13px;border-radius:50%;padding:7px}
 .auction .bid-tabs .is-active b {background:#ddff71}
 .auction .bid-panel {border-radius:24px;padding:clamp(17px,3vw,36px);border:1px solid #dce7dd;background:white}
@@ -341,8 +341,8 @@
 .auction .auction-hero svg {filter:drop-shadow(0 16px 13px #185c272e)}
 .auction .auction-hero svg>g:first-of-type {stroke:#fff;stroke-width:1.6}
 .auction .auction-hero svg>path {fill:#fff}
-.auction .bid-tabs {background:#d9f4c2;scroll-margin-top:190px}
-.auction .bid-tabs .is-active b {background:#c6f696}
+.auction .bid-tabs {background:#eaf2d7;scroll-margin-top:190px}
+.auction .bid-tabs .is-active b {background:var(--wb-lime-500);color:#173723}
 .auction .bid-panel {border-color:#d9f4c2}
 .auction .auction-ticket {background:var(--wb-action);color:#fff}
 .auction .auction-ticket h3,.auction .auction-ticket p,.auction .auction-ticket a {color:white}
@@ -406,3 +406,10 @@
 .auction .bid-seller-request-facts>span:first-child strong {color:#873900}
 .auction .bid-chip-time:not(.is-off) {background:#fff4dd;color:#743709;border-color:#f4daa5}
 .auction .bid-chip-time:not(.is-off) small {color:inherit}
+
+.auction .bid-field input[name=deadline] { color:var(--wb-deadline); background:#fff9ef; border-color:#dabe8f }
+.auction .bid-quote strong { color:var(--wb-price) }
+.auction .bid-panel .bid-quote { background:white; border-color:#d9e4ce }
+.auction .bid-panel .bid-quote button:focus-visible { outline-color:#2e5638 }
+.auction .auction-ticket { background:linear-gradient(135deg,#234e34,#153a2a) }
+.auction .auction-ticket b { color:#f0fcba }
