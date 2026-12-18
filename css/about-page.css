@@ -137,8 +137,8 @@ body.about-v2{background:#fff;overflow-x:hidden}
 .ab-vcard .bg img{width:100%;height:100%;object-fit:cover}
 .ab-vcard.is-product .bg img{object-fit:contain;width:58%;height:auto;aspect-ratio:1;margin-top:-12%;background:#fff;border-radius:30px;padding:14px;box-shadow:0 18px 40px rgba(38,145,47,.22);transform:rotate(-4deg)}
 .ab-vcard:hover .bg,.ab-vcard.is-open .bg{transform:scale(1.12) rotate(1deg)}
-.ab-vcard:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(38,145,47,0) 45%,rgba(38,145,47,.88) 100%);transition:background .6s}
-.ab-vcard:hover:after,.ab-vcard.is-open:after{background:linear-gradient(180deg,rgba(38,145,47,.88) 0%,rgba(38,145,47,.96) 100%)}
+.ab-vcard:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 34%,#0b361dce 78%,#0b361df5 100%);transition:background .6s}
+.ab-vcard:hover:after,.ab-vcard.is-open:after{background:linear-gradient(180deg,#17572ddb 0%,#10421bf7 100%)}
 .ab-vnum{position:absolute;left:22px;top:20px;font-size:13px;font-weight:800;letter-spacing:.12em;padding:6px 12px;border-radius:999px;background:#fff;color:var(--green-dark);box-shadow:0 4px 12px rgba(0,0,0,.12)}
 .ab-vplus{position:absolute;right:20px;top:18px;width:38px;height:38px;border-radius:50%;background:#fff;color:var(--green-dark);display:grid;place-items:center;font-size:22px;font-weight:700;line-height:1;transition:transform .5s var(--ease),background .3s}
 .ab-vcard:hover .ab-vplus,.ab-vcard.is-open .ab-vplus{transform:rotate(135deg);background:var(--orange);color:#fff}
@@ -345,3 +345,22 @@ body.about-v2{background:#fff;overflow-x:hidden}
 .about-v2 #cong-dong .cm-card {border-color:#d9f4c2}
 .about-v2 #idea-list .cm-vote:not([aria-pressed=true]) {background:#d9f4c2;color:#185c27}
 .about-v2 .ab-btn-lime {background:#c6f696;color:#155423}
+
+/* Chữ trên ảnh và số thứ tự vẫn đọc được khi chưa rê chuột. */
+.about-v2 .ab-step:not(.is-on) .n,.about-v2 .ab-seat:not(.is-on) {color:#4d6954}
+.about-v2 .ab-motto {background:#efffd4;color:#194c24}
+.about-v2 .ab-motto:before {background:#3b8b35}
+.about-v2 .ab-cta-band p,.about-v2 .ab-vbody p {color:white}
+.about-v2 .ab-wcard:nth-child(2) {background:#fff1d8;color:#4d2c12}
+.about-v2 .ab-wcard:nth-child(2) p {color:#4d2c12;opacity:1}
+.about-v2 .ab-wcard:nth-child(3) p {color:white;opacity:1}
+.about-v2 .ab-spin {background:#14692b}
+.about-v2 .ab-spin text {fill:#fff}
+.about-v2 .ab-hero .ab-btn-line:hover {background:white;color:#145128}
+.about-v2 #cong-dong .wb-stage {background:var(--wb-orchard);color:#184524}
+.about-v2 #cong-dong .wb-copy :is(h2,p,.wb-kicker) {color:#183d20}
+.about-v2 #cong-dong .wb-copy h2 em {color:#19672a}
+.about-v2 #cong-dong .wb-switch {background:#e5f3da}
+@media(hover:none),(max-width:760px){
+  .about-v2 .ab-vcard:after {background:linear-gradient(transparent,#10371ecf 42%,#10371efa)}
+}
