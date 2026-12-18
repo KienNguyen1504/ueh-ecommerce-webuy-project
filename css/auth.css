@@ -195,3 +195,12 @@
 .wb-password-toggle:hover { background:#eef5ee; color:var(--wb-green); }
 .wb-password-toggle:focus-visible,.wb-forgot:focus-visible { outline:2px solid var(--wb-green); outline-offset:2px; }
 .wb-password-wrap input::-ms-reveal { display:none; }
+
+/* Đăng nhập và đăng ký có thể chạy độc lập với bộ màu chung. */
+.wb-page .wb-auth-hero {background:linear-gradient(150deg,#b0ed88,#efffdb 55%,#fff8de);color:#163d20}
+.wb-page .wb-auth-hero :is(h1,p,li) {color:#163d20}
+.wb-page .wb-auth-hero:before {background:#fff9cc9c}
+.wb-page .wb-auth-hero:after {background:#e0f5b8}
+.wb-page .wb-auth-hero li:before {background:#176d30;color:white}
+.wb-auth .wb-btn:is(.wb-btn-primary,.wb-btn-accent):enabled {background:var(--wb-citrus,#ff892e);color:#361803}
+.wb-auth .wb-btn:is(.wb-btn-primary,.wb-btn-accent):enabled:hover {background:#ff9b42}
