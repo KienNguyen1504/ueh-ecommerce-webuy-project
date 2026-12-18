@@ -6,10 +6,10 @@
   <link rel="icon" href="images/logo-mark.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link href="css/tokens.css" rel="stylesheet"><link href="css/styles.css" rel="stylesheet"><link href="css/app.css" rel="stylesheet"><link href="css/webuy-theme.css" rel="stylesheet"><link href="css/auth.css?v=wb-card-1214" rel="stylesheet"/><link href="css/fx.css" rel="stylesheet"><link href="css/features.css?v=digimar1" rel="stylesheet"><link href="css/rewards.css?v=wb-card-1214" rel="stylesheet"><link href="css/advanced-features.css?v=wb-inbox-1" rel="stylesheet">
+  <link href="css/tokens.css" rel="stylesheet"><link href="css/styles.css" rel="stylesheet"><link href="css/app.css" rel="stylesheet"><link href="css/webuy-theme.css?v=18" rel="stylesheet"><link href="css/auth.css?v=wb-card-1214" rel="stylesheet"/><link href="css/fx.css" rel="stylesheet"><link href="css/features.css?v=digimar1" rel="stylesheet"><link href="css/rewards.css?v=wb-card-1214" rel="stylesheet"><link href="css/advanced-features.css?v=wb-inbox-1" rel="stylesheet">
   <link rel="stylesheet" href="css/cards.css?v=wb-card-1214">
   <link rel="stylesheet" href="css/motion.css?v=digimar1">
-  <link rel="stylesheet" href="css/policy.css?v=digimar2">
+  <link rel="stylesheet" href="css/policy.css?v=qa18b">
 <link rel="stylesheet" href="css/community-studio.css?v=1">
   <script defer src="js/community-studio.js?v=1"></script>
 <link rel="stylesheet" href="css/market.css?v=digimar3">
@@ -47,6 +47,11 @@
               <button type="submit" class="btn btn-primary">Gửi câu hỏi</button></div>
               <small>Cần đăng nhập để gửi. Tối đa 5 câu trong 24 giờ.</small>
             </form>
+            <div class="policy-search" role="search">
+            <label class="sr-only" for="policy-search">Tìm câu hỏi và chính sách</label>
+            <input id="policy-search" type="search" maxlength="80" placeholder="Tìm câu hỏi hoặc chính sách…" autocomplete="off">
+            <p id="policy-search-result" aria-live="polite"></p>
+          </div>
             <div class="wb-sort"><h3>Câu hỏi cộng đồng</h3><label class="qa-sort">Sắp xếp
               <select id="qa-sort"><option value="popular">Nhiều người hỏi nhất</option><option value="newest">Mới nhất</option></select>
             </label></div>
@@ -75,11 +80,7 @@
           <a href="#lienhe"><span>09</span>Liên hệ và hỗ trợ</a>
         </nav>
         <article>
-          <div class="policy-search" role="search">
-            <label class="sr-only" for="policy-search">Tìm trong chính sách</label>
-            <input id="policy-search" type="search" maxlength="80" placeholder="Tìm chính sách hoặc câu hỏi về hoàn tiền, giao hàng…" autocomplete="off">
-            <p id="policy-search-result" aria-live="polite"></p>
-          </div>
+          
           <header class="policy-intro">
             <h2>Giới thiệu và phạm vi áp dụng</h2>
             <p>WeBuy là nền tảng mua chung (mua theo nhóm) cho phép nhiều người cùng đặt một sản phẩm để đạt mức giá nhóm thấp hơn giá lẻ. Tài liệu này mô tả các quy tắc về mua chung, Xu WeBuy, vận chuyển, voucher, thanh toán, đánh giá, người bán, dữ liệu và liên hệ.</p>
@@ -339,7 +340,7 @@
   <script defer src="js/catalog-data.js"></script><script defer src="js/api-config.js"></script><script defer src="js/api-client.js?v=digimar1"></script><script defer src="js/auth-ui.js?v=digimar1"></script><script defer src="js/app.js?v=digimar1"></script><script defer src="js/analytics.js?v=20261213-p210"></script><script defer src="js/rewards-art.js"></script><script defer src="js/rewards.js"></script><script src="js/image-features.js"></script>
   <script defer src="js/image-search.js?v=wb-image-2"></script><script defer src="js/weby-assistant.js?v=wb-criteria-1"></script><script defer src="js/notifications.js?v=market1"></script>
   <script defer src="js/feature-shell.js?v=nav18"></script>
-  <script defer src="js/policy-qa.js?v=qa18"></script>
+  <script defer src="js/policy-qa.js?v=qa18b"></script>
   <script defer src="js/image-fallback.js"></script>
   <script defer src="js/motion.js"></script>
   <script>
