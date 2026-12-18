@@ -33,7 +33,7 @@
         <span class="cat-filter-name">Tất cả</span><span class="cat-filter-count">${all().length} sản phẩm</span>
       </button>` + categories.map(c => `
       <button class="cat-filter fx-tilt" data-filter="${escapeHTML(c.id)}" type="button" aria-pressed="false">
-        <span class="cat-filter-img fx-skeleton" aria-hidden="true"><img src="${escapeHTML(c.image)}" alt="" width="64" height="64" loading="lazy" decoding="async"></span>
+        <span class="cat-filter-img fx-skeleton" aria-hidden="true"><img src="images/categories/${encodeURIComponent(c.id)}.webp" data-fallback="${escapeHTML(c.image)}" onerror="this.onerror=null;this.src=this.dataset.fallback" alt="" width="64" height="64" loading="lazy" decoding="async"></span>
         <span class="cat-filter-name">${escapeHTML(c.name)}</span><span class="cat-filter-count">${count(c.name)} sản phẩm</span>
       </button>`).join('');
   }
