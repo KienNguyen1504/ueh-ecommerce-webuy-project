@@ -168,13 +168,13 @@
     return `<label class="bid-field bid-field-wide">Sản phẩm của shop sẽ giao cho khách
         <select name="productId" required data-bid-product>
           <option value="">Chọn sản phẩm đang bán…</option>
-          ${myProducts.map(p => `<option value="${esc(p.id)}" ${p.id === chosen ? 'selected' : ''}>${esc(p.name)} · giá lẻ ${money(p.retail)}</option>`).join('')}
+          ${myProducts.map(p => `<option value="${esc(p.id)}" ${p.id === chosen ? 'selected' : ''}>${esc(p.name)} — giá lẻ ${money(p.retail)}</option>`).join('')}
         </select></label>
         <div class="bid-product-preview" data-bid-product-preview>${productPreview(myProducts.find(p => p.id === chosen))}</div>`;
   }
   function productPreview(p) {
     if (!p) return '<small>Khách sẽ thấy ảnh, tên và trang chi tiết của sản phẩm bạn chọn.</small>';
-    return `<img src="${esc(imgUrl(p.image, p.id))}" alt=""><div><b>${esc(p.name)}</b><small>Giá lẻ ${money(p.retail)} · Giá nhóm hiện tại ${money(p.group)}</small><a href="product-detail.html?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">Xem trang sản phẩm ↗</a></div>`;
+    return `<img src="${esc(imgUrl(p.image, p.id))}" alt=""><div><b>${esc(p.name)}</b><small>Giá lẻ ${money(p.retail)}<br>Giá nhóm hiện tại ${money(p.group)}</small><a href="product-detail.html?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">Xem trang sản phẩm ↗</a></div>`;
   }
 
   function renderSellerRequests() {
@@ -276,7 +276,7 @@
               if (selected) action = '<span class="quote-selected">Đã chọn ✓</span>';
               else if (status === 'expired') action = '<span class="quote-unavailable">Đã hết hạn</span>';
               else if (status === 'locked') action = '<span class="quote-unavailable">Yêu cầu đã khóa</span>';
-              else action = `<button type="button" data-bid-accept="${esc(request.id)}" data-quote-id="${esc(quote.id)}">Chọn phương án</button>`;
+              else action = `<button type="button" data-bid-accept="${esc(request.id)}" data-quote-id="${esc(quote.id)}">Chốt giá và mở nhóm</button>`;
               return `<div class="bid-quote ${selected ? 'is-selected' : ''}">
                 <div class="bid-quote-info"><strong>${esc(quote.seller)} ${isBest ? '<span class="demo-pill">GIÁ THẤP NHẤT</span>' : ''}</strong>
                   ${quote.productId ? `<a class="bid-quote-product" href="product-detail.html?id=${encodeURIComponent(quote.productId)}" target="_blank" rel="noopener"><img src="${esc(imgUrl(quote.productImage, quote.productId))}" alt=""><span>${esc(quote.productName || 'Xem sản phẩm')}<small>Xem sản phẩm ↗</small></span></a>` : ''}
@@ -286,7 +286,7 @@
             }).join('') : '<div class="feature-empty"><p>Chưa có báo giá cho yêu cầu này.</p></div>'}
           </div>
           ${request.acceptedQuoteId ? (request.groupId ? `<div class="bid-next">
-            <div><b>Đã chốt giá với shop. Nhóm mua của bạn đã mở!</b><small>Bước tiếp theo: thanh toán suất của bạn, rồi chia sẻ nhóm để đủ ${Number(request.people) || 0} người theo đúng giá đã thỏa thuận.</small></div>
+            <div><b>Nhóm mua đã mở theo giá bạn chốt</b><small>Thanh toán suất của bạn rồi chia sẻ nhóm để đủ ${Number(request.people) || 0} người theo đúng giá đã thỏa thuận.</small></div>
             <button type="button" class="btn btn-primary" data-bid-pay="${esc(request.groupId)}">Thanh toán suất của tôi →</button>
             <a class="btn btn-outline" href="product-detail.html?id=${encodeURIComponent((request.quotes || []).find(q => q.id === request.acceptedQuoteId)?.productId || '')}&group=${encodeURIComponent(request.groupId)}">Xem nhóm &amp; chia sẻ</a>
           </div>` : '<p class="bid-selection-note">Bạn đã chọn một phương án. Yêu cầu này đã được khóa.</p>') : ''}
