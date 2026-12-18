@@ -93,19 +93,3 @@
 .promo-section .ps-cream{background:radial-gradient(60% 120% at 0 0,#fffaf0 0,transparent 60%),linear-gradient(90deg,#fdf0dc 0,#fbe3c2 38%,#f3a45c 70%,#e0661d 100%)}
 .promo-section .ps-forest{background:radial-gradient(60% 120% at 0 0,#0f6b4a 0,transparent 60%),linear-gradient(90deg,#06402d 0,#0a4f37 40%,#0b2a20 100%)}
 @media(max-width:680px){.promo-section .promo-main{height:auto;min-height:460px}}
-/* DigiMar 18/12: chuyển màu mượt cả trang chủ (cam → trắng → xanh → trắng) */
-body.home{background:#fff}
-body.home .hero3d{border-radius:0!important;padding-bottom:96px;
-  -webkit-mask-image:linear-gradient(#000 calc(100% - 150px),transparent);mask-image:linear-gradient(#000 calc(100% - 150px),transparent)}
-body.home .wb-board{margin-top:-40px;padding:clamp(120px,10vw,150px) 0 clamp(120px,10vw,150px);
-  background:linear-gradient(180deg,rgba(6,48,33,.35),rgba(6,48,33,.55)),url(../images/board-bg.webp) center/cover no-repeat,#0b4a33;
-  -webkit-mask-image:linear-gradient(transparent 0,#000 130px,#000 calc(100% - 130px),transparent);
-  mask-image:linear-gradient(transparent 0,#000 130px,#000 calc(100% - 130px),transparent)}
-body.home .wb-board:before,body.home .wb-board:after{display:none}
-body.home .home-cats{margin-top:-30px}
-body.home .promo-section{-webkit-mask-image:linear-gradient(transparent 0,#000 70px,#000 calc(100% - 70px),transparent);mask-image:linear-gradient(transparent 0,#000 70px,#000 calc(100% - 70px),transparent)}
-body.home .num-band{padding-top:110px;padding-bottom:110px;
-  -webkit-mask-image:linear-gradient(transparent 0,#000 100px,#000 calc(100% - 100px),transparent);mask-image:linear-gradient(transparent 0,#000 100px,#000 calc(100% - 100px),transparent)}
-body.home .steps-section{background:linear-gradient(180deg,#fff 0,#fff6e8 160px,#fff6e8 calc(100% - 160px),#fff 100%)}
-body.home .site-footer{position:relative}
-body.home .site-footer:before{content:"";position:absolute;left:0;right:0;bottom:100%;height:140px;pointer-events:none;background:linear-gradient(rgba(13,107,71,0),rgba(13,107,71,.55) 60%,#0d6b47)}
