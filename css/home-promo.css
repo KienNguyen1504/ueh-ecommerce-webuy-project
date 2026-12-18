@@ -108,3 +108,5 @@ body.home .wb-board:after{top:0;bottom:auto;height:80px;background:url("data:ima
 .promo-section .ps-image-link{display:block;width:100%;height:100%}
 .promo-section .ps-image img{width:100%;height:100%;object-fit:cover;object-position:left center;display:block}
 @media(min-width:681px){.promo-section .promo-board{height:auto}.promo-section .promo-main{height:auto;aspect-ratio:2048/768;max-height:620px}}
+body.home .wb-board{padding-top:84px}
+@media(max-width:680px){body.home .wb-board{padding-top:60px}}
