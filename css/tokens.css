@@ -11,8 +11,13 @@
 :root{
   /* ---------- 1. Bảng màu gốc ---------- */
   --wb-leaf:#43bc54;
-  --wb-meadow:linear-gradient(115deg,#f8ffe9 5%,#dcf9ad 51%,#93df68 80%,#49c55b);
-  --wb-orchard:radial-gradient(ellipse at 76% 40%,#ffffdc 0%,transparent 33%),var(--wb-meadow);
+  /* Cam dành cho nút hành động chính, đi cùng chữ nâu đậm. */
+  --wb-citrus:#ff892e;
+  --wb-citrus-hover:#ff9b42;
+  --wb-citrus-ink:#361803;
+  --wb-citrus-shadow:0 5px 12px -6px #bb4c0066;
+  --wb-meadow:linear-gradient(110deg,#fffdeb 0%,#f4ffdf 32%,#dcf7b2 59%,#8cdd77 85%,#54c766);
+  --wb-orchard:radial-gradient(ellipse at 73% 42%,#ffffe6 0%,transparent 32%),var(--wb-meadow);
   --wb-action:linear-gradient(130deg,#198033,#106927);
   /* Keep the existing token names for all storefront components. */
   --wb-green-900:#155423;
