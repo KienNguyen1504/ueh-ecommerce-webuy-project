@@ -133,3 +133,40 @@
 /* DigiMar: Hỏi đáp tách thành khung riêng, nằm trên các mục chính sách */
 .policy #hoi-dap.policy-qa-box{margin:28px 0 40px;padding:clamp(18px,3vw,36px);border:1px solid #d9e8df;border-radius:28px;background:linear-gradient(180deg,#f7fbf3,#fff 60%);box-shadow:0 24px 50px -36px rgba(7,63,48,.45);scroll-margin-top:var(--offset,120px)}
 .policy #hoi-dap.policy-qa-box .qa-list{max-height:560px;overflow:auto;padding-right:4px}
+
+/* The discussion lives outside the policy article. */
+.policy-page .policy {background:#fffbf3;padding-top:24px}
+.policy #hoi-dap.policy-qa-box {margin:0 0 52px;padding:0;border:none;background:none;box-shadow:none}
+#hoi-dap .wb-stage {background:radial-gradient(circle at 76% 35%,#fff2b2,transparent 39%),linear-gradient(123deg,#ffdfaa,#ffad5f);color:#093e30}
+#hoi-dap .wb-copy h1 {margin:12px 0;font-size:clamp(36px,6cqw,70px);color:#093e30;line-height:1.06;letter-spacing:-.05em}
+#hoi-dap .wb-copy h1 em {color:#95380b;font-style:normal}
+.policy #hoi-dap .wb-copy p,#hoi-dap .wb-kicker {color:#214634}
+#hoi-dap .wb-space {max-width:345px}
+#hoi-dap .wb-orbit,#hoi-dap .wb-orbit:before {border-color:#fff9}
+#hoi-dap .policy-jump {display:inline-block;margin-top:16px;color:#084432;font-weight:800;text-decoration:underline;text-underline-offset:5px}
+.policy #hoi-dap .qa-form {margin:16px 0 36px;border:1px solid #eddfca;background:white}
+.policy #hoi-dap .qa-form input {min-height:50px}
+.policy #hoi-dap.policy-qa-box .qa-list {display:grid;list-style:none;margin:20px 0 0;padding:0;gap:14px;overflow:visible;max-height:none}
+.policy #hoi-dap .qa-list .qa-item {position:relative;border:1px solid #eadfce;background:white;padding:clamp(18px,2.5vw,30px);margin:0;border-radius:20px}
+.policy #hoi-dap .qa-item .qa-q {display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:clamp(19px,2vw,24px)}
+.policy #hoi-dap .qa-badge {margin:0;padding:5px 12px}
+.policy #hoi-dap .qa-item .qa-meta {display:flex;gap:10px 20px;align-items:center;flex-wrap:wrap;margin:14px 0 0}
+.policy #hoi-dap .qa-meta time {font-size:14px;color:#59665f}
+.policy #hoi-dap .qa-meta :is(.qa-vote,.qa-note) {margin:0 0 0 auto}
+.policy #hoi-dap .qa-a {padding:18px 22px;border-radius:16px;background:#f1f7ee;line-height:1.65}
+.policy #hoi-dap .qa-a strong {font-weight:800}
+.policy #hoi-dap .qa-rate {margin-top:14px}
+.policy .qa-rate button {font-weight:650;color:#114d3b}
+.policy .qa-rate button[aria-pressed=true] {border-color:#0c6549;background:#def2e6}
+#chinh-sach {scroll-margin-top:var(--offset);background:#084834}
+#chinh-sach h2 {color:white;display:block;font-size:clamp(30px,4vw,48px);letter-spacing:-.04em}
+#chinh-sach img {max-height:100%}
+#chinh-sach .wb-entry {background:#ffe3b7}
+.policy .policy-layout {margin-top:28px}
+.policy .policy-layout article {max-width:none}
+.policy .policy-nav a[hidden] {display:none}
+@media(max-width:600px){
+  .policy #hoi-dap .qa-meta :is(.qa-vote,.qa-note) {margin-left:0}
+  .policy #hoi-dap .qa-form>div {flex-direction:column}
+  .policy #hoi-dap .qa-form input {width:100%;box-sizing:border-box}
+}
