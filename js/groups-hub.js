@@ -89,8 +89,8 @@
       <div class="hub-card-body"><span class="hub-category">${esc(p.category)}</span><h2><a href="${href}">${esc(p.name)}</a></h2>
       <div class="hub-price"><strong>${money(p.group)}</strong><del>${money(p.retail)}</del></div>
       <div class="hub-progress"><span style="width:${Math.min(100, g.count / Math.max(1, g.need) * 100)}%"></span></div>
-      <div class="hub-facts"><span>${g.count}/${g.need} đã thanh toán</span><span>${g.missing ? `Còn ${g.missing} slot` : 'Hết slot trống'}</span></div>
-      <div class="hub-facts"><span>📍 ${esc(regionName(g.regionCode))}</span><span>⏱ ${timeLeft(g.endsAt)}</span></div>${extra}
+      <div class="hub-facts"><span>${g.count}/${g.need} đã thanh toán</span><span>${g.missing ? `Còn ${g.missing} chỗ` : 'Hết chỗ trống'}</span></div>
+      <div class="hub-facts"><span>📍 ${esc(regionName(g.regionCode))}</span><span class="hub-deadline">⏱ ${timeLeft(g.endsAt)}</span></div>${extra}
       <div class="hub-cta"><a class="hub-card-action hub-card-action-primary" href="${href}">${g.state === 'open' ? 'Xem & tham gia' : 'Xem nhóm'}</a>
       ${g.state === 'open' ? `<button type="button" class="hub-card-action hub-card-action-share" data-share-group="${esc(g.id)}" data-share-product="${esc(p.id)}" aria-label="Chia sẻ nhóm ${esc(p.name)}">Chia sẻ cho bạn bè</button>` : ''}
       ${g.mine ? `<button class="hub-card-action" type="button" data-chat-group="${esc(g.id)}" data-chat-product="${esc(p.id)}">Chat nhóm</button>` : ''}</div>

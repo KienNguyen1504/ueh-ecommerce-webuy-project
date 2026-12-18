@@ -142,3 +142,54 @@ a.fp-media:focus-visible,a.near-photo:focus-visible{outline:3px solid var(--gree
 .fp-details { position:relative; z-index:2; display:inline-flex; align-items:center; gap:4px; min-height:34px; font-size:13px; font-weight:700; color:var(--green); white-space:nowrap }
 .fp-details:hover,.fp-details:focus-visible { text-decoration:underline; text-underline-offset:3px }
 #mua-chung { scroll-margin-top:clamp(140px,28vh,260px) }
+
+/* Prices, discounts and time have distinct roles on every product surface. */
+.product-card .fp-group,.hub-group-card .hub-price strong,.related-products-grid .group-price,
+.extras-section .extras-card-price strong,.wish-price strong,#detail-group-price {
+  color:var(--wb-price);
+  font-variant-numeric:tabular-nums;
+  font-weight:800;
+}
+.product-card .fp-group { font-size:clamp(18px,1.5vw,22px) }
+.product-card .fp-name { font-size:clamp(15px,1.18vw,18px); letter-spacing:-.02em }
+.product-card .fp-cond,.product-card .fp-cat { font-size:13px }
+.product-card .fp-cat { color:#446549; font-weight:650 }
+.product-card .fp-off { background:#e1f69a; color:#1e4225 }
+.product-card .fp-btn { min-height:44px }
+.product-card .fp-btn-ghost { background:#f1f6df; color:#234a2f; border-color:#bed499 }
+.product-card .fp-btn-ghost:is(:hover,:focus-visible) { background:#27583b; color:white }
+.product-card .fp-btn-ghost svg { stroke:currentColor }
+.product-card .fp-members progress::-webkit-progress-value { background:linear-gradient(90deg,#39653f,#8ebc43) }
+.product-card .fp-members progress::-moz-progress-bar { background:#39653f }
+.product-card .fp-details { color:#255734 }
+.hub-group-card .hub-price del,.detail-pricing .detail-retail span { color:#52635a }
+.detail-pricing .detail-retail { background:#fafbf7; border:1px solid #dce3d7 }
+.detail-pricing .detail-group { background:linear-gradient(120deg,#fff9ed,#ffefd7); border:1px solid #f3cf9e }
+.detail-pricing .detail-group :is(span,small) { color:#673915 }
+#detail-retail-price { color:#536257; text-decoration:line-through; text-decoration-thickness:1px }
+#detail-group-price { font-size:clamp(23px,2.1vw,32px) }
+.detail-actions #group-hours { color:#663705; background:#fff9eb; border-color:#e4c892 }
+.hub-group-card .hub-facts { flex-wrap:wrap; align-items:center; gap:5px 10px; color:#4d6053; font-size:13px }
+.hub-group-card .hub-state.state-open { color:#1f4b28; background:#dff3bd }
+.hub-group-card .hub-state.state-expired { color:#82302c; background:#fff0eb }
+.hub-group-card .hub-state.state-holding { color:#754010; background:#ffedc6 }
+.hub-group-card .hub-progress { background:#e7eee1 }
+.hub-group-card .hub-progress span { background:linear-gradient(90deg,#38653d,#93c340) }
+.hub-group-card .hub-deadline,#available-groups [data-live-deadline] {
+  color:var(--wb-deadline);
+  background:var(--wb-deadline-bg);
+  border-radius:7px;
+  padding:3px 7px;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+.hub-group-card:has(.state-expired) .hub-deadline { color:#8b312a; background:#ffede8 }
+.hub-group-card .hub-card-action { min-height:44px; font-size:14px }
+.hub-group-card .hub-card-action-primary { background:#255534; color:white }
+.hub-group-card .hub-card-action-primary:hover { background:#193d28 }
+@media(max-width:599px) {
+  .product-card .fp-cond,.product-card .fp-cat { font-size:12px }
+  .product-card .fp-name { font-size:14px }
+  .hub-group-card .hub-facts { font-size:12px }
+  .hub-group-card .hub-card-action { font-size:13px }
+}
