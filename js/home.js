@@ -404,50 +404,6 @@
     targets.forEach(t => io.observe(t));
   }
 
-  /* ---------- Banner khuyến mãi: tự chạy 5s, dừng khi rê chuột/focus, vuốt trên cảm ứng ---------- */
-  function initPromo(root) {
-    const track = root.querySelector('.promo-track');
-    const slides = [...root.querySelectorAll('.promo-slide')];
-    const dotsBox = root.querySelector('.promo-dots');
-    if (!track || slides.length < 2) return;
-    let idx = 0, timer = 0, hold = false;
-    const dots = slides.map((_, k) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.setAttribute('aria-label', `Banner ${k + 1}`);
-      b.addEventListener('click', () => { go(k); restart(); });
-      dotsBox?.appendChild(b); return b;
-    });
-    function go(k) {
-      idx = (k + slides.length) % slides.length;
-      track.style.transform = `translateX(${-idx * 100}%)`;
-      slides.forEach((s, j) => { s.classList.toggle('is-active', j === idx); s.setAttribute('aria-hidden', j === idx ? 'false' : 'true'); s.inert = j !== idx; });
-      markDots(dots, idx);
-    }
-    function restart() {
-      clearInterval(timer);
-      if (!hold && !reduceMotion.matches) timer = setInterval(() => go(idx + 1), 5000);
-    }
-    root.querySelector('.promo-prev')?.addEventListener('click', () => { go(idx - 1); restart(); });
-    root.querySelector('.promo-next')?.addEventListener('click', () => { go(idx + 1); restart(); });
-    root.addEventListener('mouseenter', () => { hold = true; restart(); });
-    root.addEventListener('mouseleave', () => { hold = false; restart(); });
-    root.addEventListener('focusin', () => { hold = true; restart(); });
-    root.addEventListener('focusout', () => { hold = false; restart(); });
-    root.addEventListener('keydown', e => {
-      if (e.key === 'ArrowLeft') { go(idx - 1); restart(); }
-      if (e.key === 'ArrowRight') { go(idx + 1); restart(); }
-    });
-    let x0 = null;
-    root.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') x0 = e.clientX; }, { passive: true });
-    root.addEventListener('pointerup', e => {
-      if (x0 === null) return;
-      const dx = e.clientX - x0; x0 = null;
-      if (Math.abs(dx) > 40) { go(idx + (dx < 0 ? 1 : -1)); restart(); }
-    });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) clearInterval(timer); else restart(); });
-    go(0); restart();
-  }
-
   /* ---------- Dữ liệu cloud cho trang chủ (P1-07) ----------
    * Sản phẩm nổi bật, số liệu và số SP mỗi danh mục lấy từ search_products (chỉ SP published),
    * giá/ảnh/nhãn theo DB. Nhóm sắp đủ người lấy từ list_open_groups (xem initNearGroups).
@@ -503,7 +459,6 @@
   document.addEventListener('webuy:lan-state',initNearGroups);
   window.addEventListener('storage',e => { if (['webuy_demo_v2_location','webuy_demo_v2_groups'].includes(e.key)) initNearGroups(); });
   initHero3D();
-  document.querySelectorAll('[data-promo]').forEach(initPromo);
   initScroll3D();
   initReveal();
 })();
