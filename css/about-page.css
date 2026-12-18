@@ -326,3 +326,22 @@ body.about-v2{background:#fff;overflow-x:hidden}
 .cm-title{font-weight:800;color:var(--green);margin-top:6px}
 .cm-hint,.cm-empty{color:var(--muted);font-size:14px}
 @media (max-width:1023px){.cm-grid{grid-template-columns:1fr}}
+
+/* Keep the interactive collage and hover states on a continuous warm canvas. */
+.about-v2 .ab-section {padding-block:clamp(46px,5vw,76px)}
+.about-v2 .ab-story,.about-v2 .ab-who,.about-v2 .ab-cta {background:#fffbf3}
+.about-v2 .ab-band {background:#ffbd76;color:#073e30}
+.about-v2 .ab-band span:after {color:#a3400c}
+.about-v2 .ab-tile:nth-child(1),.about-v2 .ab-chip.c2,.about-v2 .ab-sim-visual {background:#ffdcab}
+.about-v2 .ab-story-media:before {border-color:#ffba6b}
+.about-v2 .ab-values,.about-v2 .ab-cta-band {background:#073f31}
+.about-v2 .ab-values .ab-h2 em,.about-v2 .ab-eyebrow.is-light {color:#ffd099}
+.about-v2 .ab-sim {background:linear-gradient(#fff1dc,#fffbf3)}
+.about-v2 .ab-process {background:#fffbf3}
+.about-v2 .ab-community {background:linear-gradient(#fffbf3,#ffefd7 65%,#fffbf3)}
+.about-v2 #cong-dong .wb-stage {background:radial-gradient(ellipse at 78% 75%,#22785e,transparent 44%),#073f31}
+.about-v2 #cong-dong .wb-copy em,.about-v2 #cong-dong .wb-kicker {color:#ffcd8e}
+.about-v2 .wb-switch {background:#f4e6d1}
+.about-v2 #cong-dong .cm-card {border-color:#eadbc6}
+.about-v2 #idea-list .cm-vote:not([aria-pressed=true]) {background:#ffdfb3;color:#663010}
+.about-v2 .ab-btn-lime {background:#ffce94;color:#083e30}
