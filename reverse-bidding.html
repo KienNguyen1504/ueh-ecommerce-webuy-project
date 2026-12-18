@@ -4,10 +4,10 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0D6B47">
   <title>Đấu giá ngược | WeBuy</title><link rel="icon" href="images/logo-mark.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link href="css/tokens.css" rel="stylesheet"><link href="css/styles.css" rel="stylesheet"><link href="css/app.css" rel="stylesheet"><link href="css/webuy-theme.css?v=interaction-polish-1215" rel="stylesheet"><link href="css/auth.css?v=wb-card-1214" rel="stylesheet"/><link href="css/fx.css" rel="stylesheet"><link href="css/rewards.css?v=wb-card-1214" rel="stylesheet"><link href="css/advanced-features.css?v=wb-inbox-1" rel="stylesheet">
+  <link href="css/tokens.css" rel="stylesheet"><link href="css/styles.css" rel="stylesheet"><link href="css/app.css" rel="stylesheet"><link href="css/webuy-theme.css?v=18" rel="stylesheet"><link href="css/auth.css?v=wb-card-1214" rel="stylesheet"/><link href="css/fx.css" rel="stylesheet"><link href="css/rewards.css?v=wb-card-1214" rel="stylesheet"><link href="css/advanced-features.css?v=wb-inbox-1" rel="stylesheet">
   <link rel="stylesheet" href="css/cards.css?v=wb-card-1214">
   <link rel="stylesheet" href="css/motion.css?v=digimar1">
-<link rel="stylesheet" href="css/market.css?v=digimar3">
+<link rel="stylesheet" href="css/market.css?v=auction18">
 </head>
 <body class="auction">
   <div class="announcement"><div class="container announcement-inner"><span>✳ WeBuy — Mua chung, giá tốt hơn mỗi ngày</span><a href="about.html#quy-trinh">Khám phá cách mua chung →</a></div></div>
@@ -21,8 +21,8 @@
   </div></header>
   <main class="feature-page"><div class="container">
     <section class="auction-hero">
-      <div><strong>Đấu giá ngược</strong><h1>Bạn ra giá<br><em>Shop chào hàng</em></h1>
-      <p>Cho các cửa hàng biết bạn cần gì. So sánh từng đề xuất rồi chọn nơi bán phù hợp.</p></div>
+      <div><strong>Đấu giá ngược</strong><h1>Bạn đặt mức giá<br><em>Shop gửi đề xuất</em></h1>
+      <p>So sánh sản phẩm, giá và thời gian giao. Khi bạn chốt báo giá, WeBuy mở nhóm để bạn thanh toán và rủ thêm người.</p></div>
       <svg viewBox="0 0 420 285" aria-hidden="true">
         <defs>
           <linearGradient id="hammer" x2="0" y2="1"><stop stop-color="#fff8ad"/><stop offset=".4" stop-color="#ffbe30"/><stop offset="1" stop-color="#ff7514"/></linearGradient>
@@ -64,6 +64,7 @@
         <aside class="auction-ticket">
           <small>Xem trước yêu cầu</small>
           <h3 data-preview="productType">Sản phẩm của bạn</h3>
+          <p>Giao tới <strong data-preview="region">Toàn quốc</strong></p>
           <p>Số người <strong data-preview="people">—</strong></p>
           <p>Hạn nhận giá <strong data-preview="deadline">—</strong></p>
           <div>Giá mục tiêu mỗi sản phẩm<b data-preview="targetPrice">—</b></div>
@@ -72,7 +73,7 @@
       </section>
 
       <section class="bid-panel" id="bid-seller-panel" role="tabpanel" aria-labelledby="bid-tab-seller" hidden>
-        <div class="bid-panel-heading"><div><h2>Người bán gửi báo giá</h2><p>Chọn yêu cầu đang mở, gắn sản phẩm của shop, chào giá (hoặc đồng ý giá khách mong muốn) và thời gian giao.</p></div></div>
+        <div class="bid-panel-heading"><div><h2>Người bán gửi báo giá</h2><p>Chọn sản phẩm đang bán, xác nhận giá và ước tính thời gian giao tới khu vực của người mua.</p></div></div>
         <div id="bid-seller-requests" class="bid-request-list"></div>
       </section>
 
@@ -118,9 +119,9 @@
    </div>
   </footer>
   <div class="app-toast" id="app-toast" role="status" aria-live="polite"></div>
-  <script defer src="js/catalog-data.js"></script><script defer src="js/api-config.js"></script><script defer src="js/api-client.js?v=digimar1"></script><script defer src="js/auth-ui.js?v=digimar1"></script><script defer src="js/app.js?v=digimar1"></script><script defer src="js/analytics.js?v=20261213-p210"></script><script defer src="js/rewards-art.js"></script><script defer src="js/rewards.js"></script><script defer src="js/reverse-bidding.js?v=digimar2"></script><script src="js/image-features.js"></script>
+  <script defer src="js/catalog-data.js"></script><script defer src="js/api-config.js"></script><script defer src="js/api-client.js?v=digimar1"></script><script defer src="js/auth-ui.js?v=digimar1"></script><script defer src="js/app.js?v=digimar1"></script><script defer src="js/analytics.js?v=20261213-p210"></script><script defer src="js/rewards-art.js"></script><script defer src="js/rewards.js"></script><script defer src="js/reverse-bidding.js?v=auction18"></script><script src="js/image-features.js"></script>
   <script defer src="js/image-search.js?v=wb-image-2"></script><script defer src="js/weby-assistant.js?v=wb-criteria-1"></script><script defer src="js/notifications.js?v=market1"></script>
-  <script defer src="js/feature-shell.js?v=wb-community-1"></script>
+  <script defer src="js/feature-shell.js?v=nav18"></script>
   <script defer src="js/image-fallback.js"></script>
 <div id="app-dialog-root"></div>  <script defer src="js/motion.js"></script>
 </body></html>
