@@ -320,7 +320,7 @@ body.about-v2{background:#fff;overflow-x:hidden}
 .cm-vote{margin-left:6px;min-height:30px;padding:0 12px;border:1px solid #8cc152;border-radius:999px;background:#fff;color:var(--green);font:700 12px/1 inherit;cursor:pointer}
 .cm-vote[aria-pressed="true"]{background:#eef8dd}
 .cm-note{margin-left:6px;color:var(--orange);font-weight:700}
-.cm-stars{color:#c6f696;letter-spacing:1px}
+.cm-stars{color:#157832;letter-spacing:1px}
 .cm-reply{padding:8px 12px;background:#f5f9f2;border-left:3px solid #8cc152;border-radius:0 10px 10px 0}
 .cm-admin{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:13px}
 .cm-title{font-weight:800;color:var(--green);margin-top:6px}
