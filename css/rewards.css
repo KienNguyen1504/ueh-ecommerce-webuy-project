@@ -364,7 +364,7 @@ body.wbr-lock { overflow: hidden; }
   text-align: center;
   color: #fff;
   /* Các tia sáng tỏa ra từ giữa: hai sắc xanh xen kẽ */
-  background: repeating-conic-gradient(from 0deg at 50% 40%, #015D47 0deg 12deg, #0A6E55 12deg 24deg);
+  background: repeating-conic-gradient(from 0deg at 50% 40%, #14752e 0deg 12deg, #198233 12deg 24deg);
 }
 .wbr-reward-close { position: absolute; right: 20px; top: 20px; }
 .wbr-congrats {
@@ -591,5 +591,5 @@ body.wbr-lock { overflow: hidden; }
   .wbr-switch i::after { transition: none; }
 }
 
-button.wbr-fab-close,button.wbr-round[data-wbr="close"] { color:white; background:#0d6b47; border:2px solid white }
-button.wbr-fab-close:hover,button.wbr-round[data-wbr="close"]:hover { background:#103c2d }
+button.wbr-fab-close,button.wbr-round[data-wbr="close"] { color:white; background:#157832; border:2px solid white }
+button.wbr-fab-close:hover,button.wbr-round[data-wbr="close"]:hover { background:#12652a }
