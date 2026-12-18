@@ -288,3 +288,24 @@ body.cmp-open{overflow:hidden}
 /* DigiMar 17/12: nút Yêu thích và Giỏ hàng có viền tròn giống nút Thông báo */
 .site-header .header-actions .header-wish,.site-header .header-actions .header-cart{width:42px;height:42px;border-radius:50%;background:#fff;border:1px solid rgb(214,226,218);box-shadow:none}
 .site-header .header-actions .header-wish:hover,.site-header .header-actions .header-cart:hover{background:var(--soft-lime,#f3ffd0);border-color:var(--wb-lime-200,#d9f59a)}
+
+/* Catalogue: bring categories up to the edge of the hero */
+.products-page-section {background:#fffbf3;padding-top:0}
+.products-page-section #tat-ca-danh-muc {position:relative;margin-top:-28px;padding:clamp(14px,2vw,26px);border:1px solid #f2e1cb;border-radius:24px;background:white;box-shadow:0 12px 30px -24px #7133055c;scroll-margin-top:175px}
+#tat-ca-danh-muc .catalog-cats-head {margin-bottom:18px;align-items:center}
+#tat-ca-danh-muc .catalog-cats-head h2 {color:#093e30;letter-spacing:-.035em;font-size:clamp(21px,2.2vw,29px)}
+#catalog-cat-grid .cat-filter {background:#fff9ef;border:1px solid transparent;border-radius:18px;color:#193f34;padding:14px 5px;gap:7px;box-shadow:none}
+#catalog-cat-grid .cat-filter-img {width:66px;height:66px;background:#fff;border-radius:50%}
+#catalog-cat-grid .cat-filter-name {font-size:14px}
+#catalog-cat-grid .cat-filter-count {color:#57685d;font-size:12px}
+#catalog-cat-grid .cat-filter:hover {background:#ffedcf;border-color:#ffb062}
+#catalog-cat-grid .cat-filter:is(.is-selected,[aria-pressed=true]) {background:#084c38;color:white}
+#catalog-cat-grid .cat-filter:is(.is-selected,[aria-pressed=true]) .cat-filter-count {color:#fff1cf}
+.products-page-section .catalog-toolbar {background:white;border:1px solid #eddfcc;border-radius:20px}
+.products-page-section .catalog-search input {background:#fffaf2;border:1px solid #eddfcc}
+.products-page-section .catalog-status {margin:18px 0 10px}
+.products-page-section #catalog-count {font-size:17px;color:#143e32}
+#catalog-location-banner {background:#fff0d9;color:#4b4739;display:flex;gap:10px;flex-wrap:wrap;padding:12px 16px;border-radius:16px;border:0;font-size:15px}
+#catalog-location-banner strong {color:#074735}
+#catalog-location-banner [data-open-location] {color:white;background:#074735;border-radius:24px;min-height:40px;padding:8px 16px;text-decoration:none}
+@media(max-width:600px){#catalog-cat-grid {margin:0;padding-inline:0;scroll-padding-inline:0} #catalog-cat-grid .cat-filter {flex-basis:112px}}
