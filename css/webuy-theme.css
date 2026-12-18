@@ -316,15 +316,35 @@ body:not(.home) .site-header .header-actions :is(.header-cart,.header-wish,.noti
 }
 
 /* The bright bands frame the white shopping surfaces. */
-body .announcement {background:linear-gradient(100deg,#c8f692,#e8ffbd 50%,#9ae566);color:#17471d}
+body .announcement {background:linear-gradient(105deg,#dfF7bb,#f4ffda 50%,#c0ee9b);color:#17471d}
 body .announcement :is(a,span),body .announcement a:hover {color:inherit}
 body .announcement a:hover {text-decoration:underline}
 .site-header .nav-item:after {background:var(--wb-leaf)}
 .site-header .header-search button[type=submit] {background:var(--wb-action)}
-body .site-footer {background:linear-gradient(166deg,#f7ffe7,#daf9b8 65%,#a4e87b);color:#214d21;border-top:1px solid #c1eaa2}
+body .site-footer {background:linear-gradient(165deg,#f5fce9,#e6f9ce 65%,#c2eea6);color:#214d21;border-top:1px solid #c1eaa2}
 .site-footer :is(.brand-name,.brand-line,.footer-intro>p,.footer-note,.footer-bottom,.footer-links h3,.footer-links a,.footer-highlight h3,.footer-highlight p,.footer-highlight a) {color:#214d21}
 .site-footer .brand-footer .brand-name>span,.site-footer .footer-links a:hover,.site-footer .footer-highlight a:hover {color:#12652a}
 .site-footer .footer-highlight {background:#ffffffb8;border:1px solid white}
 .site-footer .footer-highlight a,.site-footer .footer-bottom {border-color:#87c377}
 .site-footer .footer-dot {background:var(--wb-leaf)}
 .site-footer :is(a,button):focus-visible {outline-color:#155423}
+
+/* Tách màu nút mua và gửi biểu mẫu khỏi nút lọc, điều hướng và thao tác phụ. */
+.site-header .brand-name>span {color:#c44b00}
+.site-header .primary-nav .nav-item.is-active:after {background:#ff791e}
+.site-header .header-search button[type=submit] {background:var(--wb-citrus);color:var(--wb-citrus-ink)}
+body .app-modal .modal-close,body .muted,body .cart-pending-note {color:#4d6455}
+body .site-footer :is(h3,.brand-line,.footer-bottom a) {color:#214d21}
+body .site-footer .footer-links a:hover {text-decoration:underline;text-underline-offset:4px}
+body :is(.product-card .fp-btn-main, #join-group-btn, #cart-checkout, .btn-primary.full-button, #qa-form .btn-primary, #cong-dong .btn-primary, .feature-page .feature-hero .btn-primary, .ab-hero .ab-btn-main, .auction .bid-panel .btn-primary):not(:disabled,.is-disabled,[aria-disabled="true"]) {
+  background:var(--wb-citrus);color:var(--wb-citrus-ink);border-color:transparent;
+  font-weight:800;box-shadow:var(--wb-citrus-shadow)
+}
+body :is(.product-card .fp-btn-main, #join-group-btn, #cart-checkout, .btn-primary.full-button, #qa-form .btn-primary, #cong-dong .btn-primary, .feature-page .feature-hero .btn-primary, .ab-hero .ab-btn-main, .auction .bid-panel .btn-primary):not(:disabled,.is-disabled,[aria-disabled="true"]):hover {
+  background:var(--wb-citrus-hover);color:var(--wb-citrus-ink);box-shadow:0 6px 16px -6px #bf51005c
+}
+body :is(#cart-checkout,.btn-primary,.fp-btn-main):is(.is-disabled,:disabled,[aria-disabled="true"]) {
+  background:#e7eee4;color:#455849;border-color:#d6e2d1;opacity:1;box-shadow:none
+}
+body .product-card :is(.fp-retail,.fp-cond),body .cart-summary .cart-pending-note {color:#506356}
+body .extras-section .reviews-stars {color:#985200}
