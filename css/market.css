@@ -306,3 +306,10 @@
  .auction .bid-panel {padding:14px}
  .auction .bid-panel [data-request-id] {padding:12px}
 }
+
+/* Match the SVG metal and handle to the surrounding meadow. */
+.auction .auction-hero #hammer stop:first-child {stop-color:#ffffdb}
+.auction .auction-hero #hammer stop:nth-child(2) {stop-color:#d5fc82}
+.auction .auction-hero #hammer stop:last-child {stop-color:#6bc844}
+.auction .auction-hero #jade stop:last-child {stop-color:#157832}
+.auction .auction-hero svg>ellipse:first-of-type {fill:#3e9d42}
