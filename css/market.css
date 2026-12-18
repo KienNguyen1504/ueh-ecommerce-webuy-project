@@ -254,3 +254,55 @@
 .auction .bid-next small{color:#365a48;font-size:14px;line-height:1.5}
 @media(max-width:700px){.auction .bid-seller-request-facts{grid-template-columns:1fr}}
 .auction .bid-quote-info{display:grid;gap:8px;align-content:start}
+
+/* Bidding desk */
+.auction .feature-page {background:#fffbf3}
+.auction .auction-hero {background:radial-gradient(ellipse at 78% 45%,#fff5c4,transparent 38%),linear-gradient(112deg,#ffe1b3,#ffad60);color:#093e30}
+.auction .auction-hero :is(h1,strong) {color:#093e30}
+.auction .auction-hero em {color:#983807}
+.auction .auction-hero p {color:#33493b}
+.auction .auction-hero svg {filter:drop-shadow(0 16px 13px #8f42052e)}
+.auction .auction-hero svg>g:first-of-type {stroke:#fff;stroke-width:1.6}
+.auction .auction-hero svg>path {fill:#fff}
+.auction .bid-tabs {background:#f3e7d4;scroll-margin-top:190px}
+.auction .bid-tabs .is-active b {background:#ffce8b}
+.auction .bid-panel {border-color:#eddfcc}
+.auction .auction-ticket {background:linear-gradient(140deg,#0d5c43,#073c2d);color:#fff}
+.auction .auction-ticket h3,.auction .auction-ticket p,.auction .auction-ticket a {color:white}
+.auction .auction-ticket div {border-color:#ffffff6b}
+.auction .auction-ticket b,.auction .auction-ticket small {color:#ffcb86}
+.auction [data-request-id] {background:#fffcf7;border:1px solid #e9dec9;border-radius:22px;scroll-margin-top:190px}
+.auction .bid-request-head {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 18px}
+.auction .bid-request-head>div:first-child {display:contents}
+.auction .bid-request-head .demo-pill {grid-column:1;justify-self:start;padding:0;background:none;color:#86500d;letter-spacing:.08em}
+.auction .bid-request-head .hub-state {grid-column:2;grid-row:1/3;align-self:start}
+.auction .bid-request-head h3 {grid-column:1;color:#083f30;font-size:clamp(24px,2.6vw,32px);margin:0;line-height:1.15;letter-spacing:-.04em}
+.auction .bid-chips {grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.35fr);gap:12px;margin:10px 0 18px}
+.auction .bid-chips .bid-chip {border:0;display:grid;align-content:center;justify-items:start;gap:4px;background:#f4eee3;border-radius:12px;padding:13px 15px;color:#193f30;font-size:16px;line-height:1.38;overflow-wrap:anywhere}
+.auction .bid-chips .bid-chip small {color:#57594e;font-size:13px;font-weight:550}
+.auction .bid-chips .bid-chip-time {background:#ffe5c4;color:#873307}
+.auction .bid-chip-time b {font-variant-numeric:tabular-nums}
+.auction .bid-chips .bid-chip-time.is-off {background:#edece7;color:#4a5850}
+.auction .bid-seller-request-facts>span {padding:18px;gap:5px;font-size:15px}
+.auction .bid-seller-request-facts>span:nth-child(2) {background:#ebf7ee;border-color:#afd8c3}
+.auction .bid-seller-request-facts>span:nth-child(2) strong:not(.is-muted) {color:#07543e}
+.auction .bid-seller-request-facts strong {font-size:clamp(22px,2.3vw,30px);font-variant-numeric:tabular-nums}
+.auction .bid-seller-request-facts small {font-size:14px;color:#526457}
+.auction .bid-seller-quote-form {border:1px solid #eadfcf;padding:clamp(14px,2.3vw,26px)}
+.auction .bid-seller-quote-form .bid-agree {background:#fff2df;color:#893708;border:1px solid #f6c386;line-height:1.4;white-space:normal}
+.auction .bid-seller-quote-form .is-agreed .bid-agree,.auction .bid-seller-quote-form .bid-agree:hover {color:white;background:#09533c;border-color:#09533c}
+.auction .bid-seller-quote-form .bid-hint {color:#4f655d;line-height:1.5;font-size:14px}
+.auction .bid-seller-request-card .bid-expiry-note {background:#f0f2ed;color:#43574e;border-radius:12px;padding:16px}
+.auction .bid-seller-request-card .bid-expiry-note.won {background:#e2f3e7;color:#064932;font-weight:700}
+.auction .bid-quote .bid-quote-info {min-width:0}
+.auction .bid-next {background:#e8f6eb;border-color:#bedbc8}
+.auction button:disabled {opacity:.65;cursor:not-allowed}
+@media(max-width:800px){
+ .auction .bid-chips {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .auction .bid-chips .bid-chip {padding:11px;font-size:15px}
+ .auction .bid-request-head {gap:8px}
+ .auction .bid-request-head h3 {grid-column:1/-1;grid-row:2}
+ .auction .bid-request-head .hub-state {grid-row:1}
+ .auction .bid-panel {padding:14px}
+ .auction .bid-panel [data-request-id] {padding:12px}
+}
