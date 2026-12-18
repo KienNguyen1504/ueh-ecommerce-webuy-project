@@ -2,17 +2,12 @@
  * Dùng token màu/font của css/webuy-theme.css; có giá trị dự phòng để trang đứng riêng vẫn đẹp. */
 
 :root {
-  --wb-green: var(--green, #0D6B47);
-  --wb-green-deep: var(--green-deep, #0A5A3B);
+  --wb-green: var(--green, #157832);
+  --wb-green-deep: var(--green-deep, #14692b);
   --wb-lime: var(--lime, #D9FF4F);
-  --wb-orange: var(--orange, #FF6B00);
-  --wb-ink: var(--ink, #10281F);
-  --wb-body: var(--body, #2B403A);
-  --wb-muted: var(--muted, #5F7068);
-  --wb-line: var(--line, #E3EBDB);
-  --wb-surface: var(--surface, #F6F8F2);
+  --wb-orange: var(--orange, #14762d);
   --wb-font: var(--sans, 'Reddit Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif);
-  --wb-shadow: var(--shadow, 0 12px 32px rgba(13, 107, 71, .10));
+  --wb-shadow: var(--shadow, 0 12px 32px rgba(38,145,47, .10));
 }
 
 /* ---------- Nút dùng chung ---------- */
@@ -50,7 +45,7 @@
 .wb-account-head strong { font-size: 16px; }
 .wb-account-head span { font-size: 13px; color: var(--wb-muted); overflow-wrap: anywhere; }
 .wb-role { justify-self: start; margin-top: 4px; padding: 2px 10px; border-radius: 999px; font: 700 12px/1.6 var(--wb-font); font-style: normal; background: var(--wb-surface); color: var(--wb-green); }
-.wb-role-buyer { background:#e2f6e9; color:#0d6b47; border:1px solid #b6e1c7; }
+.wb-role-buyer { background:#e2f6e9; color:#157832; border:1px solid #b6e1c7; }
 .wb-role-seller { background: var(--wb-lime); color: var(--wb-ink); }
 .wb-role-admin { background: var(--wb-ink); color: #fff; }
 .wb-account-menu > a, .wb-account-menu > button {
@@ -105,7 +100,7 @@
 .wb-card { padding: 28px; border-radius: 24px; background: #fff; border: 1px solid var(--wb-line); box-shadow: var(--wb-shadow); }
 .wb-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; margin-bottom: 20px; border-radius: 999px; background: var(--wb-surface); }
 .wb-tab { min-height: 44px; border: 0; border-radius: 999px; background: none; font: 700 15px var(--wb-font); color: var(--wb-muted); cursor: pointer; }
-.wb-tab[aria-selected="true"] { background: #fff; color: var(--wb-green); box-shadow: 0 2px 8px rgba(13, 107, 71, .12); }
+.wb-tab[aria-selected="true"] { background: #fff; color: var(--wb-green); box-shadow: 0 2px 8px rgba(38,145,47, .12); }
 .wb-form { display: grid; gap: 14px; }
 .wb-form[hidden] { display: none; }
 .wb-field { display: grid; gap: 6px; }
@@ -114,7 +109,7 @@
   min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1.5px solid var(--wb-line); background: #fff;
   font: 500 16px var(--wb-font); color: var(--wb-ink);
 }
-.wb-field input:focus { outline: none; border-color: var(--wb-green); box-shadow: 0 0 0 4px rgba(13, 107, 71, .14); }
+.wb-field input:focus { outline: none; border-color: var(--wb-green); box-shadow: 0 0 0 4px rgba(38,145,47, .14); }
 .wb-field input[aria-invalid="true"] { border-color: #B42318; }
 .wb-field small { color: var(--wb-muted); font-size: 13px; }
 .wb-field .wb-field-error { color: #B42318; font-weight: 600; }
@@ -123,7 +118,7 @@
 .wb-card > .wb-alert { margin-bottom: 14px; }
 .wb-alert-error { background: #FEF3F2; color: #912018; border: 1px solid #FDDCD7; }
 .wb-alert-ok { background: #F4FFD9; color: var(--wb-ink); border: 1px solid #D9F0A3; }
-.wb-alert-info { background: #FFF6E8; color: #7A3E00; border: 1px solid #FFE0B8; }
+.wb-alert-info { background: #edfada; color: #185c27; border: 1px solid #d9f4c2; }
 .wb-demo-note { margin-top: 16px; font-size: 13px; color: var(--wb-muted); text-align: center; }
 
 /* ---------- Trang thanh toán mô phỏng / danh sách đơn ---------- */
@@ -150,11 +145,11 @@
 .wb-sum-row { display: flex; justify-content: space-between; gap: 12px; }
 .wb-sum-total { padding-top: 12px; border-top: 1px solid var(--wb-line); font-size: 20px; font-weight: 800; color: var(--wb-ink); }
 .wb-status { display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--wb-surface); color: var(--wb-muted); }
-.wb-status-PENDING { background: #FFF6E8; color: #9A4A00; }
+.wb-status-PENDING { background: #edfada; color: #185c27; }
 .wb-status-PAID_DEMO { background: #E7F8EF; color: var(--wb-green); }
 .wb-status-CANCELLED { background: #FEF3F2; color: #B42318; }
 .wb-status-REFUNDED_DEMO { background: #EEF2FF; color: #3538CD; }
-.wb-countdown { font-variant-numeric: tabular-nums; font-weight: 800; color: #9A4A00; }
+.wb-countdown { font-variant-numeric: tabular-nums; font-weight: 800; color: #185c27; }
 .wb-actions { display: grid; gap: 10px; margin-top: 16px; }
 .wb-order-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .wb-order-list a { display: grid; grid-template-columns: auto auto 1fr auto; gap: 6px 14px; align-items: center; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--wb-line); background: #fff; color: var(--wb-ink); text-decoration: none; }
