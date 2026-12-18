@@ -103,3 +103,8 @@ body.home .wb-board{position:relative;z-index:2;margin-top:-72px;padding-top:cal
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 80' preserveAspectRatio='none'%3E%3Cpath d='M0 44C220 8 470 2 720 30s520 52 720 8V80H0Z'/%3E%3C/svg%3E") top/100% 80px no-repeat,linear-gradient(#000,#000) 0 79px/100% calc(100% - 79px) no-repeat}
 body.home .wb-board:after{top:0;bottom:auto;height:80px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 80' preserveAspectRatio='none'%3E%3Cpath d='M0 50C220 14 470 8 720 36s520 52 720 8' fill='none' stroke='%23d9ff4f' stroke-width='3' vector-effect='non-scaling-stroke' opacity='.9'/%3E%3C/svg%3E") top/100% 80px no-repeat;pointer-events:none}
 @media(max-width:680px){body.home .wb-board{margin-top:-40px;padding-top:calc(44px + 40px)}}
+/* 18/12: banner 12.12 dạng ảnh Hưng thiết kế, bấm vào là tới trang sản phẩm */
+.promo-section .ps-image{padding:0;background:#03331f;display:block}
+.promo-section .ps-image-link{display:block;width:100%;height:100%}
+.promo-section .ps-image img{width:100%;height:100%;object-fit:cover;object-position:left center;display:block}
+@media(min-width:681px){.promo-section .promo-board{height:auto}.promo-section .promo-main{height:auto;aspect-ratio:2048/768;max-height:620px}}
