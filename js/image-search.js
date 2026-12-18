@@ -54,11 +54,11 @@
   /* P2-07: chế độ Supabase gửi ảnh (đã thu nhỏ) tới Edge Function image-search (Gemini). Lỗi/chưa deploy -> so ảnh tại chỗ. */
   const api=()=>window.WeBuyAPI&&window.WeBuyAPI.mode==='supabase'&&!window.WeBuyLan&&window.WeBuyAPI.assistant?.imageSearch?window.WeBuyAPI:null;
   let aiOff=false;
-  function shrink(img,max=512){
+  function shrink(img,max=384){
     const k=Math.min(1,max/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height));
     const c=document.createElement('canvas');c.width=Math.max(1,Math.round((img.naturalWidth||img.width)*k));c.height=Math.max(1,Math.round((img.naturalHeight||img.height)*k));
     const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
-    return c.toDataURL('image/jpeg',.78).split(',')[1];
+    return c.toDataURL('image/jpeg',.72).split(',')[1];
   }
   const card=(p,pct,reason)=>`<a class="image-match-card" href="product-detail.html?id=${encodeURIComponent(p.id)}"><img src="${esc(p.image)}" alt="${esc(p.name)}"><span><b>${esc(p.name)}</b><small>${esc(p.category)} · ${money(p.group)}</small><em>Độ giống ${pct}%${reason?' · '+esc(reason):''}</em></span><strong>→</strong></a>`;
   async function exactMatch(){
@@ -71,8 +71,13 @@
   async function searchLocal(){
     return '<p>Chưa xác định được sản phẩm đủ chính xác. Hãy thử ảnh rõ hơn hoặc tìm theo tên sản phẩm.</p>';
   }
+  /* Nhớ kết quả AI theo ảnh trong phiên: chọn lại cùng ảnh là ra ngay, không gọi API */
+  const AI_CACHE=new Map();
+  const hashOf=async s=>{try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('');}catch{return s.length+':'+s.slice(-64);}};
   async function searchAI(){
-    const res=await api().assistant.imageSearch(shrink(previewImg),'image/jpeg');
+    const image=shrink(previewImg),key=await hashOf(image);
+    let res=AI_CACHE.get(key);
+    if(!res){res=await api().assistant.imageSearch(image,'image/jpeg');AI_CACHE.set(key,res);if(AI_CACHE.size>20)AI_CACHE.delete(AI_CACHE.keys().next().value);}
     const matches=(res.matches||[]).filter(m=>Number(m.score)>=80).sort((a,b)=>b.score-a.score);
     const list=(matches[0]?.score>=95?matches.slice(0,1):matches).map(m=>({p:products.find(x=>String(x.id)===String(m.id))||m,m}));
     return `<div class="image-search-result-heading"><b>${list.length?list.length+' sản phẩm phù hợp':'Chưa thấy sản phẩm phù hợp'}</b></div>`
@@ -84,9 +89,19 @@
     submit.disabled=true;box.innerHTML='<p class="image-search-loading">Đang phân tích ảnh…</p>';error.hidden=true;
     try{
       await previewImg.decode?.();
-      let html=await exactMatch();
-      if(html===null&&api()&&!aiOff){
-        try{let timer;try{html=await Promise.race([searchAI(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('AI timeout')),30000);})]);}finally{clearTimeout(timer);}}
+      /* So ảnh tại chỗ trước (tức thì, miễn phí). Nếu sau 250ms chưa khớp thì gửi AI luôn, chạy song song,
+       * không phải đợi so ảnh của người bán xong mới gọi AI như trước. */
+      const useAI=api()&&!aiOff;
+      const local=exactMatch().catch(()=>null);
+      let html=await Promise.race([local,new Promise(r=>setTimeout(()=>r(undefined),250))]);
+      let timer,aiTask=null;
+      if(html===undefined||html===null){
+        aiTask=useAI?Promise.race([searchAI(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('AI timeout')),15000);})]).finally(()=>clearTimeout(timer)):null;
+        aiTask?.catch(()=>{});
+        if(html===undefined)html=await local;
+      }
+      if(html===null&&aiTask){
+        try{html=await aiTask;}
         catch(e){
           if(e&&(e.status===429||e.status===400)){error.textContent=e.message;error.hidden=false;}
           else { error.textContent=e?.message==='AI timeout'?'AI phản hồi quá thời gian chờ. Bạn thử lại nhé.':'Không kết nối được dịch vụ tìm ảnh. Bạn thử lại nhé.';error.hidden=false; }

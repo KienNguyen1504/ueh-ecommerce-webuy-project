@@ -175,7 +175,16 @@
         open: Date.now() < endsAt && count < need, mine: Array.isArray(g.members) && g.members.includes(uid) };
     }).filter(Boolean);
   }
-  async function loadGroups() {
+  /* Nhớ danh sách nhóm 30 giây và tải sẵn khi mở trợ lý, để câu hỏi về nhóm trả lời ngay */
+  let groupCache = null;
+  function loadGroups() {
+    if (groupCache && Date.now() - groupCache.at < 30000) return groupCache.p;
+    const p = fetchGroups();
+    groupCache = { at: Date.now(), p };
+    p.then(list => { if (!list.length) groupCache = null; }, () => { groupCache = null; });
+    return p;
+  }
+  async function fetchGroups() {
     const a = api();
     if (a && a.groups && a.groups.listOpen) {
       try {
@@ -363,7 +372,7 @@
   }
 
   /* ------------------------------------------------------------------ Điều phối */
-  async function respond(text) {
+  async function respond(text, fallback = true) {
     const q = words(text);
     if (!q) return;
     if (/^(xin chao|chao|hi|hello|helo|alo|hey)( (ban|shop|em|ad|admin|webuy))?$/.test(q) || q === 'chao ban') {
@@ -381,6 +390,7 @@
     if (isGroupQuestion(q) && !faq) return answerGroups(q, budget);
     if (faq) return append(faq.answer(q));
     if (await answerProducts(q, budget)) return;
+    if (!fallback) return false; // để AI trả lời câu bộ quy tắc chưa hiểu
     append('Mình chưa hiểu rõ câu hỏi. Bạn thử hỏi theo các mẫu dưới đây, hoặc ghi rõ món cần mua và ngân sách (VD: “có 300k mua balo”).' + chips(DEFAULT_CHIPS));
   }
 
@@ -388,6 +398,7 @@
   let greeted = false;
   function open() {
     panel.hidden = false; launch.setAttribute('aria-expanded', 'true'); showMode();
+    loadGroups().catch(() => {}); // tải sẵn nhóm trong lúc người dùng gõ câu hỏi
     if (!greeted) { greeted = true; append('Chào bạn! Bạn cần tìm món gì, ngân sách bao nhiêu, hay muốn xem nhóm nào sắp đủ người? Ví dụ: <b>có 300k mua balo</b>.' + chips(DEFAULT_CHIPS)); }
     panel.querySelector('input').focus();
   }
@@ -419,14 +430,28 @@
     });
     return html + (list ? '</ul>' : '');
   }
+  /* Câu hỏi về dữ liệu riêng của người dùng (đơn, ví Xu, nhóm của tôi) hoặc câu nối tiếp hội thoại: để AI trả lời */
+  const PERSONAL = ['cua toi', 'cua minh', 'cua em', 'toi co bao nhieu', 'minh co bao nhieu', 'em co bao nhieu', 'don hang', 'don cua', 'don toi', 'don minh', 'so du', 'con bao nhieu xu', 'nhom toi', 'nhom minh', 'toi da tham gia', 'minh da tham gia', 'toi dat', 'minh dat'];
+  const needsAI = q => hasAny(q, PERSONAL);
+  /* Nhớ câu trả lời AI cho câu hỏi chung (không phụ thuộc người hỏi) 10 phút: hỏi lại là có ngay, không gọi API */
+  const CACHE_KEY = 'webuy_ai_answer_cache_v1', CACHE_MS = 10 * 60 * 1000;
+  const readCache = () => { try { return JSON.parse(sessionStorage.getItem(CACHE_KEY)) || {}; } catch { return {}; } };
+  const cacheGet = k => { const c = readCache(); const v = c[k]; return v && Date.now() - v.t < CACHE_MS ? v.r : null; };
+  const cachePut = (k, r) => { try { const c = readCache(); c[k] = { t: Date.now(), r }; const keys = Object.keys(c).sort((a, b) => c[b].t - c[a].t).slice(0, 30); sessionStorage.setItem(CACHE_KEY, JSON.stringify(Object.fromEntries(keys.map(x => [x, c[x]])))); } catch { /* bộ nhớ đầy */ } };
+  const AI_TIMEOUT_MS = 15000;
   async function respondAI(text) {
+    const q = words(text), firstTurn = history.length === 0, cacheKey = firstTurn && !needsAI(q) ? q : null;
     history.push({ role: 'user', content: text });
+    const cached = cacheKey && cacheGet(cacheKey);
     const typing = document.createElement('div');
     typing.className = 'assistant-message assistant-bot';
     typing.textContent = 'Đang tra cứu…';
-    messages.append(typing); messages.scrollTop = messages.scrollHeight;
+    if (!cached) { messages.append(typing); messages.scrollTop = messages.scrollHeight; }
     try {
-      const res = await api().assistant.chat(history.slice(-12));
+      let timer;
+      const res = cached || await Promise.race([api().assistant.chat(history.slice(-8)),
+        new Promise((_, no) => { timer = setTimeout(() => no(Object.assign(new Error('AI timeout'), { timeout: true })), AI_TIMEOUT_MS); })]).finally(() => clearTimeout(timer));
+      if (cacheKey && !cached) cachePut(cacheKey, res);
       typing.remove();
       const cards = (res.products || []).slice(0, 3).map(p0 => {
         const p = products().find(x => String(x.id) === String(p0.id)) || p0;
@@ -439,17 +464,25 @@
       typing.remove();
       history.pop();
       if (e && e.status === 429) { append(esc(e.message || 'Bạn hỏi hơi nhanh, đợi vài phút rồi hỏi tiếp nhé.')); return true; }
+      if (e && e.timeout) return false; // chậm quá thì bộ quy tắc trả lời, lần sau vẫn thử AI
       /* Function chưa deploy / chưa có key / lỗi AI: dùng bộ quy tắc cho phần còn lại của phiên */
       aiOff = true; showMode();
       return false;
     }
   }
 
+  /* Trả lời ngay bằng bộ quy tắc trên trình duyệt (tức thì, không tốn phí API).
+   * Chỉ gọi AI khi bộ quy tắc không hiểu câu hỏi, hoặc câu hỏi về đơn/Xu/nhóm của chính người dùng. */
+  async function answer(text) {
+    const q = words(text);
+    if (aiEnabled() && needsAI(q)) { if (await respondAI(text)) return; return respond(text); }
+    if (await respond(text, !aiEnabled()) !== false) return;
+    if (await respondAI(text)) return;
+    return respond(text);
+  }
   const ask = text => {
     append(esc(text), 'assistant-user');
-    Promise.resolve(aiEnabled() ? respondAI(text) : false)
-      .then(done => done || respond(text))
-      .catch(() => append('Có lỗi khi tra cứu, bạn thử lại nhé.'));
+    answer(text).catch(() => append('Có lỗi khi tra cứu, bạn thử lại nhé.'));
   };
   root.querySelector('form').addEventListener('submit', e => {
     e.preventDefault();
@@ -461,5 +494,5 @@
   messages.addEventListener('click', e => { const c = e.target.closest('[data-ask]'); if (c) ask(c.dataset.ask); });
 
   /* Cho phép kiểm thử tự động: window.WeBuyAssistant.ask('...') */
-  window.WeBuyAssistant = { ask, respond, respondAI, renderAnswer, isAI: aiEnabled, _parse: { words, findBudget, findCategoryTerm, findRegion, matchProducts, narrow, stripRegions } };
+  window.WeBuyAssistant = { ask, answer, respond, respondAI, renderAnswer, isAI: aiEnabled, _parse: { words, findBudget, findCategoryTerm, findRegion, matchProducts, narrow, stripRegions } };
 })();

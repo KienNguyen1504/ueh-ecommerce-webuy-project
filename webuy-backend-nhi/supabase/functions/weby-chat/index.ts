@@ -23,12 +23,15 @@ const cors = {
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
-const MAX_TURNS = 12, MAX_CHARS = 800, MAX_TOOL_ROUNDS = 4;
+const MAX_TURNS = 8, MAX_CHARS = 600, MAX_TOOL_ROUNDS = 2;
+const CONTEXT_TTL_MS = 60_000; // dữ liệu shop dùng chung giữa các câu hỏi trong 60 giây (đỡ 4 truy vấn mỗi lượt)
 const LIMIT_GUEST = 20, LIMIT_USER = 40, LIMIT_WINDOW_S = 600; // số câu hỏi / 10 phút
 // Thử lần lượt nếu Google đổi tên model (404). GEMINI_MODEL (nếu có) luôn được thử trước.
-const MODEL_CANDIDATES = ['gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash'];
+// Tăng tốc (18/12): dùng dòng Flash-Lite (nhanh nhất, hạn mức miễn phí rộng nhất) + suy nghĩ tối thiểu.
+// GEMINI_FAST_MODEL (nếu có) được thử trước. GEMINI_MODEL cũ không còn dùng để khỏi bị kẹt ở model chậm.
+const MODEL_CANDIDATES = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'];
 // Khi model chính hết hạn mức (429, gói miễn phí giới hạn số lượt/phút) thì dùng tạm model nhẹ này
-const BUSY_FALLBACK = Deno.env.get('GEMINI_FALLBACK_MODEL')?.trim() || 'gemini-3.5-flash-lite';
+const BUSY_FALLBACK = Deno.env.get('GEMINI_FALLBACK_MODEL')?.trim() || 'gemini-3.5-flash';
 
 const REGIONS: Record<string, string> = {
   all: 'Toàn quốc', tq: 'Tuyên Quang', lc: 'Lào Cai', tn: 'Thái Nguyên', pt: 'Phú Thọ', bn: 'Bắc Ninh', hy: 'Hưng Yên',
@@ -128,7 +131,7 @@ const vnTime = (iso: string) => new Date(iso).toLocaleString('vi-VN', { timeZone
 const slimProduct = (p: any) => ({
   id: p.id, ten: p.name, danhMuc: p.category, giaLe: p.retail, giaNhom: p.group, tietKiem: `${p.savingsPercent}%`,
   nhomToiThieu: p.minMembers, conHang: p.inStock, danhGia: p.rating?.count ? `${p.rating.average}/5 (${p.rating.count})` : 'chưa có',
-  nhomMoThieuItNhat: p.openGroupMissing ?? null, moTa: String(p.description ?? '').slice(0, 160),
+  nhomMoThieuItNhat: p.openGroupMissing ?? null, moTa: String(p.description ?? '').slice(0, 90),
 });
 // deno-lint-ignore no-explicit-any
 const slimGroup = (it: any) => ({
@@ -222,26 +225,68 @@ async function overLimit(admin: SupabaseClient, key: string, max: number) {
 /* ------------------------------------------------------------------ Gọi Gemini, tự đổi model nếu tên cũ không còn */
 let workingModel: string | null = null;
 // deno-lint-ignore no-explicit-any
+async function callModel(ai: GoogleGenAI, req: any, model: string) {
+  try { return await ai.models.generateContent({ ...req, model }); }
+  catch (e) {
+    // Model cũ không hỗ trợ thinkingLevel: gọi lại không kèm cấu hình suy nghĩ
+    if ((e as { status?: number }).status === 400 && /think/i.test(String((e as Error).message)) && req.config?.thinkingConfig) {
+      const { thinkingConfig: _t, ...config } = req.config;
+      return await ai.models.generateContent({ ...req, config, model });
+    }
+    throw e;
+  }
+}
+// deno-lint-ignore no-explicit-any
 async function generate(ai: GoogleGenAI, req: any) {
-  const preferred = Deno.env.get('GEMINI_MODEL')?.trim();
+  const preferred = Deno.env.get('GEMINI_FAST_MODEL')?.trim();
   const list = workingModel ? [workingModel] : [...new Set([preferred, ...MODEL_CANDIDATES].filter(Boolean) as string[])];
   let lastErr: unknown;
   for (const model of list) {
     try {
-      const res = await ai.models.generateContent({ ...req, model });
+      const res = await callModel(ai, req, model);
       workingModel = model;
       return res;
     } catch (e) {
       lastErr = e;
       const status = (e as { status?: number }).status;
       if (status === 429 && model !== BUSY_FALLBACK) {
-        try { return await ai.models.generateContent({ ...req, model: BUSY_FALLBACK }); } catch (e2) { lastErr = e2; throw e2; }
+        try { return await callModel(ai, req, BUSY_FALLBACK); } catch (e2) { lastErr = e2; throw e2; }
       }
       if (status !== 404 && status !== 400) throw e;
       if (status === 400 && !/model/i.test(String((e as Error).message))) throw e;
     }
   }
   throw lastErr;
+}
+
+/* ------------------------------------------------------------------ Dữ liệu shop đưa vào ngữ cảnh (có bộ nhớ đệm 60 giây) */
+// deno-lint-ignore no-explicit-any
+let ctxCache: { at: number; data: any; seen: [string, unknown][] } | null = null;
+async function loadContext(db: SupabaseClient) {
+  if (ctxCache && Date.now() - ctxCache.at < CONTEXT_TTL_MS) return ctxCache;
+  const [catalog, groups, zones, vouchers] = await Promise.all([
+    db.rpc('search_products', { p_sort: 'group_asc', p_page_size: 48 }),
+    db.rpc('list_open_groups', { p_page_size: 12 }),
+    db.rpc('list_shipping_zones'),
+    db.rpc('list_public_vouchers'),
+  ]);
+  [catalog, groups, zones, vouchers].forEach((r, i) => { if (r.error) console.error('weby-chat context', i, r.error.message); });
+  // deno-lint-ignore no-explicit-any
+  const items: any[] = catalog.data?.items ?? [];
+  const data = {
+    tongSoSanPham: catalog.data?.total ?? 0,
+    sanPham: items.map(slimProduct),
+    tongSoNhomDangMo: groups.data?.total ?? 0,
+    nhomDangMo_GanDuNhat: (groups.data?.items ?? []).map(slimGroup),
+    bangPhiShip: zones.data ?? [],
+    // deno-lint-ignore no-explicit-any
+    voucherConHieuLuc: (vouchers.data ?? []).map((v: any) => ({ ma: v.code, moTa: v.description, kieu: v.kind === 'percent' ? `giảm ${v.value}%` : `giảm ${v.value}đ`,
+      giamToiDa: v.maxDiscount, donToiThieu: v.minOrder, doiTuong: v.audience === 'new_customer' ? 'khách mới (đơn đầu)' : 'mọi người',
+      moiTaiKhoanDungToiDa: v.perUserLimit, hetHan: vnTime(v.endsAt) })),
+  };
+  const fresh = { at: Date.now(), data, seen: items.map(p => [String(p.id), p] as [string, unknown]) };
+  if (!catalog.error && !groups.error) ctxCache = fresh; // chỉ nhớ khi lấy dữ liệu thành công
+  return fresh;
 }
 
 /* ------------------------------------------------------------------ Xử lý request */
@@ -272,49 +317,29 @@ Deno.serve(async req => {
   const authHeader = req.headers.get('Authorization') ?? '';
   const db = createClient(url, anonKey, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false } });
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
+  // Dữ liệu chung của shop lấy bằng quyền khách (không kèm JWT) để bộ nhớ đệm không lẫn dữ liệu riêng của ai
+  const pub = createClient(url, anonKey, { auth: { persistSession: false } });
   const token = authHeader.replace(/^Bearer\s+/i, '');
-  const { data: userData } = token && token !== anonKey ? await db.auth.getUser(token) : { data: { user: null } };
-  const user = userData?.user ?? null;
+  const userPromise = token && token !== anonKey && token.split('.').length === 3
+    ? db.auth.getUser(token).then(r => r.data?.user ?? null).catch(() => null) : Promise.resolve(null);
 
   const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown';
+  // Chạy song song: kiểm tra người hỏi, giới hạn tần suất, dữ liệu shop (thay vì lần lượt từng bước)
+  const [user, ctx] = await Promise.all([userPromise, loadContext(pub)]);
   const limitKey = user ? user.id : await hashToUuid('weby-chat-ip:' + ip);
   if (await overLimit(admin, limitKey, user ? LIMIT_USER : LIMIT_GUEST)) {
     return json(429, { code: 'RATE_LIMITED', message: 'Bạn hỏi hơi nhanh, đợi vài phút rồi hỏi tiếp nhé.' });
   }
-
-  // 3) Dữ liệu tươi của shop đưa vào ngữ cảnh: catalog, nhóm đang mở, phí ship, voucher còn hạn
-  const nowIso = new Date().toISOString();
-  const [catalog, groups, zones, vouchers] = await Promise.all([
-    db.rpc('search_products', { p_sort: 'group_asc', p_page_size: 48 }),
-    db.rpc('list_open_groups', { p_page_size: 20 }),
-    db.rpc('list_shipping_zones'),
-    db.rpc('list_public_vouchers'),
-  ]);
-  [catalog, groups, zones, vouchers].forEach((r, i) => { if (r.error) console.error('weby-chat context', i, r.error.message); });
-  const seen = new Map<string, unknown>();
-  // deno-lint-ignore no-explicit-any
-  (catalog.data?.items ?? []).forEach((p: any) => seen.set(String(p.id), p));
-  const data = {
-    thoiGianHienTai: vnTime(nowIso) + ' (giờ Việt Nam)',
-    nguoiDung: user ? 'đã đăng nhập' : 'khách chưa đăng nhập',
-    tongSoSanPham: catalog.data?.total ?? 0,
-    sanPham: (catalog.data?.items ?? []).map(slimProduct),
-    tongSoNhomDangMo: groups.data?.total ?? 0,
-    nhomDangMo_GanDuNhat: (groups.data?.items ?? []).map(slimGroup),
-    bangPhiShip: zones.data ?? [],
-    // deno-lint-ignore no-explicit-any
-    voucherConHieuLuc: (vouchers.data ?? []).map((v: any) => ({ ma: v.code, moTa: v.description, kieu: v.kind === 'percent' ? `giảm ${v.value}%` : `giảm ${v.value}đ`,
-      giamToiDa: v.maxDiscount, donToiThieu: v.minOrder, doiTuong: v.audience === 'new_customer' ? 'khách mới (đơn đầu)' : 'mọi người',
-      moiTaiKhoanDungToiDa: v.perUserLimit, hetHan: vnTime(v.endsAt) })),
-  };
+  const seen = new Map(ctx.seen);
+  const data = { thoiGianHienTai: vnTime(new Date().toISOString()) + ' (giờ Việt Nam)', nguoiDung: user ? 'đã đăng nhập' : 'khách chưa đăng nhập', ...ctx.data };
   const systemInstruction = `${INSTRUCTIONS}\n\nDỮ LIỆU HIỆN TẠI CỦA WEBUY (JSON, lấy trực tiếp từ cơ sở dữ liệu):\n${JSON.stringify(data)}`;
 
   // 4) Vòng hội thoại với Gemini: model có thể gọi công cụ vài lần rồi trả lời
   const baseUrl = Deno.env.get('GEMINI_BASE_URL'); // chỉ dùng khi kiểm thử với máy chủ giả
   const ai = new GoogleGenAI({ apiKey, ...(baseUrl ? { httpOptions: { baseUrl } } : {}) });
   const contents: Content[] = turns as Content[];
-  const config = { systemInstruction, tools: [{ functionDeclarations: TOOLS }], temperature: 0.3, maxOutputTokens: 2048,
-    thinkingConfig: { thinkingLevel: 'low' } }; // trả lời nhanh: chat mua sắm không cần suy nghĩ sâu
+  const config = { systemInstruction, tools: [{ functionDeclarations: TOOLS }], temperature: 0.3, maxOutputTokens: 800,
+    thinkingConfig: { thinkingLevel: 'minimal' } }; // trả lời nhanh: chat mua sắm không cần suy nghĩ sâu
   try {
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
       const res = await generate(ai, { contents, config: round === MAX_TOOL_ROUNDS ? { ...config, tools: undefined } : config });
