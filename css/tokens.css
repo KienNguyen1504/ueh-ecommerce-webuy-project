@@ -10,27 +10,32 @@
 
 :root{
   /* ---------- 1. Bảng màu gốc ---------- */
-  --wb-green-900:#08472F;   /* nền footer đậm, chữ trên lime */
-  --wb-green-800:#0A5A3B;   /* hover của xanh chính */
-  --wb-green-700:#0D6B47;   /* XANH ĐẬM THƯƠNG HIỆU */
-  --wb-green-500:#3A9A6B;
-  --wb-green-100:#E4F3EA;
-  --wb-lime-500:#D9FF4F;    /* LIME THƯƠNG HIỆU */
-  --wb-lime-300:#E6FF7E;
-  --wb-lime-200:#CFE58A;    /* viền nhạt của nền lime */
-  --wb-lime-100:#F4FFD9;
-  --wb-lime-50:#FAFFF0;
-  --wb-orange-600:#E85F00;
-  --wb-orange-500:#FF6B00;  /* CAM THƯƠNG HIỆU (CTA, giá nhóm) */
-  --wb-orange-100:#FFE8D3;
-  --wb-cream:#FFF6E8;
-  --wb-ink:#10281F;         /* tiêu đề */
-  --wb-body:#2B403A;        /* chữ nội dung */
-  --wb-muted:#5F7068;       /* chữ phụ (AA trên nền trắng) */
-  --wb-line:#E3EBDB;
-  --wb-line-warm:#D9CDB4;
-  --wb-surface:#F6F8F2;
-  --wb-white:#FFFFFF;
+  --wb-leaf:#43bc54;
+  --wb-meadow:linear-gradient(115deg,#f8ffe9 5%,#dcf9ad 51%,#93df68 80%,#49c55b);
+  --wb-orchard:radial-gradient(ellipse at 76% 40%,#ffffdc 0%,transparent 33%),var(--wb-meadow);
+  --wb-action:linear-gradient(130deg,#198033,#106927);
+  /* Keep the existing token names for all storefront components. */
+  --wb-green-900:#155423;
+  --wb-green-800:#12652a;
+  --wb-green-700:#157832;
+  --wb-green-500:#43bc54;
+  --wb-green-100:#e3f9db;
+  --wb-lime-500:#cdF882;
+  --wb-lime-300:#e1ffa6;
+  --wb-lime-200:#b9e596;
+  --wb-lime-100:#efffe2;
+  --wb-lime-50:#f8fff1;
+  --wb-orange-600:#106127;
+  --wb-orange-500:#14762d;
+  --wb-orange-100:#e3f7ce;
+  --wb-cream:#fffde9;
+  --wb-ink:#17391c;
+  --wb-body:#304431;
+  --wb-muted:#576b57;
+  --wb-line:#dcecd4;
+  --wb-line-warm:#cfe6be;
+  --wb-surface:#f7fcf2;
+  --wb-white:#ffffff;
   --wb-danger:#B83232;
   --wb-warning:#B45309;
 
@@ -188,4 +193,14 @@
 /* Người dùng bật giảm chuyển động: tắt hiệu ứng 3D */
 @media (prefers-reduced-motion:reduce){
   :root{--tilt-max:0deg;--motion-scale:0}
+}
+
+/* The orange campaign has its own art direction. */
+.home .hero3d {
+  --green:#0d6b47; --green-deep:#0a5a3b; --green-dark:#08472f;
+  --orange:#ff6b00; --orange-deep:#e85f00; --lime:#d9ff4f;
+  --cream:#fff6e8; --ink:#10281f; --body:#2b403a;
+  --grad-green:linear-gradient(135deg,#12855a,#0d6b47 50%,#08472f);
+  --grad-orange:linear-gradient(135deg,#ff8e2c,#ff6b00 55%,#f25500);
+  --grad-lime:linear-gradient(135deg,#efff9e,#d9ff4f);
 }
