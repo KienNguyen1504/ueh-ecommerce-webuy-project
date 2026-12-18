@@ -313,3 +313,19 @@
 .auction .auction-hero #hammer stop:last-child {stop-color:#6bc844}
 .auction .auction-hero #jade stop:last-child {stop-color:#157832}
 .auction .auction-hero svg>ellipse:first-of-type {fill:#3e9d42}
+
+/* Làm rõ hướng dẫn mở đầu và phân biệt báo giá với nút chốt. */
+#wb-intro .launch-line {color:#103719;text-shadow:none}
+#wb-intro .launch-steps li {background:#ffffeee8;color:#143c1b;border-color:#fff}
+#wb-intro .launch-steps b {background:#ffae59;color:#401b03}
+.auction .auction-hero h1 {color:#143d22}
+.auction .auction-hero em {color:#17682d;background:linear-gradient(transparent 86%,#ffbf79 86% 96%,transparent 96%)}
+.auction .auction-ticket :is(b,small) {color:#fffde2}
+.auction .bid-panel .bid-quote button[data-bid-accept]:enabled {background:var(--wb-citrus);color:var(--wb-citrus-ink);box-shadow:var(--wb-citrus-shadow)}
+.auction .bid-panel .bid-quote button[data-bid-accept]:enabled:hover {background:var(--wb-citrus-hover)}
+.auction .bid-panel button:disabled {opacity:1;background:#e7eee4;color:#455849}
+.auction .bid-seller-request-facts>div:nth-child(2) {background:#edf9df;border-color:#abd890}
+.auction .bid-seller-request-facts>div:first-child {background:#fff7e8;border-color:#f0d8ad}
+.auction .bid-seller-request-facts>div:first-child strong {color:#873900}
+.auction .bid-chip-time:not(.is-off) {background:#fff4dd;color:#743709;border-color:#f4daa5}
+.auction .bid-chip-time:not(.is-off) small {color:inherit}
