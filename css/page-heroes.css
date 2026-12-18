@@ -138,3 +138,42 @@
 .group-social-btn.is-chat:hover{background:#08472f}
 .group-social-btn:disabled{opacity:.6;cursor:wait}
 @media (prefers-reduced-motion:reduce){.group-social-btn.is-chat span{animation:none}}
+
+/* Shared WeBuy palette for shopping, groups and the brand story */
+:root {
+  --wb-paper:#fffbf3;
+  --wb-ink-deep:#093e30;
+  --wb-ember:#9b3c0b;
+  --wb-apricot:radial-gradient(ellipse at 78% 40%,#fff2b8 0,transparent 37%),linear-gradient(113deg,#ffe1b3 2%,#ffad60 100%);
+}
+.page-title-section,.feature-page .feature-hero,.about-v2 .ab-hero {
+  background:var(--wb-apricot);color:var(--wb-ink-deep)
+}
+.page-title-section:before,.page-title-section:after,.feature-page .feature-hero:before,.feature-page .feature-hero:after {content:none}
+.page-title-section .breadcrumb,.page-title-section .breadcrumb span:last-child,.page-title-section .breadcrumb a,
+.page-title-section .eyebrow,.feature-page .feature-hero .eyebrow,.page-title-row h1,.feature-page .feature-hero h1 {color:var(--wb-ink-deep)}
+.page-title-row h1 .ph-hl,.feature-page .feature-hero h1 .ph-hl {color:var(--wb-ember)}
+.page-title-row p:last-child,.feature-page .feature-hero p {color:#34483b;max-width:49ch}
+.page-title-section .ph-card,.feature-hero .ph-card {box-shadow:0 15px 26px -12px #7537074d;border:5px solid #fff;border-radius:28px}
+.ph-art .ph-card:nth-child(2){background:white}
+.ph-art .ph-badge,.feature-page .feature-hero .btn-primary {background:#09533c;color:#fff;box-shadow:none}
+.feature-page .feature-hero .btn-primary:hover {background:#05382a}
+@media(min-width:901px) and (max-width:1110px) {
+  .ph-art {width:330px}
+  .ph-art .ph-card:nth-child(2){left:82px}
+}
+@media(max-width:900px) {
+  .feature-page .feature-hero .ph-art {display:none}
+}
+
+.about-v2 .ab-hero :is(.ab-crumb,.ab-crumb a,.ab-eyebrow,h1,.ab-hero-text) {color:var(--wb-ink-deep)}
+.about-v2 .ab-hero .ab-line.is-hl>span {color:var(--wb-ember)}
+.about-v2 .ab-hero:before,.about-v2 .ab-hero:after {background:#ffffff24}
+.about-v2 .ab-hero .ab-btn-main {background:#084735;box-shadow:none}
+.about-v2 .ab-hero .ab-btn-line {color:#084735;border-color:#084735}
+.about-v2 .ab-hero .ab-btn-line:hover {background:#fff4db}
+.about-v2 .ab-hero .ab-arch {box-shadow:0 20px 44px -22px #692f0870,0 0 0 6px #fff7e5}
+.about-v2 .ab-hero .ab-stats {background:var(--wb-ink-deep)}
+.about-v2 .ab-hero .ab-stat {border-color:#ffffff29}
+.about-v2 .ab-hero .ab-stat strong,.about-v2 .ab-hero .ab-stat strong small {color:#ffcd88}
+.about-v2 .ab-hero .ab-stat>span {color:white}
