@@ -170,3 +170,15 @@
   .policy #hoi-dap .qa-form>div {flex-direction:column}
   .policy #hoi-dap .qa-form input {width:100%;box-sizing:border-box}
 }
+
+/* Giữ sắc thái riêng cho phần tra cứu bên dưới Hỏi đáp. */
+.policy #chinh-sach {background:linear-gradient(115deg,#ecfad6,#fdfbea);color:#163c22;border:1px solid #d5e9c7}
+.policy #chinh-sach :is(h2,h2 span,p,a) {color:#163c22}
+.policy #chinh-sach .wb-entry {background:#fff;border:1px solid #98c68a;color:#155423}
+.policy #chinh-sach .wb-entry:hover {background:#e1f7c2}
+.policy #hoi-dap .wb-copy h1 {color:#143d22}
+.policy #hoi-dap .wb-copy h1 em {color:#17682d}
+.policy #hoi-dap .qa-item .qa-q {color:#183e21}
+.policy #hoi-dap .qa-item .qa-a {background:#f0f9e7;border-left:4px solid #63bc50;color:#203d2b}
+.policy #hoi-dap .qa-item .qa-meta {color:#4e6353}
+.policy #hoi-dap .qa-badge {background:#fff0d6;color:#843d05}
