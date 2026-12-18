@@ -1,0 +1,64 @@
+/* Shared summary treatment from the cart through the payment receipt. */
+.cart-layout .cart-summary,.checkout-layout .order-summary,#pay-root .wb-card {
+  background:#fff;
+  border:1px solid var(--wb-line);
+  box-shadow:0 12px 30px -20px #1f442b38;
+}
+.cart-layout .cart-summary > :is(.eyebrow,h2,#cart-ready-count) {
+  background:#e7f3cb;
+  color:#233f28;
+}
+.cart-layout .cart-summary .total-row,.checkout-layout .order-summary .checkout-total,
+#pay-root .wb-pay .wb-sum .wb-sum-total {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:6px 14px;
+  padding:14px;
+  background:#fff6e9;
+  border:1px solid #f6dec1;
+  border-radius:14px;
+  color:#5a3119;
+  font-weight:700;
+}
+.cart-layout .cart-summary .total-row strong,.checkout-layout .checkout-total strong,
+#pay-root .wb-sum-total span:last-child {
+  font-size:clamp(20px,2vw,26px);
+  font-weight:800;
+  color:var(--wb-price);
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+.cart-layout strong.cart-line-price,.checkout-line strong { color:var(--wb-price) }
+.cart-layout .cart-pick-group { color:var(--wb-green-800) }
+.checkout-layout .form-panel :is(input,select,textarea):not([type=checkbox],[type=radio]) { border-color:#afbea6 }
+.checkout-layout .form-panel :is(input,select,textarea):focus-visible { border-color:#356640; outline:3px solid #cce595; outline-offset:1px }
+#pay-root .wb-countdown,.wb-page .wb-status-PENDING {
+  color:var(--wb-deadline);
+  background:var(--wb-deadline-bg);
+  font-weight:750;
+  border-radius:8px;
+  padding:4px 8px;
+  box-decoration-break:clone;
+  -webkit-box-decoration-break:clone;
+}
+#pay-root .wb-countdown { display:inline-block; margin-block:3px }
+#pay-root .wb-pay .wb-actions [data-action=pay]:enabled,.sandbox-actions .btn[data-outcome=vnpay]:enabled {
+  color:var(--wb-citrus-ink);
+  background:var(--wb-citrus);
+  border-color:transparent;
+  font-weight:800;
+}
+#pay-root .wb-pay .wb-actions [data-action=pay]:enabled:hover,.sandbox-actions .btn[data-outcome=vnpay]:enabled:hover { background:var(--wb-citrus-hover) }
+#pay-root .paid-hero { background:linear-gradient(120deg,#173f2b,#326044) }
+#pay-root .paid-value strong { color:#e0fb97 }
+.wb-page .wb-brand span span { color:#ae420c }
+.wb-page .wb-status-PAID_DEMO:not(.paid-hero) { background:#def4da; color:#1e512e }
+.wb-page .wb-status-REFUNDED_DEMO { background:#ececfc; color:#473694 }
+@media(max-width:480px) {
+  #pay-root .wb-items li { grid-template-columns:48px minmax(0,1fr); gap:6px 12px }
+  #pay-root .wb-items li img { width:48px; height:48px }
+  #pay-root .wb-items li > :last-child { grid-column:2 }
+  #pay-root .paid-value strong { white-space:normal }
+}
