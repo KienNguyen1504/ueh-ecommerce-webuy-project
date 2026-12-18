@@ -285,3 +285,29 @@ body.home .header-search{display:none}
 :where(button,.btn):disabled{cursor:not-allowed;opacity:.65}
 @media(prefers-reduced-motion:reduce){:where(button,.btn,.card-add-button,.card-join-link){transition:none!important}}
 @media(max-width:599px){.app-modal{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow-y:auto}.app-toast{max-width:calc(100vw - 24px);overflow-wrap:anywhere}}
+
+/* Shared customer header, including pages without features.css */
+body:not(.home) .site-header .header-actions :is(.header-cart,.header-wish,.notice-bell) {
+  display:inline-grid;place-items:center;position:relative;flex:0 0 42px;width:42px;height:42px;
+  box-sizing:border-box;padding:0;border-radius:50%;border:1px solid #d8e3db;background:white;
+}
+body:not(.home) .header-actions .header-wish {color:#cf434a}
+body:not(.home) .header-actions .header-wish svg {width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8}
+body:not(.home) .site-header .header-actions :is(.header-cart,.header-wish,.notice-bell):hover {background:#fff1df;border-color:#faaf69}
+.site-header .primary-nav .nav-item {white-space:nowrap;flex-shrink:0}
+@media (min-width:600px) {
+  .site-header .primary-nav {gap:clamp(14px,1.8vw,28px);overflow-x:auto;scrollbar-width:none}
+}
+@media (max-width:599px) {
+  body:not(.home) .site-header .header-inner:has(.header-wish) {
+    display:grid;grid-template-columns:minmax(0,1fr) repeat(4,auto);gap:6px 4px
+  }
+  body:not(.home) .site-header .header-inner:has(.header-wish) .header-actions {display:contents}
+  body:not(.home) .site-header .header-actions :is(.header-cart,.header-wish,.notice-bell) {width:36px;height:36px}
+  body:not(.home) .site-header .header-actions .header-wish {grid-area:1/2}
+  body:not(.home) .site-header .header-actions .notice-bell {grid-area:1/3}
+  body:not(.home) .site-header .header-actions .header-cart {grid-area:1/4}
+  body:not(.home) .site-header .header-actions .header-avatar {grid-area:1/5}
+  body:not(.home) .site-header .header-inner:has(.header-wish) .header-search {grid-area:2/1/3/-1}
+  body:not(.home) .site-header .header-inner:has(.header-wish) .primary-nav {grid-area:3/1/4/-1}
+}
