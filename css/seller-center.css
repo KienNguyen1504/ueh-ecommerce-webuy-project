@@ -154,3 +154,7 @@ a { color:inherit; }
 .sc-state[data-state="pending"] { background:#edfada;color:#185c27; }
 .sc-state[data-state="rejected"] { background:#ffe6e1;color:#a3321c; }
 .sc-reject-note { display:block;color:#a3321c;margin-top:4px; }
+
+/* Chỉ nhấn cam ở bước bắt đầu bán và đăng sản phẩm. */
+:is(#sc-start-registration,#sc-publish).sc-btn-primary:enabled {color:var(--wb-citrus-ink);background:var(--wb-citrus);border-color:transparent;box-shadow:var(--wb-citrus-shadow)}
+:is(#sc-start-registration,#sc-publish).sc-btn-primary:enabled:hover {background:var(--wb-citrus-hover)}
