@@ -228,7 +228,7 @@
 .auction .bid-seller-request-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0;background:none;border:0}
 .auction .bid-seller-request-facts>span{display:grid;gap:2px;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid #dbe8df;color:#157832;font-size:14px;font-weight:650}
 .auction .bid-seller-request-facts strong{margin:2px 0 0}
-.auction .bid-seller-request-facts strong.is-muted{color:#7a8c83;font-size:18px}
+.auction .bid-seller-request-facts strong.is-muted{color:#516555;font-size:18px}
 .auction .bid-seller-request-facts strong.is-count{color:#14692b}
 .auction .bid-seller-request-facts small{font-size:12.5px;color:#6b7f75;font-weight:600}
 .auction .bid-seller-request-facts small.is-up{color:#b42318}
@@ -324,8 +324,8 @@
 .auction .bid-panel .bid-quote button[data-bid-accept]:enabled {background:var(--wb-citrus);color:var(--wb-citrus-ink);box-shadow:var(--wb-citrus-shadow)}
 .auction .bid-panel .bid-quote button[data-bid-accept]:enabled:hover {background:var(--wb-citrus-hover)}
 .auction .bid-panel button:disabled {opacity:1;background:#e7eee4;color:#455849}
-.auction .bid-seller-request-facts>div:nth-child(2) {background:#edf9df;border-color:#abd890}
-.auction .bid-seller-request-facts>div:first-child {background:#fff7e8;border-color:#f0d8ad}
-.auction .bid-seller-request-facts>div:first-child strong {color:#873900}
+.auction .bid-seller-request-facts>span:nth-child(2) {background:#edf9df;border-color:#abd890}
+.auction .bid-seller-request-facts>span:first-child {color:#70360d;background:#fff7e8;border-color:#f0d8ad}
+.auction .bid-seller-request-facts>span:first-child strong {color:#873900}
 .auction .bid-chip-time:not(.is-off) {background:#fff4dd;color:#743709;border-color:#f4daa5}
 .auction .bid-chip-time:not(.is-off) small {color:inherit}
