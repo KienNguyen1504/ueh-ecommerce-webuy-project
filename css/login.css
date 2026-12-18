@@ -1,0 +1,81 @@
+/* Account entry: a single illustrated scene with a quiet, solid form surface. */
+.wb-page:has(.wb-auth) {
+  background:linear-gradient(145deg,#f6fae8,#e5f1c6 60%,#f8fbee);
+  color:#1a3824;
+}
+.wb-page:has(.wb-auth) .wb-main { padding-top:clamp(14px,4vh,54px) }
+.wb-page .wb-auth {
+  isolation:isolate;
+  position:relative;
+  overflow:hidden;
+  background:linear-gradient(118deg,#dff686 0%,#d4e991 33%,#aac487 65%,#507455 100%);
+  border-radius:32px;
+  box-shadow:0 18px 42px -25px #23472769;
+  border:1px solid #fff9;
+  grid-template-columns:minmax(330px,428px) 1fr;
+  padding:clamp(26px,4.2vw,60px);
+  min-height:456px;
+}
+.wb-auth::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:url(../images/weby-love.webp) no-repeat -10% 55% / 60%;
+  opacity:.1;
+  mix-blend-mode:multiply;
+}
+.wb-page .wb-auth-hero {
+  position:static;
+  grid-column:2;
+  grid-row:1;
+  margin-left:12px;
+  min-height:410px;
+  padding:0 0 158px;
+  background:none;
+  color:#153921;
+  justify-content:center;
+  box-sizing:border-box;
+}
+.wb-page .wb-auth-hero::before {
+  width:52%;
+  height:100%;
+  right:-7%;
+  top:auto;
+  bottom:-61%;
+  background:#ddf790;
+  border-radius:50%;
+  transform:rotate(-18deg);
+}
+.wb-page .wb-auth-hero::after {
+  right:0;
+  bottom:0;
+  width:36%;
+  height:41%;
+  background:url(../images/weby-love.webp) no-repeat bottom right 22% / contain;
+  border-radius:0;
+  opacity:1;
+  filter:drop-shadow(0 16px 12px #17341d27);
+}
+.wb-page .wb-auth-hero h1 { color:#16391f; font-size:clamp(36px,4vw,54px); letter-spacing:-.04em }
+.wb-page .wb-auth-hero :is(p,li) { color:#193820; max-width:36ch; font-weight:600 }
+.wb-auth .wb-card { grid-area:1/1; border:1px solid #ffffffbd; padding:clamp(22px,2.4vw,34px); box-shadow:0 12px 34px #14341318 }
+.wb-auth .wb-field input { background:#fcfdf8; border-color:#acbda3; color:#173b26 }
+.wb-auth .wb-tab[aria-selected=true] { color:white; background:#245436 }
+.wb-auth .wb-tabs { background:#edf3e3 }
+.wb-page .wb-brand span span { color:#b74c0e }
+.wb-page .wb-auth .wb-btn:enabled { box-shadow:var(--wb-citrus-shadow) }
+@media(max-width:900px) {
+  .wb-page .wb-auth { grid-template-columns:1fr; gap:18px; min-height:0; border-radius:22px; padding:18px; background:linear-gradient(130deg,#e2f799,#a6c584) }
+  .wb-page .wb-auth-hero { grid-area:1/1; min-height:105px; position:relative; margin:0; padding:0 37% 0 5px; overflow:visible }
+  .wb-page .wb-auth-hero h1 { font-size:clamp(22px,5vw,34px); margin:0; line-height:1.15 }
+  .wb-page .wb-auth-hero::after { width:37%; height:100%; background-position:center }
+  .wb-page .wb-auth-hero :is(p,ul),.wb-page .wb-auth-hero::before { display:none }
+  .wb-auth .wb-card { grid-area:2/1; min-width:0; border-radius:16px }
+  .wb-page:has(.wb-auth) .wb-main { max-width:540px; padding-inline:12px }
+}
+@media(max-width:400px) {
+  .wb-page .wb-auth { padding:12px; gap:12px }
+  .wb-auth .wb-card { padding:16px }
+  .wb-page .wb-auth-hero h1 { font-size:21px }
+}
