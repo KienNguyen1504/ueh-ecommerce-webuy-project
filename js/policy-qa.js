@@ -79,6 +79,7 @@
   function updateMore() {
     const left = state.items.length - limit;
     more.hidden = left <= 0;
+    more.style.display = left <= 0 ? 'none' : '';
     more.textContent = 'Xem thêm ' + Math.min(5, Math.max(0, left)) + ' câu hỏi';
   }
   more.onclick = () => {
@@ -95,9 +96,21 @@
     list.innerHTML = items.length ? items.slice(0,limit).map(itemHtml).join('')
       : `<li class="qa-empty">${query ? 'Không có câu hỏi nào khớp với "' + esc(query) + '".' : 'Chưa có câu hỏi nào. Hãy là người đầu tiên đặt câu hỏi!'}</li>`;
   }
+  let sequence = 0;
   async function load() {
-    try { state = await API.community.questions(sortSel.value, query || null); }
-    catch (e) { state = { items: [], isAdmin: false }; console.warn('policy-qa:', e); }
+    const current = ++sequence;
+    try {
+      const result = await API.community.questions(sortSel.value, query || null);
+      if (current !== sequence) return;
+      state = result;
+    }
+    catch (e) {
+      if (current !== sequence) return;
+      more.hidden = true;
+      list.innerHTML = '<li class="qa-empty">Chưa tải được câu hỏi. <button type="button" class="qa-vote">Thử lại</button></li>';
+      list.querySelector('button').onclick = load;
+      return;
+    }
     render();
   }
 
@@ -145,7 +158,7 @@
         sec.hidden = !hit; if (hit) shown++;
         const link = document.querySelector('.policy-nav a[href="#' + id + '"]'); if (link) link.hidden = !hit;
       });
-      $('#policy-search-result').textContent = q ? `Có ${shown} mục chính sách khớp với "${query}". Kết quả hỏi đáp ở khung phía trên.` : '';
+      $('#policy-search-result').textContent = q ? `Có ${shown} mục chính sách khớp với "${query}". Xem câu hỏi bên dưới.` : '';
       load();
       if (q.length >= 2 && q !== lastTracked && window.WeBuyAnalytics) { lastTracked = q; window.WeBuyAnalytics.track('search', { term: query }); }
     }, 400);
