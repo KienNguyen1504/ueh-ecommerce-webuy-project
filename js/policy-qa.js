@@ -27,8 +27,8 @@
   function rateHtml(target, c) {
     c = c || { up: 0, down: 0, mine: null };
     return `<div class="qa-rate" data-target="${esc(target)}"><span>Nội dung này có hữu ích không?</span>
-      <button type="button" data-helpful="true" aria-pressed="${c.mine === true}">👍 <b>${c.up || 0}</b></button>
-      <button type="button" data-helpful="false" aria-pressed="${c.mine === false}">👎 <b>${c.down || 0}</b></button></div>`;
+      <button type="button" data-helpful="true" aria-pressed="${c.mine === true}">Hữu ích <b>${c.up || 0}</b></button>
+      <button type="button" data-helpful="false" aria-pressed="${c.mine === false}">Chưa rõ <b>${c.down || 0}</b></button></div>`;
   }
   async function loadSectionRatings() {
     let counts = {};
@@ -62,15 +62,37 @@
       </form>` : '';
     return `<li class="qa-item${pending ? ' is-pending' : ''}${hidden ? ' is-hidden' : ''}">
       <p class="qa-q">${esc(q.question)} ${pending ? '<em class="qa-badge">Đang chờ trả lời</em>' : ''}${hidden ? '<em class="qa-badge">Đã ẩn</em>' : ''}</p>
-      <p class="qa-meta">${q.votes} người cũng hỏi · ${date(q.createdAt)} ${vote}</p>
+      <p class="qa-meta"><span>${q.votes} người cùng hỏi</span><time>${date(q.createdAt)}</time> ${vote}</p>
       ${q.answer ? `<div class="qa-a"><strong>WeBuy trả lời</strong> ${esc(q.answer)}</div>` : ''}
       ${q.status === 'answered' ? rateHtml('question:' + q.id, { up: q.helpful, down: q.unhelpful, mine: q.myRating }) : ''}
       ${admin}
     </li>`;
   }
+  let limit = 3;
+  const more = document.createElement('button');
+  more.className = 'btn btn-outline';
+  more.type = 'button';
+  more.hidden = true;
+  more.style.marginTop = '16px';
+  more.setAttribute('aria-controls', 'qa-list');
+  list.after(more);
+  function updateMore() {
+    const left = state.items.length - limit;
+    more.hidden = left <= 0;
+    more.textContent = 'Xem thêm ' + Math.min(5, Math.max(0, left)) + ' câu hỏi';
+  }
+  more.onclick = () => {
+    const next = state.items.slice(limit, limit + 5);
+    list.insertAdjacentHTML('beforeend', next.map(itemHtml).join(''));
+    const first = list.children[limit];
+    limit += 5;
+    updateMore();
+    if (first) { first.tabIndex = -1; first.focus({preventScroll:true}); }
+  };
   function render() {
+    updateMore();
     const items = state.items;
-    list.innerHTML = items.length ? items.map(itemHtml).join('')
+    list.innerHTML = items.length ? items.slice(0,limit).map(itemHtml).join('')
       : `<li class="qa-empty">${query ? 'Không có câu hỏi nào khớp với "' + esc(query) + '".' : 'Chưa có câu hỏi nào. Hãy là người đầu tiên đặt câu hỏi!'}</li>`;
   }
   async function load() {
@@ -89,7 +111,7 @@
       sortSel.value = 'newest'; load();
     } catch (err) { fail(err); }
   });
-  sortSel.addEventListener('change', load);
+  sortSel.addEventListener('change', () => { limit = 3; load(); });
 
   list.addEventListener('click', async e => {
     const vote = e.target.closest('[data-vote]'), hide = e.target.closest('[data-hide]');
@@ -113,6 +135,7 @@
   search.addEventListener('input', () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
+      limit = 3;
       query = search.value.trim();
       const q = query.toLowerCase();
       let shown = 0;
