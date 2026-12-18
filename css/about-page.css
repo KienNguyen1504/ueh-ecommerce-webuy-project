@@ -198,11 +198,11 @@ body.about-v2{background:#fff;overflow-x:hidden}
 .ab-step strong{font-size:17px;font-weight:800;letter-spacing:-.01em}
 .ab-step .arr{width:34px;height:34px;border-radius:50%;background:var(--surface);display:grid;place-items:center;color:var(--green);transition:.3s}
 .ab-step .arr svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.ab-step i{position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--orange)}
-.ab-step.is-on{border-color:var(--green);background:var(--green);color:#fff;box-shadow:var(--shadow)}
-.ab-step.is-on strong{color:#fff}
-.ab-step.is-on .n{color:var(--lime)}
-.ab-step.is-on .arr{background:var(--lime);color:var(--green-dark)}
+.ab-step i{position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--wb-citrus)}
+.ab-step.is-on{border-color:#78bf58;background:#ecfbd8;color:#143d22;box-shadow:var(--shadow)}
+.ab-step.is-on strong{color:inherit}
+.ab-step.is-on .n{color:#16632a}
+.ab-step.is-on .arr{background:#ffba71;color:#421c02}
 .ab-step.is-on i{animation:abFill var(--dur,6s) linear forwards}
 .ab-proc.is-paused .ab-step.is-on i{animation-play-state:paused}
 @keyframes abFill{to{width:100%}}
