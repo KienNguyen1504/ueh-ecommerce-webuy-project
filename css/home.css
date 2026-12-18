@@ -487,27 +487,7 @@
 
 /* Keep the orange stage, then carry the leaf green surface to the guide. */
 body.home {--paper:#f9fff1;--pine:#155423;--rust:#185c27}
-.home #ban-tin {background:radial-gradient(ellipse at 50% 0%,#fffde5,transparent 64%),
-    linear-gradient(180deg,#fffbdc,#e4f9bd 32%,#9be680 69%,#60ce67 86%,var(--paper));color:var(--pine);padding:clamp(36px,4vw,60px) 0 clamp(68px,8vw,120px)}
-.home #ban-tin:before,.home #ban-tin:after {content:none}
-.home #ban-tin .wb-board-head h2,.home .section-header h2,.home .num-band h2 {color:var(--pine);font-size:clamp(27px,3vw,42px);letter-spacing:-.045em;line-height:1.15}
-.home #ban-tin .wb-board-live {padding:0;background:none;border:0;color:#185c27;letter-spacing:.09em}
-.home #ban-tin .wb-board-sub {color:#534d40}
-.home #ban-tin .wb-board-all,.home .section-header .section-link {color:var(--rust);border-color:#c6f696}
-.home #ban-tin .wb-board-ticker {background:#14692b;border:none;border-radius:12px;mask-image:none;-webkit-mask-image:none}
-.home #ban-tin .wb-board-ticker:hover div {animation-play-state:paused}
-.home #ban-tin .wb-board-hero,.home #ban-tin .wb-board-bids,.home #ban-tin .wb-board-side {border:1px solid #d9f4c2;box-shadow:0 12px 28px -20px #185c2750;border-radius:22px;min-width:0}
-.home #ban-tin .wb-board-side {background:white;padding:6px 18px;align-content:center;gap:0}
-.home #ban-tin .wb-board-item {border:0;border-radius:0;padding:17px 0;background:none;color:var(--pine);grid-template-columns:clamp(66px,7vw,88px) minmax(0,1fr)}
-.home #ban-tin .wb-board-item+.wb-board-item {border-top:1px solid #d9f4c2}
-.home #ban-tin .wb-board-item img {width:100%;height:auto;aspect-ratio:1;background:#edfada}
-.home #ban-tin .wb-board-item small,.home #ban-tin .wb-board-item:hover strong {color:var(--rust)}
-.home #ban-tin .wb-board-item span {color:#4f675c}
-.home #ban-tin .wb-board-bids {background:#fff}
-.home #ban-tin .wb-board-bids-head {flex-wrap:wrap}
-.home #ban-tin .wb-board-bids li a {background:#edfada;border-radius:12px}
-.home #ban-tin .wb-board-bids li a:hover {background:#d9f4c2}
-.home .home-cats,.home .section-products,.home .promo-section,.home .steps-section {background:var(--paper)}
+.home .home-cats,.home .section-products,.home .steps-section {background:var(--paper)}
 .home .section-products {padding-block:clamp(32px,4vw,60px)}
 .home .num-band {background:linear-gradient(var(--paper),#edfada);padding-block:22px 46px}
 .home .num-band .num-grid {gap:0;background:var(--wb-meadow);border-radius:24px;overflow:hidden}
@@ -515,15 +495,7 @@ body.home {--paper:#f9fff1;--pine:#155423;--rust:#185c27}
 .home .num-band .num-card b {font-size:clamp(38px,4vw,62px);color:#155423}
 .home .num-band .num-card span {color:#193f1b;line-height:1.45}
 .home .steps-section {background:linear-gradient(#edfada,var(--paper));padding-top:20px}
-@media(max-width:680px){
-  .home #ban-tin .wb-board-grid {gap:14px}
-  .home #ban-tin .wb-board-item {grid-template-columns:74px minmax(0,1fr)}
-}
 
-.home #ban-tin .wb-board-ticker {background:#ffffffde;border:1px solid white;border-radius:40px}
-.home #ban-tin .wb-board-ticker span {color:#155423}
-.home #ban-tin .wb-board-hero:after {background:linear-gradient(0deg,#115624 0%,#11602afb 36%,#11602a00 64%)}
-.home #ban-tin .wb-board-all {background:white;border-radius:24px;padding:9px 16px;color:#13672a}
 .home .num-band .num-card {border-color:#25782833}
 
 /* Giữ nguyên ảnh và màu cam, tăng độ rõ của chữ trên vùng sáng. */
@@ -532,17 +504,4 @@ body.home {--paper:#f9fff1;--pine:#155423;--rust:#185c27}
 .home .hero3d .hero3d-eyebrow {background:#fff7df;color:#533010;border-color:#ffefc4}
 .home .hero3d .hero3d-pulse {background:#268034;box-shadow:none}
 .home .hero3d .hero-search-btn {background:#b63f00;color:white}
-.home #ban-tin>.container {color:#183f21}
-.home #ban-tin .wb-board-hero {color:white}
-.home #ban-tin .wb-board-price s {color:#ecf7e9}
-.home #ban-tin .wb-board-price em,.home #ban-tin .wb-tag-orange {background:#ffddae;color:#6f2b00}
-.home #ban-tin .wb-board-cta {color:#ffddac}
-.home #ban-tin .wb-board-bids .wb-bid-empty a {background:var(--wb-citrus);color:var(--wb-citrus-ink)}
-.home #ban-tin .wb-board-bids .wb-bid-empty a:hover {background:var(--wb-citrus-hover)}
-.home #ban-tin .wb-board-bids li:not(.wb-bid-empty) a:hover {background:#e6f7d6}
 .home .num-band .num-card b {color:#153e1d}
-.home .promo-section .ps-photo:after {background:linear-gradient(90deg,#103e20f7,#103e20d9 43%,#103e2000 88%)}
-.home .promo-section .ps-photo .ps-cta {background:var(--wb-citrus);color:var(--wb-citrus-ink)}
-@media(max-width:680px) {
-  .home .promo-section .ps-photo:after {background:linear-gradient(90deg,#103e20f2,#103e20bc 76%,#103e2070)}
-}

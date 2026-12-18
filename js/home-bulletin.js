@@ -1,10 +1,4 @@
-/* WeBuy — Bảng tin trang chủ (DigiMar 17/12).
- * - Thẻ lớn: nhóm hot đang mở (ít chỗ trống nhất). Chưa có nhóm thì hiện deal mua chung hời nhất.
- * - Cột phải: deal tiết kiệm nhất, nhóm sắp hết hạn / sản phẩm mới lên kệ.
- * - Đấu giá ngược: yêu cầu đang mở (public_bid_highlights, ẩn danh).
- * - Dải chữ chạy: số liệu nhanh.
- * Dữ liệu nhóm nhận từ js/home.js qua sự kiện 'webuy:bulletin'; sản phẩm từ window.WeBuyHomeData.
- */
+/* Bảng tin dùng chung dữ liệu nhóm và danh mục với phần mở đầu. */
 (() => {
   'use strict';
   const root = document.getElementById('ban-tin');
@@ -16,44 +10,48 @@
   const saving = p => Math.max(0, Number(p.retail) - Number(p.group));
   const pct = p => Number(p.retail) > 0 ? Math.round(100 * saving(p) / Number(p.retail)) : 0;
   const left = ms => {
-    const h = Math.max(0, Math.round((ms - Date.now()) / 3600000));
-    if (h >= 48) return `Còn ${Math.round(h / 24)} ngày`;
-    return h ? `Còn ${h} giờ` : 'Sắp hết hạn';
+    if (!Number.isFinite(ms)) return 'Xem thời hạn';
+    const minutes = Math.ceil((ms - Date.now()) / 60000);
+    if (minutes <= 0) return 'Đã hết hạn';
+    if (minutes < 60) return `Còn ${minutes} phút`;
+    if (minutes < 2880) return `Còn ${Math.floor(minutes / 60)} giờ`;
+    return `Còn ${Math.floor(minutes / 1440)} ngày`;
   };
 
-  let products = (window.WEBUY_PRODUCTS || []).filter(p => p && p.id != null);
-  let groups = Array.isArray(window.WeBuyBulletinRows) ? window.WeBuyBulletinRows : null;
+  let products = api ? [] : (window.WEBUY_PRODUCTS || []).filter(p => p && p.id != null);
+  let groups = window.WeBuyBulletinRows;
   let bids = null;
+  let catalogPending = Boolean(api);
+  let bidsFailed = false;
 
   function hero() {
     const box = root.querySelector('[data-board-hero]');
-    const g = groups && groups[0];
-    if (g) {
-      const fill = Math.round(100 * g.count / Math.max(1, g.need));
-      box.dataset.pid = String(g.p.id);
-      box.href = `${detailURL(g.p)}&group=${encodeURIComponent(g.id)}#group-${encodeURIComponent(g.id)}`;
-      box.innerHTML = `<span class="wb-board-tag">Nhóm đang mở</span>
-        <img src="${esc(g.p.image || 'images/webuy-group.webp')}" alt="">
-        <div class="wb-board-hero-body">
-          <small>${esc(left(g.ends))} — còn ${g.left} chỗ</small>
-          <strong>${esc(g.p.name)}</strong>
-          <div class="wb-board-price"><b>${money(g.p.group)}</b><s>${money(g.p.retail)}</s>${pct(g.p) ? `<em>-${pct(g.p)}%</em>` : ''}</div>
-          <div class="wb-board-bar" role="img" aria-label="Đã có ${g.count} trên ${g.need} thành viên"><span style="width:${fill}%"></span></div>
-          <span class="wb-board-cta">Vào nhóm ngay →</span>
-        </div>`;
+    const g = groups?.[0];
+    const p = g?.p || [...products].sort((a, b) => pct(b) - pct(a))[0];
+    const pending = groups === undefined || (!g && catalogPending);
+    if (pending || !p || groups === null) {
+      delete box.dataset.pid;
+      box.href = 'groups.html';
+      const label = pending ? 'Đang tải nhóm mua…' :
+        groups === null ? 'Chưa tải được nhóm mua' : 'Chưa có nhóm đang mở';
+      box.innerHTML = `<img src="images/weby-ask.webp" alt="">
+        <div class="wb-board-hero-body"><strong>${label}</strong>
+        <span class="wb-board-cta">Xem nhóm mua →</span></div>`;
       return;
     }
-    const best = [...products].filter(p => saving(p) > 0).sort((a, b) => pct(b) - pct(a))[0];
-    if (!best) return;
-    box.dataset.pid = String(best.id);
-    box.href = detailURL(best);
-    box.innerHTML = `<span class="wb-board-tag">Giá nhóm nổi bật</span>
-      <img src="${esc(best.image)}" alt="">
+    box.dataset.pid = String(p.id);
+    box.href = detailURL(p) + (g ? `&group=${encodeURIComponent(g.id)}#group-${encodeURIComponent(g.id)}` : '');
+    box.innerHTML = `<img src="${esc(p.image || 'images/webuy-group.webp')}" alt="">
       <div class="wb-board-hero-body">
-        <small>Chưa có nhóm nào mở — hãy là người mở nhóm đầu tiên</small>
-        <strong>${esc(best.name)}</strong>
-        <div class="wb-board-price"><b>${money(best.group)}</b><s>${money(best.retail)}</s><em>-${pct(best)}%</em></div>
-        <span class="wb-board-cta">Mở nhóm và rủ bạn →</span>
+        <span class="wb-board-tag">${g ? 'Nhóm đang mở' : 'Giá nhóm nổi bật'}</span>
+        <strong>${esc(p.name)}</strong>
+        <div class="wb-board-price"><b>${money(p.group)}</b>${saving(p) > 0 ? `<s>${money(p.retail)}</s><em>−${pct(p)}%</em>` : ''}</div>
+        ${g ? `<div class="wb-board-meta"><time datetime="${new Date(g.ends).toISOString()}">${left(g.ends)}</time>
+          <span>Còn ${g.left} chỗ</span></div>
+          <div class="wb-board-bar" role="img" aria-label="Đã thanh toán ${g.count} trên ${g.need} suất">
+            <span style="width:${Math.min(100,100 * g.count / g.need)}%"></span>
+          </div>` : '<span class="wb-board-meta">Chưa có nhóm mở. Rủ bạn bè cùng mua!</span>'}
+        <span class="wb-board-cta">${g ? 'Vào nhóm' : 'Mở nhóm'} →</span>
       </div>`;
   }
 
@@ -63,12 +61,12 @@
     const items = [];
     const deal = [...products].filter(p => saving(p) > 0 && !used.has(String(p.id))).sort((a, b) => saving(b) - saving(a))[0];
     if (deal) { used.add(String(deal.id)); items.push({ tag: 'Tiết kiệm nhiều nhất', title: deal.name, note: `Rẻ hơn ${money(saving(deal))} khi mua chung`, img: deal.image, href: detailURL(deal) }); }
-    const ending = (groups || []).slice(1).sort((a, b) => a.ends - b.ends)[0];
-    if (ending) items.push({ tag: 'Sắp chốt nhóm', title: ending.p.name, note: `${left(ending.ends)} — thiếu ${ending.left} người`, img: ending.p.image,
+    const ending = (groups || []).slice(1).filter(g => !used.has(String(g.p.id))).sort((a, b) => a.ends - b.ends)[0];
+    if (ending) items.push({ ending: true, tag: 'Sắp chốt nhóm', title: ending.p.name, note: `${left(ending.ends)} · Còn ${ending.left} chỗ`, img: ending.p.image,
       href: `${detailURL(ending.p)}&group=${encodeURIComponent(ending.id)}#group-${encodeURIComponent(ending.id)}` });
     const fresh = products.find(p => !used.has(String(p.id)));
-    if (items.length < 2 && fresh) items.push({ tag: 'Mới lên kệ', title: fresh.name, note: `Giá nhóm ${money(fresh.group)}`, img: fresh.image, href: detailURL(fresh) });
-    box.innerHTML = items.map(it => `<a class="wb-board-item" href="${esc(it.href)}">
+    if (items.length < 2 && fresh) items.push({ tag: 'Gợi ý cho bạn', title: fresh.name, note: `Giá nhóm ${money(fresh.group)}`, img: fresh.image, href: detailURL(fresh) });
+    box.innerHTML = items.map(it => `<a class="wb-board-item"${it.ending ? ' data-ending' : ''} href="${esc(it.href)}">
         <img src="${esc(it.img)}" alt="" loading="lazy">
         <div><small>${esc(it.tag)}</small><strong>${esc(it.title)}</strong><span>${esc(it.note)}</span></div>
       </a>`).join('');
@@ -78,9 +76,9 @@
     const box = root.querySelector('[data-board-bids]');
     if (!bids) return;
     if (!bids.length) {
-      box.innerHTML = `<li class="wb-bid-empty"><b>Bạn ra giá, cửa hàng cạnh tranh báo giá.</b>
-        <span>Chưa có yêu cầu nào đang mở. Tạo yêu cầu đầu tiên để nhận giá hời cho cả nhóm.</span>
-        <a href="reverse-bidding.html">Tạo yêu cầu mua →</a></li>`;
+      box.innerHTML = `<li class="wb-bid-empty"><img src="images/weby-ask.webp" alt="" loading="lazy">
+        <b>${bidsFailed ? 'Chưa tải được báo giá' : 'Bạn ra giá, cửa hàng báo giá'}</b>
+        <span>${bidsFailed ? 'Mở trang đấu giá ngược để xem các yêu cầu.' : 'Chưa có yêu cầu đang mở. Hãy chọn món và mức giá bạn muốn trả.'}</span></li>`;
       return;
     }
     box.innerHTML = bids.slice(0, 4).map(b => {
@@ -92,30 +90,12 @@
     }).join('');
   }
 
-  function ticker() {
-    const box = root.querySelector('[data-board-ticker]');
-    const open = groups ? groups.length : 0;
-    const top = [...products].sort((a, b) => pct(b) - pct(a))[0];
-    const parts = [
-      open ? `${open} nhóm mua chung đang mở` : 'Mở nhóm mua cho sản phẩm bạn thích',
-      top && pct(top) ? `Giảm tới ${pct(top)}% khi mua chung` : '',
-      bids && bids.length ? `${bids.length} yêu cầu đấu giá ngược đang chờ báo giá` : 'Đấu giá ngược: bạn ra giá, shop cạnh tranh',
-      `${products.length} sản phẩm đang bán`,
-      'Hết hạn chưa đủ người: hoàn 100% tiền'
-    ].filter(Boolean);
-    const run = parts.map(t => `<span>${esc(t)}</span>`).join('');
-    box.innerHTML = run + run;
-    // Tem trên banner 12.12: mức giảm cao nhất thật từ dữ liệu sản phẩm
-    const burst = document.querySelector('[data-max-discount]');
-    if (burst && top && pct(top) > 0) burst.innerHTML = `Giảm đến<b>${pct(top)}%</b>`;
-  }
+  function paint() { hero(); side(); bidList(); }
 
-  function paint() { hero(); side(); bidList(); ticker(); }
-
-  document.addEventListener('webuy:bulletin', e => { groups = Array.isArray(e.detail) ? e.detail : []; paint(); });
-  window.WeBuyHomeData?.products?.then(({ items }) => { if (items?.length) products = items; paint(); }).catch(() => {});
+  document.addEventListener('webuy:bulletin', e => { groups = Array.isArray(e.detail) ? e.detail : null; paint(); });
+  window.WeBuyHomeData?.products?.then(({ items }) => { products = items || []; }).catch(() => { products = []; }).finally(() => { catalogPending = false; paint(); });
   if (api && api.bidHighlights) {
-    api.bidHighlights(6).then(rows => { bids = Array.isArray(rows) ? rows : []; paint(); }).catch(() => { bids = []; paint(); });
+    api.bidHighlights(6).then(rows => { bids = Array.isArray(rows) ? rows : []; paint(); }).catch(() => { bidsFailed = true; bids = []; paint(); });
   } else bids = [];
   paint();
 })();

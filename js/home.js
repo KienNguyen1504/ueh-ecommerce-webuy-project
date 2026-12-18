@@ -198,25 +198,26 @@
       document.dispatchEvent(new CustomEvent('webuy:bulletin', { detail: rows }));
     }
     const box = document.getElementById('near-groups');
-    if (!box) return;
+    if (!box && !document.querySelector('[data-board-hero]')) return;
     const region = 'all';
     const seq = ++nearSeq;
     let source;
     if (api) {
-      box.setAttribute('aria-busy', 'true');
+      box?.setAttribute('aria-busy', 'true');
       try {
         const res = await api.groups.listOpen({ region, scope: 'open', pageSize: 48 });
         source = (res?.items || []).map(cloudRow).filter(r => r.status === 'OPEN');
       } catch (err) {
         if (seq !== nearSeq) return;
-        box.removeAttribute('aria-busy');
+        box?.removeAttribute('aria-busy');
         paintOffer(null);
-        updateBulletin([]);
+        updateBulletin(null);
+        if (!box) return;
         box.innerHTML = `<li class="near-empty" role="alert">Chưa tải được nhóm mua: ${esc(api.ui.errorMessage(err))} <a class="section-link-light" href="groups.html">Mở Group Hub →</a></li>`;
         return;
       }
       if (seq !== nearSeq) return;
-      box.removeAttribute('aria-busy');
+      box?.removeAttribute('aria-busy');
     } else {
       source = localRows(region);
     }
@@ -224,6 +225,7 @@
       .sort((a, b) => a.left - b.left || b.count / b.need - a.count / a.need || a.p.group - b.p.group);
     paintOffer(open.find(r => String(r.p.id) === '1') || open[0]);
     updateBulletin(open);
+    if (!box) return;
     const rows = open.slice(0, 4);
 
     if (!rows.length) {

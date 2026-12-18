@@ -152,73 +152,150 @@
 @keyframes launch-bar {from{transform:scaleX(0)}}
 @keyframes launch-sweep {from{transform:translateX(-60%)}to{transform:translateX(60%)}}
 
-/* ===== DigiMar 17/12: Bảng tin WeBuy ===== */
-.wb-board{padding:56px 0 40px;scroll-margin-top:150px}
-.wb-board>.container{position:relative;isolation:isolate;overflow:hidden;border-radius:32px;padding:clamp(22px,3.4vw,44px);
-  background:radial-gradient(circle at 92% -10%,#319647 0,transparent 42%),radial-gradient(circle at 0 110%,#14762d55 0,transparent 38%),linear-gradient(150deg,#155423,#14692b 60%,#155423);color:#fff;box-shadow:0 30px 60px -30px #15542399}
-.wb-board>.container:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(115deg,#ffffff07 0 2px,transparent 2px 26px)}
-.wb-board-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
-.wb-board-head h2{margin:6px 0 6px;color:#fff;font-size:clamp(30px,3.4vw,48px);letter-spacing:-.045em;line-height:1.05}
-.wb-board-sub{margin:0;color:#cfe9dc;max-width:62ch;font-size:15.5px;line-height:1.55}
-.wb-board-live{display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 12px;border-radius:30px;background:#ffffff14;border:1px solid #ffffff2a;color:#e3ff8a;font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
-.wb-board-live span{width:9px;height:9px;border-radius:50%;background:#14762d;box-shadow:0 0 0 0 #14762d99;animation:wb-live 1.6s infinite}
-@keyframes wb-live{70%{box-shadow:0 0 0 9px #14762d00}100%{box-shadow:0 0 0 0 #14762d00}}
-.wb-board-all{color:#e3ff8a;font-weight:800;text-decoration:none;border-bottom:2px solid #e3ff8a66;padding-bottom:3px}
-.wb-board-ticker{margin:22px 0 22px;overflow:hidden;border-radius:14px;background:#00000026;border:1px solid #ffffff1c;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
-.wb-board-ticker div{display:flex;width:max-content;gap:44px;padding:11px 22px;animation:wb-ticker 38s linear infinite}
-.wb-board-ticker span{white-space:nowrap;font-weight:700;font-size:14.5px;color:#f2fff6}
-@keyframes wb-ticker{to{transform:translateX(-50%)}}
-.wb-board-grid{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:18px;align-items:stretch}
-.wb-board-tag{display:inline-flex;width:fit-content;align-items:center;gap:6px;padding:6px 12px;border-radius:30px;background:#e3ff78;color:#155423;font-size:12.5px;font-weight:800}
-.wb-tag-orange{background:#14762d;color:#fff}
-.wb-board-hero{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;min-height:340px;padding:22px;border-radius:24px;overflow:hidden;color:#fff;text-decoration:none;background:#14692b}
-.wb-board-hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:18px 18px 120px;z-index:-2;background:radial-gradient(circle at 50% 35%,#f9fff1,#f3f7ec 55%,#dfeee2);transition:transform .5s}
-.wb-board-hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#155423ee 0,#155423d0 34%,#15542300 62%)}
-.wb-board-hero:hover>img{transform:scale(1.06)}
-.wb-board-hero-body{display:grid;gap:8px}
-.wb-board-hero-body small{color:#c6f696;font-weight:750;font-size:13px}
-.wb-board-hero-body strong{font-size:clamp(20px,1.9vw,26px);line-height:1.2;letter-spacing:-.03em}
-.wb-board-price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.wb-board-price b{font-size:24px;color:#e3ff78}
-.wb-board-price s{color:#bcd6c9}
-.wb-board-price em{font-style:normal;background:#14762d;color:#fff;border-radius:8px;padding:2px 8px;font-weight:800;font-size:13px}
-.wb-board-bar{height:8px;border-radius:9px;background:#ffffff2a;overflow:hidden}
-.wb-board-bar span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#e3ff78,#c6f696)}
-.wb-board-cta{font-weight:800;color:#e3ff78}
-.wb-board-side{display:grid;gap:14px;align-content:start}
-.wb-board-item{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;align-items:center;padding:12px;border-radius:20px;background:#ffffff12;border:1px solid #ffffff22;color:#fff;text-decoration:none;transition:background .25s,transform .25s}
-.wb-board-item:hover{background:#ffffff22;transform:translateY(-3px)}
-.wb-board-item img{width:92px;height:92px;object-fit:contain;border-radius:14px;background:#f5f8ef}
-.wb-board-item div{display:grid;gap:4px;min-width:0}
-.wb-board-item small{color:#e3ff78;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
-.wb-board-item strong{font-size:16px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.wb-board-item span{color:#cfe9dc;font-size:13.5px}
-.wb-board-bids{display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:24px;background:linear-gradient(160deg,#f9fff1,#edfada);color:#185c27}
-.wb-board-bids-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.wb-board-bids-head a{color:#185c27;font-weight:800;font-size:14px;text-decoration:none}
-.wb-board-bids ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.wb-board-bids li a{display:flex;justify-content:space-between;gap:10px;padding:12px;border-radius:16px;background:#fff;color:inherit;text-decoration:none;box-shadow:0 6px 16px -10px #185c2766;transition:transform .2s}
-.wb-board-bids li a:hover{transform:translateX(4px)}
-.wb-board-bids li strong{display:block;color:#185c27;font-size:15px}
-.wb-board-bids li span{font-size:12.5px;color:#185c27}
-.wb-bid-price{text-align:right;display:grid;gap:2px}
-.wb-bid-price small{font-size:11px;color:#185c27}
-.wb-bid-price b{color:#185c27;font-size:17px}
-.wb-bid-price em{font-style:normal;font-size:11.5px;color:#157832;font-weight:700}
-.wb-bid-empty{display:grid;gap:8px;padding:6px 2px;line-height:1.5}
-.wb-bid-empty b{font-size:18px;color:#185c27}
-.wb-bid-empty span{font-size:14px;color:#185c27}
-.wb-board .wb-bid-empty a{width:fit-content;color:#fff;background:#14762d;color:#fff;font-weight:800;padding:10px 16px;border-radius:30px;text-decoration:none}
-@media(max-width:1020px){.wb-board-grid{grid-template-columns:1fr 1fr}.wb-board-hero{grid-row:span 2}}
-@media(max-width:680px){.wb-board-grid{grid-template-columns:1fr}.wb-board-hero{grid-row:auto;min-height:320px}.wb-board>.container{border-radius:0}}
-@media(prefers-reduced-motion:reduce){.wb-board-ticker div,.wb-board-live span{animation:none}}
-/* DigiMar (1): bảng tin tràn viền 2 bên */
-.wb-board{position:relative;isolation:isolate;overflow:hidden;margin:0;padding:clamp(44px,5vw,72px) 0;color:#fff;
-  background:radial-gradient(ellipse at 88% -20%,#2bb27a 0,transparent 45%),radial-gradient(ellipse at 6% 120%,#14762d66 0,transparent 42%),radial-gradient(ellipse at 50% 50%,#157832 0,transparent 70%),linear-gradient(120deg,#155423 0%,#14692b 48%,#155423 100%)}
-.wb-board:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(115deg,#ffffff08 0 2px,transparent 2px 28px)}
-.wb-board:after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,#14762d,#e3ff78,#2bb27a)}
-.wb-board>.container{border-radius:0;background:none;box-shadow:none;overflow:visible;padding:0}
-.wb-board>.container:before{display:none}
+/* Bảng tin — keep pictures separate from prices, deadlines and progress. */
+.wb-board {
+  padding-block:clamp(34px,4.2vw,62px);
+  scroll-margin-top:145px;
+  color:#193927;
+  background:linear-gradient(115deg,#f6f9e3,#e9f4ce 50%,#dae9d3);
+}
+.wb-board a { color:inherit; text-decoration:none }
+.wb-board a:focus-visible { outline:3px solid #235d35; outline-offset:4px }
+.wb-board-head,.wb-board-bids-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px }
+.wb-board-head { margin-bottom:24px }
+.wb-board-head h2 { margin:0; font-size:clamp(29px,3vw,42px); letter-spacing:-.045em; line-height:1.1; color:#193927 }
+.wb-board .wb-board-all,.wb-board-bids-head a {
+  display:inline-flex;
+  align-items:center;
+  min-height:42px;
+  font-size:15px;
+  font-weight:750;
+  color:#1a562d;
+}
+.wb-board-all:hover,.wb-board-bids-head a:hover { text-decoration:underline; text-underline-offset:4px }
+.wb-board-grid {
+  display:grid;
+  gap:18px;
+  grid-template-columns:minmax(0,1.85fr) minmax(340px,1fr);
+  grid-template-rows:1fr auto;
+  overflow-wrap:anywhere;
+}
+.wb-board-hero {
+  position:relative;
+  isolation:isolate;
+  border-radius:24px;
+  overflow:hidden;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 38%;
+  align-items:center;
+  gap:20px;
+  padding:clamp(22px,2.4vw,36px);
+  background:linear-gradient(112deg,#193f2c 0%,#2e5639 56%,#819f54);
+}
+.wb-board-hero::before {
+  content:"";
+  width:51%;
+  aspect-ratio:1;
+  z-index:-1;
+  position:absolute;
+  right:-3%;
+  top:50%;
+  transform:translateY(-50%);
+  border-radius:50%;
+  background:linear-gradient(145deg,#e7ffa0,#a7c967);
+  box-shadow:0 0 0 24px #e7ffa00f,0 0 0 48px #e7ffa00a;
+}
+.wb-board-hero img { width:min(100%,210px); aspect-ratio:1; object-fit:contain; grid-area:1/2; justify-self:center; background:white; padding:7%; border-radius:50%; box-shadow:0 12px 30px #1d351c30 }
+.wb-board-hero-body { grid-area:1/1; display:grid; justify-items:start; gap:11px; color:#fff; min-width:0 }
+.wb-board-hero-body strong { color:white; font-size:clamp(22px,2vw,30px); line-height:1.15; letter-spacing:-.03em }
+.wb-board-tag { color:#dffa8d; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.1em }
+.wb-board-price,.wb-board-meta { display:flex; flex-wrap:wrap; gap:5px 12px; align-items:center }
+.wb-board-price b { color:#f4ffcb; font-size:23px; letter-spacing:-.03em }
+.wb-board-price s { color:#e2eadd; font-size:14px }
+.wb-board-price em { background:#dbf580; color:#213f29; padding:3px 7px; border-radius:7px; font:inherit; font-size:13px; font-weight:800 }
+.wb-board-meta { font-size:14px; color:#f3faeb }
+.wb-board-meta time { color:#ffda9e; font-weight:750 }
+.wb-board-bar { height:6px; border-radius:9px; background:#ffffff38; width:min(100%,255px); overflow:hidden }
+.wb-board-bar span { display:block; height:100%; background:#d4f57b; border-radius:inherit }
+.wb-board-cta {
+  display:inline-flex;
+  align-items:center;
+  margin-top:4px;
+  padding:11px 20px;
+  min-height:44px;
+  background:var(--wb-citrus);
+  color:var(--wb-citrus-ink);
+  border-radius:40px;
+  font-size:15px;
+  font-weight:800;
+}
+.wb-board-hero:hover .wb-board-cta { background:var(--wb-citrus-hover) }
+.wb-board-side { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)) }
+.wb-board-side:empty { display:none }
+.wb-board-item {
+  display:grid;
+  grid-template-columns:clamp(68px,6vw,86px) minmax(0,1fr);
+  align-items:center;
+  gap:14px;
+  padding:16px;
+  border-radius:19px;
+  background:white;
+}
+.wb-board-item img { width:100%; aspect-ratio:1; object-fit:contain; border-radius:12px; background:#f4f6ed }
+.wb-board-item div { display:grid; gap:4px }
+.wb-board-item small { font-size:12px; font-weight:800; color:#366339 }
+.wb-board-item[data-ending] small { color:#944308 }
+.wb-board-item strong { font-size:16px; line-height:1.3; letter-spacing:-.015em }
+.wb-board-item span { font-size:13px; color:#506354; line-height:1.45 }
+.wb-board-item:hover,.wb-board-bids li a:hover { background:#fcfff4; box-shadow:0 6px 18px #193e2712 }
+.wb-board-bids { grid-area:1/2/3; padding:clamp(18px,1.8vw,26px); border-radius:24px; background:#fff; display:flex; flex-direction:column }
+.wb-board-bids-head { border-bottom:1px solid #e2eadc; padding-bottom:10px }
+.wb-board-bids-head h3 { margin:0; font-size:21px; font-weight:800; color:#163b25; letter-spacing:-.035em }
+.wb-board-bids-head a { font-size:14px }
+.wb-board-bids ul { list-style:none; margin:0; padding:0; flex:1; display:grid }
+.wb-board-bids li+li { border-top:1px solid #e2eadc }
+.wb-board-bids li a { display:flex; height:100%; align-items:center; justify-content:space-between; gap:10px; padding:12px 0; font-size:15px; line-height:1.35 }
+.wb-board-bids li span { display:block; margin-top:5px; font-size:13px; color:#566757 }
+.wb-bid-price { display:grid; text-align:right; gap:2px; flex-shrink:0; max-width:54% }
+.wb-bid-price small { font-size:12px; color:#566757 }
+.wb-bid-price b { color:#aa400c; font-size:17px }
+.wb-bid-price em { font-size:12px; font-style:normal; color:#286634 }
+.wb-bid-empty { display:grid; align-content:center; justify-items:center; text-align:center; padding:20px 6px; line-height:1.5 }
+.wb-bid-empty img { width:115px; height:115px; object-fit:contain; margin-bottom:12px }
+.wb-bid-empty b { font-size:19px; line-height:1.28; max-width:19ch; text-wrap:balance }
+.wb-board-bids .wb-bid-empty span { font-size:15px; max-width:30ch; margin-top:10px }
+@media(prefers-reduced-motion:no-preference) {
+  .wb-board-hero img { transition:transform .35s }
+  .wb-board-hero:hover img { transform:translateY(-5px) rotate(2deg) }
+}
+@media(max-width:1020px) {
+  .wb-board-grid { grid-template-columns:1fr; gap:14px }
+  .wb-board-bids { grid-area:auto }
+  .wb-bid-empty { grid-template-columns:auto 1fr; text-align:left; justify-items:start; align-items:center; column-gap:14px; padding-bottom:0 }
+  .wb-bid-empty img { grid-row:span 2; width:74px; height:74px; margin:0 }
+  .wb-bid-empty b,.wb-board-bids .wb-bid-empty span { max-width:none }
+}
+@media(max-width:600px) {
+  .wb-board-head { margin-bottom:16px; gap:6px }
+  .wb-board-head h2 { font-size:clamp(22px,6vw,28px) }
+  .wb-board .wb-board-all { font-size:13px }
+  .wb-board-hero { grid-template-columns:minmax(0,1fr) 32%; gap:10px; padding:19px 15px; border-radius:19px }
+  .wb-board-hero::before { width:43%; right:-6% }
+  .wb-board-hero img { padding:5% }
+  .wb-board-hero-body { gap:9px }
+  .wb-board-hero-body strong { font-size:20px }
+  .wb-board-price { gap:5px 8px }
+  .wb-board-price b { font-size:19px }
+  .wb-board-tag,.wb-board-price em { font-size:11px }
+  .wb-board-side { gap:10px }
+  .wb-board-item { padding:14px }
+  .wb-board-bids-head { gap:4px }
+  .wb-board-bids-head h3 { font-size:18px }
+  .wb-bid-empty img { width:52px; height:52px }
+  .wb-bid-empty b { font-size:16px }
+  .wb-board-bids .wb-bid-empty span { font-size:14px }
+  .wb-board-cta { padding-inline:14px; font-size:14px }
+}
 /* DigiMar: đấu giá ngược, thông tin nổi bật + báo giá gắn sản phẩm */
 .auction .bid-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .auction .bid-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:#fff;border:1px solid #cfe2d6;color:#155423;font-weight:750;font-size:14.5px}
