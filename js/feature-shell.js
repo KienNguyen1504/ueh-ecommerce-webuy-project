@@ -10,7 +10,23 @@
   }
 
   const policy = nav?.querySelector('a[href="policy.html"]');
+  // Preserve the existing wishlist counter on pages where wishlist.js runs.
+  const actions = document.querySelector('.site-header .header-actions');
+  const cart = actions?.querySelector('.header-cart');
+  if (cart && !document.body.classList.contains('home')) {
+    const anchor = actions.querySelector('.notice-bell') || cart;
+    let heart = actions.querySelector('.header-wish');
+    if (!heart) {
+      heart = document.createElement('a');
+      heart.href = 'profile.html#yeu-thich';
+      heart.className = 'header-wish';
+      heart.setAttribute('aria-label', 'Yêu thích của tôi');
+      heart.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20.3s-7.4-4.4-9.2-9.1C1.5 7.7 3.7 4.6 7 4.6c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.3 0 5.5 3.1 4.2 6.6-1.8 4.7-9.2 9.1-9.2 9.1z"/></svg><span data-wish-count class="wish-counter" hidden></span>';
+    }
+    actions.insertBefore(heart, actions.querySelector('.wbr-chip') || anchor);
+  }
   if (policy) {
+    policy.textContent = 'Hỏi đáp - Chính sách';
     const sections = [
       ['hoi-dap','Hỏi đáp WeBuy'],['nhom','Mua chung'],['xu','Xu WeBuy'],['vanchuyen','Vận chuyển'],
       ['voucher','Voucher'],['thanhtoan','Thanh toán'],['danhgia','Đánh giá sản phẩm'],
