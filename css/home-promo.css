@@ -64,8 +64,8 @@
 .promo-section .ps-cta{font-size:16px;padding:15px 26px}
 .ps-stickers{position:absolute;right:clamp(18px,3vw,44px);top:clamp(18px,3vw,36px);z-index:4;display:grid;justify-items:end;gap:12px;pointer-events:none}
 .ps-burst{display:grid;place-items:center;align-content:center;width:clamp(92px,9vw,128px);aspect-ratio:1;border-radius:50%;
-  background:radial-gradient(circle at 35% 30%,#c6f696,#14762d 70%);color:#fff;font-weight:800;font-size:clamp(11px,1vw,14px);line-height:1.05;text-align:center;
-  box-shadow:0 0 0 6px rgba(255,255,255,.55),0 16px 30px -8px rgba(180,60,0,.6);transform:rotate(-12deg);animation:psBurst 3.2s ease-in-out infinite}
+  background:radial-gradient(circle at 35% 30%,#228038,#116729 70%);color:#fff;font-weight:800;font-size:clamp(11px,1vw,14px);line-height:1.05;text-align:center;
+  box-shadow:0 0 0 6px rgba(255,255,255,.55),0 16px 30px -8px rgba(30,113,36,.35);transform:rotate(-12deg);animation:psBurst 3.2s ease-in-out infinite}
 .ps-burst b{display:block;font-size:clamp(28px,2.8vw,40px);letter-spacing:-.04em}
 .ps-burst-lime{background:radial-gradient(circle at 35% 30%,#f4ffb0,#cfff3a 70%);color:#155423;box-shadow:0 0 0 6px rgba(255,255,255,.25),0 16px 30px -8px rgba(0,40,20,.6)}
 .ps-chip{padding:9px 14px;border-radius:30px;background:rgba(255,255,255,.92);color:#155423;font-weight:800;font-size:13px;box-shadow:0 10px 24px -12px rgba(0,0,0,.4);
@@ -91,7 +91,7 @@
 .promo-section .promo-dots{left:max(clamp(24px,5vw,80px),calc((100vw - 1200px)/2))}
 .promo-section .ps-v2 .ps-scene{max-width:62%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 30%,#000 82%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 30%,#000 82%,transparent 100%)}
 .promo-section .ps-cream{background:radial-gradient(60% 120% at 0 0,#f9fff1 0,transparent 60%),linear-gradient(90deg,#edfada 0,#d9f4c2 38%,#c6f696 70%,#14762d 100%)}
-.promo-section .ps-forest{background:radial-gradient(60% 120% at 0 0,#157832 0,transparent 60%),linear-gradient(90deg,#155423 0,#14692b 40%,#155423 100%)}
+.promo-section .ps-forest{background:radial-gradient(60% 120% at 0 0,#157832 0,transparent 60%),linear-gradient(90deg,#136e2c 0,#187c31 40%,#53c557 100%)}
 @media(max-width:680px){.promo-section .promo-main{height:auto;min-height:460px}}
 /* 18/12: nền bảng tin dùng ảnh xanh Hưng chọn */
 body.home .wb-board{background:linear-gradient(180deg,rgba(6,48,33,.35),rgba(6,48,33,.55)),url(../images/board-bg.webp) center/cover no-repeat,#155423}
@@ -119,7 +119,7 @@ body.home .wb-board{padding-top:84px}
 .promo-section .psi-cta{position:absolute;left:5.4%;top:69.2%;width:24%;height:12.6%;border-radius:999px;pointer-events:none;box-shadow:0 0 0 0 rgba(217,255,79,.7);animation:psiPulse 2.2s ease-out infinite}
 .promo-section .ps-image-link:hover .psi-cta{background:rgba(255,255,255,.14)}
 /* nhãn Giảm đến 91% lắc nhẹ phát sáng */
-.promo-section .psi-badge{position:absolute;left:79.5%;top:7.5%;width:16%;height:36%;border-radius:50%;pointer-events:none;box-shadow:0 0 0 0 rgba(255,140,40,.55);animation:psiGlow 2.8s ease-in-out infinite .6s}
+.promo-section .psi-badge{position:absolute;left:79.5%;top:7.5%;width:16%;height:36%;border-radius:50%;pointer-events:none;box-shadow:0 0 0 0 rgba(67,188,84,.55);animation:psiGlow 2.8s ease-in-out infinite .6s}
 .promo-section .psi-spark{position:absolute;color:#e3ff78;font-size:clamp(14px,1.6vw,26px);pointer-events:none;text-shadow:0 0 12px rgba(227,255,120,.9);opacity:0;animation:psiSpark 3.2s ease-in-out infinite}
 .promo-section .psi-spark.s1{left:31%;top:24%}
 .promo-section .psi-spark.s2{left:52%;top:14%;animation-delay:1.1s}
@@ -127,6 +127,6 @@ body.home .wb-board{padding-top:84px}
 @keyframes psiZoom{from{transform:scale(1)}to{transform:scale(1.045)}}
 @keyframes psiShine{0%{transform:translateX(-100%)}45%,100%{transform:translateX(100%)}}
 @keyframes psiPulse{0%{box-shadow:0 0 0 0 rgba(217,255,79,.7)}80%,100%{box-shadow:0 0 0 18px rgba(217,255,79,0)}}
-@keyframes psiGlow{0%,100%{box-shadow:0 0 0 0 rgba(255,140,40,0)}50%{box-shadow:0 0 40px 10px rgba(255,170,60,.45)}}
+@keyframes psiGlow{0%,100%{box-shadow:0 0 0 0 rgba(67,188,84,0)}50%{box-shadow:0 0 40px 10px rgba(170,241,94,.45)}}
 @keyframes psiSpark{0%,100%{opacity:0;transform:scale(.4) rotate(0)}40%{opacity:1;transform:scale(1.1) rotate(45deg)}70%{opacity:0;transform:scale(.6) rotate(90deg)}}
 @media(prefers-reduced-motion:reduce){.promo-section .ps-image-link,.promo-section .psi-shine,.promo-section .psi-cta,.promo-section .psi-badge,.promo-section .psi-spark{animation:none}}
