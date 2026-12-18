@@ -1,4 +1,4 @@
-.console { --side:248px; --green:#157832; --ink:#155423; --line:#e1e8e5; background:#f5f7f9; color:#155423; font:15px/1.5 "Reddit Sans",Arial,sans-serif; margin:0 }
+.console { --side:248px; --green:#28673f; --ink:#153c2c; --line:#dfe6dc; background:#f6f8f3; color:#203b2e; font:15px/1.5 "Reddit Sans",Arial,sans-serif; margin:0 }
 .console [hidden],#console-shade,#close-nav { display:none!important }
 .console button { cursor:pointer }
 .console svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.75 }
@@ -13,7 +13,7 @@
 #console-menu button { width:100%; margin:2px 0; font-size:14px }
 #console-nav a { display:block; margin-top:16px; font-size:14px; color:#c4e4d8 }
 #console-menu button:hover,#console-nav a:hover { background:#ffffff15 }
-#console-menu button[aria-current=page] { color:var(--ink); background:#d9ff4f }
+#console-menu button[aria-current=page] { color:var(--ink); background:var(--wb-lime-500) }
 .nav-open .workspace { margin-left:var(--side) }
 .console-head { height:64px; position:sticky; top:0; z-index:15; padding:0 24px; border-bottom:1px solid var(--line); background:white; font-size:14px }
 #admin-mode-note { margin-left:auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#52675e; font-size:13px }
@@ -52,7 +52,7 @@
 .operations { flex-wrap:wrap; justify-content:space-between; gap:6px; font-size:14px }
 .operations button { background:#f5f7f9 }
 .operations b { color:var(--green); margin-left:6px }
-.console .admin-table th { background:#f0f6f3; color:#14692b }
+.console .admin-table th { background:#f1f6e9; color:#25462e }
 .console .admin-table td { padding-block:14px }
 .console .admin-table tbody tr:hover { background:#fbfdfb }
 .group-entry { padding:16px; margin:10px 0; overflow-wrap:anywhere }
@@ -92,3 +92,15 @@
 .admin-approval{margin:0 0 22px;padding:18px 20px;border-radius:16px;background:#f9fff1;border:1px solid #d9f4c2}
 .admin-approval h2{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:20px}
 .admin-approval h2 b{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:20px;background:#14762d;color:#fff;font-size:14px}
+
+#console-menu h2 { color:#c1d6be }
+#console-nav :focus-visible { outline-color:var(--wb-lime-500) }
+.console .admin-kpi { border-radius:14px; box-shadow:0 5px 14px #1a392505 }
+.console .admin-kpi span { color:#435849 }
+.console .admin-kpi strong { color:#183e29 }
+.console .admin-table tr:hover td { background:#f6faeb }
+.console .admin-approval { background:#fff8eb; border-color:#f2d9b1 }
+.console .admin-approval h2 b { color:#703509; background:#ffdb9f }
+.console .group-entry .state-FULL { background:#e4f0ff; color:#1c5582 }
+.console .group-entry .state-COMPLETED { background:#dbf0d7; color:#235f31 }
+.console .group-entry .state-EXPIRED { background:#f2f3ef; color:#505d54 }

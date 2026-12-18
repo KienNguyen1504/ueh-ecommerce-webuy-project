@@ -50,7 +50,7 @@ a { color:inherit; }
 .sc-side-nav { display:grid;gap:7px; }
 .sc-side-item { width:100%;border:0;border-radius:10px;background:transparent;color:#d5ede0;display:flex;align-items:center;gap:13px;text-align:left;font-size:14px;font-weight:650;padding:15px; }
 .sc-side-item:hover { background:#ffffff15; }
-.sc-side-item.is-active { background:#eaf8ef;color:var(--sc-dark); }
+.sc-side-item.is-active { background:var(--wb-lime-500);color:var(--sc-dark); }
 .sc-sidebar-bottom { margin-top:auto;padding:30px 13px 10px;font-size:12px;color:#a6caba;line-height:1.65; }
 .sc-demo-pill { border:1px solid #319647;border-radius:20px;padding:6px 10px;color:#d5f3e2;font-size:10px;font-weight:800;letter-spacing:1px; }
 .sc-sidebar-bottom p { margin-top:19px; }
@@ -151,10 +151,22 @@ a { color:inherit; }
 /* Responsive safeguards */
 @media(max-width:880px){.sc-main,.sc-panel,.sc-dash-grid>*{min-width:0}.sc-panel table{display:block;max-width:100%;overflow-x:auto}.sc-group-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}} @media(max-width:620px){.sc-product-actions{margin-left:0}.sc-form-grid>*{min-width:0}.sc-form-grid :is(input,select,textarea){max-width:100%;min-width:0;font-size:16px}.sc-toast{max-width:calc(100vw - 32px);right:16px}.sc-btn{min-height:44px}}
 /* DigiMar 17/12: trạng thái duyệt sản phẩm */
-.sc-state[data-state="pending"] { background:#edfada;color:#185c27; }
+.sc-state[data-state="pending"] { background:var(--wb-deadline-bg);color:var(--wb-deadline); }
 .sc-state[data-state="rejected"] { background:#ffe6e1;color:#a3321c; }
 .sc-reject-note { display:block;color:#a3321c;margin-top:4px; }
 
 /* Chỉ nhấn cam ở bước bắt đầu bán và đăng sản phẩm. */
 :is(#sc-start-registration,#sc-publish).sc-btn-primary:enabled {color:var(--wb-citrus-ink);background:var(--wb-citrus);border-color:transparent;box-shadow:var(--wb-citrus-shadow)}
 :is(#sc-start-registration,#sc-publish).sc-btn-primary:enabled:hover {background:var(--wb-citrus-hover)}
+
+.sc-onboarding { background:linear-gradient(140deg,#fafbf0,#f0f6dc 55%,#dceac9) }
+.sc-sidebar { background:#153c2c }
+.sc-sidebar :focus-visible { outline:3px solid var(--wb-lime-500); outline-offset:2px }
+.sc-topbar-label span { color:#566958 }
+.sc-stat span { color:#395941 }
+.sc-stat small { color:#526456; font-size:12px }
+.sc-stat strong { font-variant-numeric:tabular-nums; font-size:clamp(22px,2.6vw,34px); overflow-wrap:anywhere }
+.sc-stat { border-radius:14px; box-shadow:0 5px 14px #1a392505 }
+.sc-state[data-state=expired] { background:#f2f3ef; color:#505d54 }
+.sc-preview-prices { background:#fff6e9 }
+.sc-preview-prices strong { color:var(--wb-price) }

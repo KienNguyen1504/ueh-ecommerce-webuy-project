@@ -49,12 +49,12 @@ button.delivery-action:disabled { cursor:wait; opacity:.6; }
 
 /* Buyer, Seller and Admin share the same order timeline. */
 .order-route {
-  --route-green:#157832; --route-accent:#14762d; --route-muted:#dce6e2;
+  --route-green:#247042; --route-accent:#a84a0b; --route-muted:#dce6e2;
   --route-dot:32px; --route-line:3px;
   container-type:inline-size; width:100%; min-width:0; box-sizing:border-box;
   padding:16px 0; color:#155423; font:inherit;
 }
-.order-route.route-alert { --route-accent:#185c27 }
+.order-route.route-alert { --route-accent:#a6382d }
 .order-route.route-full {
   --route-dot:48px; --route-line:4px;
   background:white; border:1px solid #dfeae4; border-radius:20px;
@@ -67,7 +67,7 @@ button.delivery-action:disabled { cursor:wait; opacity:.6; }
 [data-route-state=SHIPPING] .route-heading strong { color:#0668a5; background:#e2f4ff }
 .route-alert .route-heading strong { background:#fff0ea; color:#185c27 }
 .route-track { display:flex; width:100%; align-items:stretch }
-.route-step { position:relative; flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; gap:9px; text-align:center; color:#657874 }
+.route-step { position:relative; flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; gap:9px; text-align:center; color:#53655e }
 .route-step:not(:first-child)::before {
   content:""; position:absolute; height:var(--route-line); width:100%; right:50%;
   top:calc((var(--route-dot) - var(--route-line))/2); background:var(--route-muted);
@@ -114,3 +114,14 @@ button.delivery-action:disabled { cursor:wait; opacity:.6; }
   .route-compact .route-track { --route-dot:25px; --route-line:2px }
   .route-compact .route-label { font-size:11px; padding:0 1px }
 }
+
+.order-route:is([data-route-state=PENDING],[data-route-state=WAITING_GROUP],[data-route-state=WAITING_PICKUP]) .route-heading strong,
+.delivery-info:is([data-delivery-state=WAITING_GROUP],[data-delivery-state=WAITING_PICKUP]) .delivery-tag {
+  background:var(--wb-deadline-bg);
+  color:var(--wb-deadline);
+}
+.order-route[data-route-state=SHIPPING] { --route-accent:#1e639e }
+.order-route[data-route-state=DELIVERED] { --route-accent:#247042 }
+.order-route.route-alert .route-heading strong { color:#972d24; background:#fff0e9 }
+.order-route .route-step.is-now { color:var(--route-accent) }
+.order-route .route-step.is-next { color:#53655e }
