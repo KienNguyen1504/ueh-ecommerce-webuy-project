@@ -96,7 +96,7 @@
       let html=await Promise.race([local,new Promise(r=>setTimeout(()=>r(undefined),250))]);
       let timer,aiTask=null;
       if(html===undefined||html===null){
-        aiTask=useAI?Promise.race([searchAI(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('AI timeout')),15000);})]).finally(()=>clearTimeout(timer)):null;
+        aiTask=useAI?Promise.race([searchAI(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('AI timeout')),20000);})]).finally(()=>clearTimeout(timer)):null;
         aiTask?.catch(()=>{});
         if(html===undefined)html=await local;
       }

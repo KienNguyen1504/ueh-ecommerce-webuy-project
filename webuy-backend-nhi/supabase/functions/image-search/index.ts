@@ -61,6 +61,7 @@ async function overLimit(admin: SupabaseClient, key: string, max: number) {
 }
 
 let workingModel: string | null = null;
+const RETRYABLE = [429, 500, 502, 503, 504];
 // deno-lint-ignore no-explicit-any
 async function callModel(ai: GoogleGenAI, req: any, model: string) {
   try { return await ai.models.generateContent({ ...req, model }); }
@@ -73,10 +74,11 @@ async function callModel(ai: GoogleGenAI, req: any, model: string) {
     throw e;
   }
 }
+// Thử lần lượt tối đa 2 model Gemini: model nào quá tải (429/503), lỗi máy chủ, quá giờ hoặc không còn tồn tại thì sang model kế.
 // deno-lint-ignore no-explicit-any
 async function generate(ai: GoogleGenAI, req: any) {
   const preferred = Deno.env.get('GEMINI_FAST_MODEL')?.trim();
-  const list = workingModel ? [workingModel] : [...new Set([preferred, ...MODEL_CANDIDATES].filter(Boolean) as string[])];
+  const list = [...new Set([workingModel, preferred, ...MODEL_CANDIDATES, BUSY_FALLBACK].filter(Boolean) as string[])].slice(0, 2);
   let lastErr: unknown;
   for (const model of list) {
     try {
@@ -85,15 +87,36 @@ async function generate(ai: GoogleGenAI, req: any) {
       return res;
     } catch (e) {
       lastErr = e;
-      const status = (e as { status?: number }).status;
-      if (status === 429 && model !== BUSY_FALLBACK) {
-        try { return await callModel(ai, req, BUSY_FALLBACK); } catch (e2) { lastErr = e2; throw e2; }
+      const status = (e as { status?: number }).status ?? 0;
+      const msg = String((e as Error).message);
+      const timedOut = /abort|timeout|timed out/i.test(msg) || (e as Error).name === 'AbortError';
+      if (RETRYABLE.includes(status) || timedOut || status === 404 || (status === 400 && /model/i.test(msg))) {
+        if (model === workingModel) workingModel = null;
+        continue;
       }
-      if (status !== 404 && status !== 400) throw e;
-      if (status === 400 && !/model/i.test(String((e as Error).message))) throw e;
+      throw e;
     }
   }
   throw lastErr;
+}
+
+/* ------------------------------------------------------------------ Dự phòng miễn phí: Groq (khi Gemini lỗi/quá tải)
+ * Chỉ chạy khi có secret GROQ_API_KEY (tạo miễn phí ở console.groq.com/keys). API tương thích OpenAI. */
+// deno-lint-ignore no-explicit-any
+async function groq(body: any, timeoutMs = 12000): Promise<string> {
+  const key = Deno.env.get('GROQ_API_KEY');
+  if (!key) throw Object.assign(new Error('GROQ_API_KEY chưa đặt'), { status: 0 });
+  const send = (b: unknown) => fetch((Deno.env.get('GROQ_BASE_URL') || 'https://api.groq.com/openai/v1') + '/chat/completions', {
+    method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(b), signal: AbortSignal.timeout(timeoutMs) });
+  let res = await send(body);
+  if (res.status === 400 && body.reasoning_effort) { // model không nhận reasoning_effort: gửi lại không kèm
+    const { reasoning_effort: _r, ...rest } = body;
+    res = await send(rest);
+  }
+  if (!res.ok) throw Object.assign(new Error('groq ' + res.status + ' ' + (await res.text()).slice(0, 300)), { status: res.status });
+  const data = await res.json();
+  return String(data?.choices?.[0]?.message?.content ?? '').trim();
 }
 
 // Danh sách sản phẩm dùng chung giữa các lượt tìm trong 5 phút (đỡ tới 5 truy vấn mỗi lượt)
@@ -123,8 +146,8 @@ Deno.serve(async req => {
   if (req.method === 'OPTIONS') return json(200, { ok: true });
   if (req.method !== 'POST') return json(405, { code: 'METHOD_NOT_ALLOWED' });
 
-  const apiKey = Deno.env.get('GEMINI_API_KEY');
-  if (!apiKey) return json(503, { code: 'AI_NOT_CONFIGURED', message: 'Chưa đặt GEMINI_API_KEY trong Supabase secrets.' });
+  const apiKey = Deno.env.get('GEMINI_API_KEY') ?? '';
+  if (!apiKey && !Deno.env.get('GROQ_API_KEY')) return json(503, { code: 'AI_NOT_CONFIGURED', message: 'Chưa đặt GEMINI_API_KEY trong Supabase secrets.' });
   const url = Deno.env.get('SUPABASE_URL')!;
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
   let secretKeys: string[] = [];
@@ -166,19 +189,9 @@ Deno.serve(async req => {
 
   // 4) Hỏi Gemini, nhận JSON theo schema
   const baseUrl = Deno.env.get('GEMINI_BASE_URL'); // chỉ dùng khi kiểm thử với máy chủ giả
-  const ai = new GoogleGenAI({ apiKey, ...(baseUrl ? { httpOptions: { baseUrl } } : {}) });
-  try {
-    const res = await generate(ai, {
-      contents: [{ role: 'user', parts: [
-        { inlineData: { mimeType, data: image } },
-        { text: `DANH SÁCH SẢN PHẨM (JSON):\n${JSON.stringify(list)}` },
-      ] }],
-      config: { systemInstruction: PROMPT, temperature: 0.1, maxOutputTokens: 400, mediaResolution: 'MEDIA_RESOLUTION_LOW', responseMimeType: 'application/json',
-        responseJsonSchema: SCHEMA, thinkingConfig: { thinkingLevel: 'minimal' } },
-    });
-    // deno-lint-ignore no-explicit-any
-    let out: any;
-    try { out = JSON.parse(res.text ?? ''); } catch { return json(502, { code: 'AI_BAD_OUTPUT', message: 'AI trả kết quả không đọc được.' }); }
+  const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: 6000, ...(baseUrl ? { baseUrl } : {}) } }); // mỗi lần gọi tối đa 6 giây
+  // deno-lint-ignore no-explicit-any
+  const finish = (out: any, model: string | null) => {
     const seen = new Set<string>();
     // deno-lint-ignore no-explicit-any
     const matches = (Array.isArray(out?.matches) ? out.matches : []).map((m: any) => {
@@ -190,11 +203,41 @@ Deno.serve(async req => {
       return { id, score, reason: String(m.reason ?? '').slice(0, 120), name: p.name, category: p.category,
         image: p.image, retail: p.retail, group: p.group, minMembers: p.minMembers };
     }).filter(Boolean).sort((a: { score: number }, b: { score: number }) => b.score - a.score).slice(0, 3);
-    return json(200, { description: String(out?.description ?? '').slice(0, 200), matches, model: workingModel });
-  } catch (e) {
-    const status = (e as { status?: number }).status ?? 0;
-    console.error('image-search gemini error', status, String((e as Error).message).slice(0, 500));
-    if (status === 429) return json(429, { code: 'AI_BUSY', message: 'Tìm kiếm ảnh đang quá tải, thử lại sau ít phút nhé.' });
-    return json(502, { code: 'AI_ERROR', message: 'Tìm kiếm ảnh bằng AI đang gặp lỗi.' });
+    return json(200, { description: String(out?.description ?? '').slice(0, 200), matches, model });
+  };
+  const listText = `DANH SÁCH SẢN PHẨM (JSON):\n${JSON.stringify(list)}`;
+  let geminiErr: unknown = null;
+  if (apiKey) {
+    try {
+      const res = await generate(ai, {
+        contents: [{ role: 'user', parts: [{ inlineData: { mimeType, data: image } }, { text: listText }] }],
+        config: { systemInstruction: PROMPT, temperature: 0.1, maxOutputTokens: 400, mediaResolution: 'MEDIA_RESOLUTION_LOW', responseMimeType: 'application/json',
+          responseJsonSchema: SCHEMA, thinkingConfig: { thinkingLevel: 'minimal' } },
+      });
+      return finish(JSON.parse(res.text ?? ''), workingModel);
+    } catch (e) {
+      geminiErr = e;
+      console.error('image-search gemini error', (e as { status?: number }).status ?? 0, String((e as Error).message).slice(0, 500));
+    }
   }
+
+  // 5) Gemini lỗi/quá tải: dùng model đọc ảnh miễn phí của Groq
+  if (Deno.env.get('GROQ_API_KEY')) {
+    const model = Deno.env.get('GROQ_VISION_MODEL')?.trim() || 'qwen/qwen3.8-27b';
+    try {
+      const text = await groq({
+        model, temperature: 0.1, max_completion_tokens: 500, reasoning_effort: 'none', response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: PROMPT + '\nChỉ trả về JSON dạng {"description": "...", "matches": [{"id": "...", "score": 0, "reason": "..."}]}.' },
+          { role: 'user', content: [{ type: 'text', text: listText }, { type: 'image_url', image_url: { url: `data:${mimeType};base64,${image}` } }] },
+        ],
+      });
+      return finish(JSON.parse(text.replace(/^```(?:json)?|```$/g, '').trim()), 'groq:' + model);
+    } catch (e) {
+      console.error('image-search groq error', String((e as Error).message).slice(0, 300));
+    }
+  }
+  const status = (geminiErr as { status?: number } | null)?.status ?? 0;
+  if (status === 429) return json(429, { code: 'AI_BUSY', message: 'Tìm kiếm ảnh đang quá tải, thử lại sau ít phút nhé.' });
+  return json(502, { code: 'AI_ERROR', message: 'Tìm kiếm ảnh bằng AI đang gặp lỗi.' });
 });

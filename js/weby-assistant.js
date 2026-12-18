@@ -438,7 +438,7 @@
   const readCache = () => { try { return JSON.parse(sessionStorage.getItem(CACHE_KEY)) || {}; } catch { return {}; } };
   const cacheGet = k => { const c = readCache(); const v = c[k]; return v && Date.now() - v.t < CACHE_MS ? v.r : null; };
   const cachePut = (k, r) => { try { const c = readCache(); c[k] = { t: Date.now(), r }; const keys = Object.keys(c).sort((a, b) => c[b].t - c[a].t).slice(0, 30); sessionStorage.setItem(CACHE_KEY, JSON.stringify(Object.fromEntries(keys.map(x => [x, c[x]])))); } catch { /* bộ nhớ đầy */ } };
-  const AI_TIMEOUT_MS = 15000;
+  const AI_TIMEOUT_MS = 20000;
   async function respondAI(text) {
     const q = words(text), firstTurn = history.length === 0, cacheKey = firstTurn && !needsAI(q) ? q : null;
     history.push({ role: 'user', content: text });
