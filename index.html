@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="css/motion.css?v=digimar1">
   <link rel="stylesheet" href="css/home-steps.css?v=leaf-887a44a">
   <link rel="stylesheet" href="css/home-stats.css">
-  <link rel="stylesheet" href="css/home-cats.css?v=leaf-887a44a">
+  <link rel="stylesheet" href="css/home-cats.css?v=grove-1">
   <link href="css/auth.css?v=leaf-887a44a" rel="stylesheet"/>
   <script>document.documentElement.classList.add('js');</script>
  <link rel="stylesheet" href="css/community-studio.css?v=1">
@@ -185,7 +185,20 @@
     </div>
    </section>
 
-   <!-- ============ 2. TẤT CẢ DANH MỤC ============ -->
+   <!-- 2. Danh mục -->
+   <section class="home-cats" aria-labelledby="cats-title">
+    <div class="container">
+     <ul class="home-departments" id="home-cat-grid">
+      <li class="cat-intro">
+       <p class="cat-kicker">Danh mục</p>
+       <h2 id="cats-title">Bạn muốn mua gì?</h2>
+       <a class="cat-arc-card cat-arc-all" href="products.html#tat-ca-danh-muc">Xem tất cả <span aria-hidden="true">→</span></a>
+      </li>
+     </ul>
+    </div>
+   </section>
+
+   <!-- 3. Bảng tin -->
    <section class="wb-board" id="ban-tin" aria-labelledby="board-title">
     <div class="container">
      <header class="wb-board-head">
@@ -208,29 +221,6 @@
        <div class="wb-board-bids-head"><span class="wb-board-tag wb-tag-orange">Đấu giá ngược</span><a href="reverse-bidding.html">Tạo yêu cầu →</a></div>
        <ul data-board-bids><li class="wb-bid-empty">Đang tải…</li></ul>
       </div>
-     </div>
-    </div>
-   </section>
-   <section class="home-cats" aria-labelledby="cats-title">
-    <div class="container">
-     <div class="section-header">
-      <div>
-       <p class="eyebrow"><span></span>Danh mục</p>
-       <h2 id="cats-title">Bạn muốn mua gì?</h2>
-      </div>
-      <a class="section-link fx-icon" href="products.html#tat-ca-danh-muc">Xem toàn bộ danh mục
-       <svg aria-hidden="true" class="arrow-icon" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg>
-      </a>
-     </div>
-     <div class="cat-arc-stage">
-      <ul class="cat-arc" id="home-cat-grid">
-       <li><a class="cat-arc-card cat-arc-all" href="products.html#tat-ca-danh-muc"><span class="cat-arc-text"><b>Xem tất cả danh mục</b></span></a></li>
-      </ul>
-     </div>
-     <div class="cat-arc-nav">
-      <button type="button" class="cat-arc-btn" data-cat-go="-1" aria-label="Danh mục trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
-      <span class="cat-arc-hint">Kéo để lướt · rê chuột để dừng</span>
-      <button type="button" class="cat-arc-btn" data-cat-go="1" aria-label="Danh mục tiếp theo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
      </div>
     </div>
    </section>
@@ -385,10 +375,9 @@
   <script defer src="js/auth-ui.js?v=digimar1"></script>
   <script defer src="js/supabase-commerce.js?v=digimar2"></script>
   <script defer src="js/app.js?v=digimar1"></script><script defer src="js/analytics.js?v=20261213-p210"></script>
-  <script defer src="js/home.js?v=orange-1"></script><script defer src="js/home-bulletin.js?v=18"></script>
+  <script defer src="js/home.js?v=grove-1"></script><script defer src="js/home-bulletin.js?v=18"></script>
   <script defer src="js/home-steps.js"></script>
   <script defer src="js/home-stats.js"></script>
-  <script defer src="js/home-cats.js?v=wb-card-1214"></script>
   <!-- Tính năng 11: Xu WeBuy (điểm danh, trò chơi) -->
   <script defer="" src="js/rewards-art.js"></script>
   <script defer="" src="js/rewards.js"></script>

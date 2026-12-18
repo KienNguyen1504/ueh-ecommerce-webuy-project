@@ -105,22 +105,21 @@
     const grid = document.getElementById('home-cat-grid');
     if (!grid || !categories.length) return;
     const count = name => products.filter(p => p.category === name).length;
-    // Ảnh minh hoạ riêng cho dải danh mục (thư mục images/categories), thiếu thì dùng ảnh sản phẩm
-    const art = id => `images/categories/${id}.webp`;
-    const items = categories.map(c => `
-      <li><a class="cat-arc-card" href="products.html?category=${encodeURIComponent(c.id)}#tat-ca-danh-muc">
-        <img src="${esc(art(c.id))}" alt="" width="640" height="640" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${esc(c.image)}'">
-        <span class="cat-arc-text"><b>${esc(c.name)}</b><small data-category-count="${esc(c.name)}">${count(c.name)} sản phẩm</small></span>
-      </a></li>`);
-    items.push(`
-      <li><a class="cat-arc-card cat-arc-all" href="products.html#tat-ca-danh-muc">
-        <span class="cat-arc-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"></rect><rect x="13.5" y="3.5" width="7" height="7" rx="2"></rect><rect x="3.5" y="13.5" width="7" height="7" rx="2"></rect><rect x="13.5" y="13.5" width="7" height="7" rx="2"></rect></svg></span>
-        <span class="cat-arc-text"><b>Tất cả danh mục</b><small data-category-count="Tất cả">${products.length} sản phẩm</small></span>
-      </a></li>`);
-    grid.innerHTML = items.join('');
-    // vị trí trên vòng cung: 0 ở giữa, âm bên trái, dương bên phải
-    const lis = [...grid.children], mid = (lis.length - 1) / 2;
-    lis.forEach((li, i) => li.style.setProperty('--o', (i - mid).toFixed(1)));
+    // Keep the introduction and focused links in place when live counts arrive.
+    const existing = grid.querySelectorAll('[data-category-count]');
+    if (existing.length) {
+      existing.forEach(el => { el.textContent = count(el.dataset.categoryCount) + ' sản phẩm'; });
+    } else {
+      grid.insertAdjacentHTML('beforeend', categories.map(c => `
+        <li><a class="cat-arc-card department" href="products.html?category=${encodeURIComponent(c.id)}#tat-ca-danh-muc">
+          <span class="department-art">
+            <img src="images/categories/${encodeURIComponent(c.id)}.webp" alt="" width="640" height="640" loading="lazy" decoding="async" data-fallback="${esc(c.image)}" onerror="this.onerror=null;this.src=this.dataset.fallback">
+            <span aria-hidden="true" class="department-open"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></span>
+          </span>
+          <b>${esc(c.name)}</b>
+          <small data-category-count="${esc(c.name)}">${count(c.name)} sản phẩm</small>
+        </a></li>`).join(''));
+    }
     grid.dispatchEvent(new Event('webuy:categories'));
   }
 
