@@ -13,7 +13,7 @@
 .hw-slide.is-next .hw-bg{--shift:-12%}
 /* lớp phủ gradient xanh WeBuy để chữ dễ đọc */
 .hw-slide:after{content:'';position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(90deg,rgba(6,52,31,.92) 0%,rgba(38,145,47,.72) 34%,rgba(38,145,47,.12) 68%,transparent 100%),
+  background:linear-gradient(90deg,rgba(6,52,31,.92) 0%,rgba(13,60,27,.88) 38%,rgba(38,145,47,.12) 68%,transparent 100%),
              linear-gradient(0deg,rgba(6,52,31,.55) 0%,transparent 40%)}
 .hw-copy{position:absolute;z-index:2;left:clamp(24px,5vw,64px);top:50%;width:min(470px,48%);transform:translateY(-50%);color:#fff}
 .hw-copy>*{opacity:0;transform:translateX(40px);transition:opacity .6s var(--ease),transform .8s var(--ease)}
@@ -27,7 +27,7 @@
 .hw-kicker{margin:14px 0 6px;font-size:13px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--lime,#d9ff4f)}
 .hw-copy h3{margin:0;font-size:clamp(28px,3.2vw,44px);line-height:1.08;letter-spacing:-.03em;color:#fff}
 .hw-desc{margin:14px 0 0;font-size:16px;line-height:1.6;color:rgba(255,255,255,.88)}
-.hw-note{display:inline-flex;align-items:center;gap:8px;margin-top:20px;padding:9px 16px;border-radius:999px;background:rgba(255,255,255,.14);
+.hw-note{display:inline-flex;align-items:center;gap:8px;margin-top:20px;padding:9px 16px;border-radius:999px;background:#114422eb;color:#fff;
   border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(8px);font-size:14px;font-weight:700}
 .hw-note:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--lime,#d9ff4f);box-shadow:0 0 0 4px rgba(217,255,79,.25)}
 /* 3 vùng cảm ứng chuột trong suốt phủ lên ảnh */
@@ -55,7 +55,7 @@
 
 @media (max-width:760px){
   .hw-viewport{aspect-ratio:4/5;min-height:0;border-radius:24px}
-  .hw-slide:after{background:linear-gradient(0deg,rgba(6,52,31,.95) 0%,rgba(38,145,47,.7) 45%,rgba(38,145,47,.05) 80%)}
+  .hw-slide:after{background:linear-gradient(0deg,rgba(6,52,31,.95) 0%,rgba(13,60,27,.9) 52%,rgba(38,145,47,.05) 80%)}
   .hw-copy{top:auto;bottom:24px;left:20px;right:20px;width:auto;transform:none}
   .hw-num{font-size:64px}
   .hw-zones{display:none}
