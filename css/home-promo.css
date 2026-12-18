@@ -93,3 +93,6 @@
 .promo-section .ps-cream{background:radial-gradient(60% 120% at 0 0,#fffaf0 0,transparent 60%),linear-gradient(90deg,#fdf0dc 0,#fbe3c2 38%,#f3a45c 70%,#e0661d 100%)}
 .promo-section .ps-forest{background:radial-gradient(60% 120% at 0 0,#0f6b4a 0,transparent 60%),linear-gradient(90deg,#06402d 0,#0a4f37 40%,#0b2a20 100%)}
 @media(max-width:680px){.promo-section .promo-main{height:auto;min-height:460px}}
+/* 18/12: nền bảng tin dùng ảnh xanh Hưng chọn */
+body.home .wb-board{background:linear-gradient(180deg,rgba(6,48,33,.35),rgba(6,48,33,.55)),url(../images/board-bg.webp) center/cover no-repeat,#0b4a33}
+body.home .wb-board:before{display:none}
