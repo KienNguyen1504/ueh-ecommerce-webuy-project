@@ -211,6 +211,7 @@
             <div class="bid-seller-fields">
               ${live ? '' : `<label class="bid-field">Tên cửa hàng / người bán<input name="sellerName" type="text" minlength="2" maxlength="70" placeholder="Ví dụ: Cửa hàng Phương Nam" required></label>`}
               <label class="bid-field">Giá chào / sản phẩm (VNĐ)<input name="price" type="number" min="1000" step="1000" value="${esc(previous?.price ?? '')}" placeholder="Ví dụ: ${esc(target || 235000)}" required>
+                <small class="bid-hint" aria-live="polite" data-price-gap></small>
                 <button type="button" class="bid-agree" data-bid-agree="${esc(target)}">Dùng giá khách đề xuất (${money(target)})</button></label>
               <label class="bid-field">Dự kiến giao trong (ngày)<input name="leadTime" type="number" min="1" max="90" step="1" value="${esc(lead)}" required>
                 <small class="bid-hint">Ước tính 1 ngày chuẩn bị và ${suggest - 1} ngày vận chuyển tới ${esc(regionName(request.region))}. Điều chỉnh theo hãng giao hàng.</small></label>
@@ -218,7 +219,7 @@
             <label class="bid-field">Ghi chú báo giá<textarea name="note" rows="2" maxlength="240" placeholder="Ví dụ: Giá đã gồm phí vận chuyển nội thành.">${esc(previous?.note || '')}</textarea></label>
             <p class="bid-form-error" data-bid-seller-error role="alert" hidden></p>
             <button class="btn btn-primary" type="submit" ${live && myProducts && !myProducts.length ? 'disabled' : ''}>${previous ? 'Cập nhật báo giá' : 'Gửi báo giá'}${live ? '' : ' DEMO'}</button>
-          </form>` : `<p class="bid-expiry-note">${status === 'expired' ? 'Yêu cầu đã hết hạn, không nhận thêm báo giá.' : (previous && request.acceptedQuoteId === previous.id ? 'Khách đã chọn báo giá của shop bạn. Xem tiến độ trong mục Nhóm mua của cửa hàng.' : 'Người mua đã chọn phương án khác và khóa yêu cầu.')}</p>`;
+          </form>` : `<p class="bid-expiry-note${previous && request.acceptedQuoteId === previous.id ? ' won' : ''}">${status === 'expired' ? 'Yêu cầu đã hết hạn, không nhận thêm báo giá.' : (previous && request.acceptedQuoteId === previous.id ? 'Khách đã chọn báo giá của shop bạn. Xem tiến độ trong mục Nhóm mua của cửa hàng.' : 'Người mua đã chọn phương án khác và khóa yêu cầu.')}</p>`;
       return `
         <article class="bid-seller-request-card" data-request-id="${esc(request.id)}">
           <div class="bid-request-head">
@@ -434,7 +435,7 @@
     const agree = event.target.closest('[data-bid-agree]');
     if (agree) {
       const input = agree.closest('form')?.elements.price;
-      if (input) { input.value = agree.dataset.bidAgree; input.focus(); input.closest('label')?.classList.add('is-agreed'); }
+      if (input) { input.value = agree.dataset.bidAgree; input.dispatchEvent(new Event('input', {bubbles:true})); input.focus(); input.closest('label')?.classList.add('is-agreed'); }
       return;
     }
     const pay = event.target.closest('[data-bid-pay]');
@@ -484,10 +485,23 @@
     $('#bid-form').addEventListener('reset', () => setTimeout(() => { regionSelect.value = regionSelect.dataset.default; }, 0));
   }
 
+  document.addEventListener('input', e => {
+    const price = e.target.closest('[data-bid-seller-form] input[name="price"]');
+    if (!price) return;
+    const field = price.closest('label');
+    const gap = field.querySelector('[data-price-gap]');
+    const target = Number(field.querySelector('[data-bid-agree]').dataset.bidAgree);
+    const delta = Number(price.value) - target;
+    field.classList.toggle('is-agreed', !!price.value && delta === 0);
+    gap.textContent = !price.value || !price.validity.valid ? '' :
+      delta === 0 ? 'Bằng giá khách đề xuất' :
+      (delta > 0 ? 'Cao hơn ' : 'Thấp hơn ') + money(Math.abs(delta)) + ' mỗi sản phẩm';
+  });
   const fields = $('#bid-form').elements;
   function preview() {
     const values = {
       productType: fields.productType.value.trim() || 'Sản phẩm của bạn',
+      region: regionName(fields.region?.value),
       people: fields.people.value || '—',
       deadline: fields.deadline.value ? new Date(fields.deadline.value).toLocaleString('vi-VN', {dateStyle:'short',timeStyle:'short'}) : '—',
       targetPrice: fields.targetPrice.value ? money(fields.targetPrice.value) : '—'
