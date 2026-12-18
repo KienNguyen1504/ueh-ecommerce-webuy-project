@@ -211,30 +211,30 @@
             <div class="bid-seller-fields">
               ${live ? '' : `<label class="bid-field">Tên cửa hàng / người bán<input name="sellerName" type="text" minlength="2" maxlength="70" placeholder="Ví dụ: Cửa hàng Phương Nam" required></label>`}
               <label class="bid-field">Giá chào / sản phẩm (VNĐ)<input name="price" type="number" min="1000" step="1000" value="${esc(previous?.price ?? '')}" placeholder="Ví dụ: ${esc(target || 235000)}" required>
-                <button type="button" class="bid-agree" data-bid-agree="${esc(target)}">✓ Đồng ý giá khách mong muốn (${money(target)})</button></label>
-              <label class="bid-field">Thời gian giao dự kiến (ngày)<input name="leadTime" type="number" min="1" max="90" step="1" value="${esc(lead)}" required>
-                <small class="bid-hint">Gợi ý ${suggest} ngày: 1 ngày chuẩn bị hàng + ${suggest - 1} ngày giao tiêu chuẩn tới ${esc(regionName(request.region))}. Có thể sửa nếu shop dùng hãng vận chuyển khác.</small></label>
+                <button type="button" class="bid-agree" data-bid-agree="${esc(target)}">Dùng giá khách đề xuất (${money(target)})</button></label>
+              <label class="bid-field">Dự kiến giao trong (ngày)<input name="leadTime" type="number" min="1" max="90" step="1" value="${esc(lead)}" required>
+                <small class="bid-hint">Ước tính 1 ngày chuẩn bị và ${suggest - 1} ngày vận chuyển tới ${esc(regionName(request.region))}. Điều chỉnh theo hãng giao hàng.</small></label>
             </div>
             <label class="bid-field">Ghi chú báo giá<textarea name="note" rows="2" maxlength="240" placeholder="Ví dụ: Giá đã gồm phí vận chuyển nội thành.">${esc(previous?.note || '')}</textarea></label>
             <p class="bid-form-error" data-bid-seller-error role="alert" hidden></p>
             <button class="btn btn-primary" type="submit" ${live && myProducts && !myProducts.length ? 'disabled' : ''}>${previous ? 'Cập nhật báo giá' : 'Gửi báo giá'}${live ? '' : ' DEMO'}</button>
-          </form>` : `<p class="bid-expiry-note">${status === 'expired' ? 'Yêu cầu đã hết hạn, không nhận thêm báo giá.' : (previous && request.acceptedQuoteId === previous.id ? '🎉 Khách đã chọn báo giá của shop bạn. Nhóm mua đã mở theo đúng giá này, khách đang thanh toán.' : 'Người mua đã chọn phương án khác và khóa yêu cầu.')}</p>`;
+          </form>` : `<p class="bid-expiry-note">${status === 'expired' ? 'Yêu cầu đã hết hạn, không nhận thêm báo giá.' : (previous && request.acceptedQuoteId === previous.id ? 'Khách đã chọn báo giá của shop bạn. Xem tiến độ trong mục Nhóm mua của cửa hàng.' : 'Người mua đã chọn phương án khác và khóa yêu cầu.')}</p>`;
       return `
         <article class="bid-seller-request-card" data-request-id="${esc(request.id)}">
           <div class="bid-request-head">
             <div><span class="demo-pill">YÊU CẦU MUA${live ? '' : ' DEMO'}</span><h3>${esc(request.productType)}</h3>
               <div class="bid-chips">
-                <span class="bid-chip">🏷️ ${esc(request.category || 'Chưa chọn danh mục')}</span>
-                <span class="bid-chip">👥 ${Number(request.people) || 0} người</span>
-                <span class="bid-chip">📍 Giao tới ${esc(regionName(request.region))}</span>
-                <span class="bid-chip bid-chip-time ${status === 'open' ? '' : 'is-off'}" title="Hạn chót ${esc(deadlineText)}">⏳ ${esc(status === 'locked' ? 'Đã chốt' : countdown(request.deadline))}<small>Hạn ${esc(deadlineText)}</small></span>
+                <span class="bid-chip"><small>Danh mục</small>${esc(request.category || 'Chưa chọn danh mục')}</span>
+                <span class="bid-chip"><small>Quy mô</small>${Number(request.people) || 0} người</span>
+                <span class="bid-chip"><small>Giao tới</small>${esc(regionName(request.region))}</span>
+                <span class="bid-chip bid-chip-time ${status === 'open' ? '' : 'is-off'}" title="Hạn chót ${esc(deadlineText)}"><b data-time-left>${esc(status === 'locked' ? 'Đã chốt' : countdown(request.deadline))}</b><small>Hạn ${esc(deadlineText)}</small></span>
               </div></div>
             ${statusMarkup(status)}
           </div>
           <div class="bid-seller-request-facts">
             <span>Giá khách mong muốn<strong>${money(target)}</strong><small>mỗi sản phẩm</small></span>
             <span>Báo giá của bạn${mineText}</span>
-            <span>Số shop đã báo giá<strong class="is-count">${totalQuotes}</strong><small>${totalQuotes ? 'đang cạnh tranh' : 'bạn có thể là shop đầu tiên'}</small></span>
+            <span>Số shop đã báo giá<strong class="is-count">${totalQuotes}</strong><small>${status !== 'open' ? 'đã kết thúc' : totalQuotes ? 'đang cạnh tranh' : 'bạn có thể là shop đầu tiên'}</small></span>
           </div>
           ${formMarkup}
         </article>`;
@@ -263,7 +263,7 @@
       return `
         <article class="bid-request-card" data-request-id="${esc(request.id)}">
           <div class="bid-request-head"><div><span class="demo-pill">YÊU CẦU${live ? '' : ' DEMO'}</span><h3>${esc(request.productType)}</h3>
-            <div class="bid-chips"><span class="bid-chip">🏷️ ${esc(request.category || 'Chưa chọn danh mục')}</span><span class="bid-chip">👥 ${Number(request.people) || 0} người</span><span class="bid-chip">📍 ${esc(regionName(request.region))}</span><span class="bid-chip bid-chip-time ${status === 'open' ? '' : 'is-off'}">⏳ ${esc(status === 'locked' ? 'Đã chốt' : countdown(request.deadline))}<small>Hạn ${esc(deadlineText)}</small></span></div></div>${statusMarkup(status)}</div>
+            <div class="bid-chips"><span class="bid-chip"><small>Danh mục</small>${esc(request.category || 'Chưa chọn danh mục')}</span><span class="bid-chip"><small>Quy mô</small>${Number(request.people) || 0} người</span><span class="bid-chip"><small>Giao tới</small>${esc(regionName(request.region))}</span><span class="bid-chip bid-chip-time ${status === 'open' ? '' : 'is-off'}"><b data-time-left>${esc(status === 'locked' ? 'Đã chốt' : countdown(request.deadline))}</b><small>Hạn ${esc(deadlineText)}</small></span></div></div>${statusMarkup(status)}</div>
           <div class="bid-target"><span>Giá mục tiêu / sản phẩm</span><strong>${money(request.targetPrice)}</strong></div>
           <div class="bid-quotes"><h4>Báo giá nhận được <span class="demo-pill">${live ? 'TỪ CỬA HÀNG' : 'DỮ LIỆU MÔ PHỎNG'}</span></h4>
             ${quotes.length ? quotes.map((quote) => {
@@ -529,10 +529,25 @@
   $('#bid-tab-seller').addEventListener('click', () => { setActiveTab('seller'); if (live) reloadBids(); });
   $('#bid-tab-compare').addEventListener('click', () => { setActiveTab('compare'); if (live) reloadBids(); });
 
+  // Update only the clock. Rebuilding every card here discards unfinished quotes.
   window.setInterval(() => {
     updateExpiredRequests();
-    if (!document.querySelector('.bid-panel:not([hidden]) form:focus-within')) renderAll();
-  }, 60000);
+    const byId = new Map(requests.map(r => [String(r.id), r]));
+    document.querySelectorAll('[data-request-id]').forEach(card => {
+      const row = byId.get(card.dataset.requestId);
+      const timer = card.querySelector('[data-time-left]');
+      if (!row || !timer || requestStatus(row) === 'locked') return;
+      timer.textContent = countdown(row.deadline);
+      if (requestStatus(row) !== 'expired') return;
+      timer.closest('.bid-chip-time')?.classList.add('is-off');
+      const badge = card.querySelector('.hub-state.state-open');
+      if (badge) badge.outerHTML = statusMarkup('expired');
+      card.querySelectorAll('[data-bid-accept], [data-bid-seller-form] button[type=submit]').forEach(b => {
+        b.disabled = true;
+        b.textContent = 'Đã hết hạn';
+      });
+    });
+  }, 15000);
 
   if (live) {
     api.auth.onChange(() => { requests = []; renderAll(); setTimeout(reloadBids, 0); });
