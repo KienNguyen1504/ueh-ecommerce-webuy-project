@@ -484,3 +484,37 @@
   .promo-slide.is-active .ps-prod{animation:none}
   .promo-slide.is-active .ps-bg{transform:scale(1.04)}
 }
+
+/* Keep the orange stage, then carry the warm paper surface to the guide. */
+body.home {--paper:#fffbf3;--pine:#073f31;--rust:#a7400a}
+.home #ban-tin {background:linear-gradient(#ffe3b6 0,#fff3de 34%,var(--paper) 100%);color:var(--pine);padding:clamp(36px,4vw,60px) 0 18px}
+.home #ban-tin:before,.home #ban-tin:after {content:none}
+.home #ban-tin .wb-board-head h2,.home .section-header h2,.home .num-band h2 {color:var(--pine);font-size:clamp(27px,3vw,42px);letter-spacing:-.045em;line-height:1.15}
+.home #ban-tin .wb-board-live {padding:0;background:none;border:0;color:#88431a;letter-spacing:.09em}
+.home #ban-tin .wb-board-sub {color:#534d40}
+.home #ban-tin .wb-board-all,.home .section-header .section-link {color:var(--rust);border-color:#e7a378}
+.home #ban-tin .wb-board-ticker {background:#0b4c38;border:none;border-radius:12px;mask-image:none;-webkit-mask-image:none}
+.home #ban-tin .wb-board-ticker:hover div {animation-play-state:paused}
+.home #ban-tin .wb-board-hero,.home #ban-tin .wb-board-bids,.home #ban-tin .wb-board-side {border:1px solid #eadac3;box-shadow:0 12px 28px -20px #71330550;border-radius:22px;min-width:0}
+.home #ban-tin .wb-board-side {background:white;padding:6px 18px;align-content:center;gap:0}
+.home #ban-tin .wb-board-item {border:0;border-radius:0;padding:17px 0;background:none;color:var(--pine);grid-template-columns:clamp(66px,7vw,88px) minmax(0,1fr)}
+.home #ban-tin .wb-board-item+.wb-board-item {border-top:1px solid #eee4d6}
+.home #ban-tin .wb-board-item img {width:100%;height:auto;aspect-ratio:1;background:#fff6e7}
+.home #ban-tin .wb-board-item small,.home #ban-tin .wb-board-item:hover strong {color:var(--rust)}
+.home #ban-tin .wb-board-item span {color:#4f675c}
+.home #ban-tin .wb-board-bids {background:#fff}
+.home #ban-tin .wb-board-bids-head {flex-wrap:wrap}
+.home #ban-tin .wb-board-bids li a {background:#fff6e9;border-radius:12px}
+.home #ban-tin .wb-board-bids li a:hover {background:#ffe7c5}
+.home .home-cats,.home .section-products,.home .promo-section,.home .steps-section {background:var(--paper)}
+.home .section-products {padding-block:clamp(32px,4vw,60px)}
+.home .num-band {background:linear-gradient(var(--paper),#ffefd6);padding-block:22px 46px}
+.home .num-band .num-grid {gap:0;background:var(--pine);border-radius:24px;overflow:hidden}
+.home .num-band .num-card {padding:clamp(17px,2.3vw,32px);background:none;border:0;border-radius:0;border-right:1px solid #ffffff24}
+.home .num-band .num-card b {font-size:clamp(38px,4vw,62px);color:#ffcb86}
+.home .num-band .num-card span {color:white;line-height:1.45}
+.home .steps-section {background:linear-gradient(#ffefd6,var(--paper));padding-top:20px}
+@media(max-width:680px){
+  .home #ban-tin .wb-board-grid {gap:14px}
+  .home #ban-tin .wb-board-item {grid-template-columns:74px minmax(0,1fr)}
+}
