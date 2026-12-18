@@ -26,7 +26,7 @@ const MIME = ['image/jpeg', 'image/png', 'image/webp'];
 const LIMIT_GUEST = 10, LIMIT_USER = 20, LIMIT_WINDOW_S = 600; // số lần tìm / 10 phút
 // Tăng tốc (18/12): dùng dòng Flash-Lite (nhanh nhất, hạn mức miễn phí rộng nhất) + suy nghĩ tối thiểu.
 // GEMINI_FAST_MODEL (nếu có) được thử trước. GEMINI_MODEL cũ không còn dùng để khỏi bị kẹt ở model chậm.
-const MODEL_CANDIDATES = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'];
+const MODEL_CANDIDATES = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'];
 const BUSY_FALLBACK = Deno.env.get('GEMINI_FALLBACK_MODEL')?.trim() || 'gemini-3.5-flash';
 
 const PROMPT = `Bạn là bộ phận tìm kiếm bằng hình ảnh của WeBuy (sàn mua chung ở Việt Nam).

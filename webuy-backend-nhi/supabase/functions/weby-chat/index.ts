@@ -29,7 +29,7 @@ const LIMIT_GUEST = 20, LIMIT_USER = 40, LIMIT_WINDOW_S = 600; // số câu hỏ
 // Thử lần lượt nếu Google đổi tên model (404). GEMINI_MODEL (nếu có) luôn được thử trước.
 // Tăng tốc (18/12): dùng dòng Flash-Lite (nhanh nhất, hạn mức miễn phí rộng nhất) + suy nghĩ tối thiểu.
 // GEMINI_FAST_MODEL (nếu có) được thử trước. GEMINI_MODEL cũ không còn dùng để khỏi bị kẹt ở model chậm.
-const MODEL_CANDIDATES = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'];
+const MODEL_CANDIDATES = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'];
 // Khi model chính hết hạn mức (429, gói miễn phí giới hạn số lượt/phút) thì dùng tạm model nhẹ này
 const BUSY_FALLBACK = Deno.env.get('GEMINI_FALLBACK_MODEL')?.trim() || 'gemini-3.5-flash';
 
@@ -402,18 +402,27 @@ Deno.serve(async req => {
 
   // 5) Gemini lỗi/quá tải: dùng Groq (miễn phí) trả lời dựa trên cùng dữ liệu shop, không dùng công cụ
   if (Deno.env.get('GROQ_API_KEY')) {
-    const model = Deno.env.get('GROQ_CHAT_MODEL')?.trim() || 'openai/gpt-oss-20b';
-    try {
-      const answer = await groq({
-        model, temperature: 0.3, max_completion_tokens: 1200, reasoning_effort: 'low',
-        messages: [
-          { role: 'system', content: systemInstruction + '\n\nLưu ý: lúc này KHÔNG tra cứu được đơn hàng, ví Xu hay nhóm riêng của người dùng; nếu được hỏi, mời họ xem ở [Hồ sơ](profile.html).' },
-          ...turns.map(t => ({ role: t.role === 'model' ? 'assistant' : 'user', content: t.parts[0].text })),
-        ],
-      });
-      if (answer) return reply(answer, 'groq:' + model);
-    } catch (e) {
-      console.error('weby-chat groq error', String((e as Error).message).slice(0, 300));
+    // Gói miễn phí Groq giới hạn token/phút nên gửi dữ liệu gọn: sản phẩm chỉ có id, tên, giá; ít nhóm hơn
+    // deno-lint-ignore no-explicit-any
+    const d: any = data;
+    const compact = { ...d,
+      // deno-lint-ignore no-explicit-any
+      sanPham: (d.sanPham ?? []).map((p: any) => ({ id: p.id, ten: p.ten, danhMuc: p.danhMuc, giaNhom: p.giaNhom, giaLe: p.giaLe, nhomToiThieu: p.nhomToiThieu })),
+      nhomDangMo_GanDuNhat: (d.nhomDangMo_GanDuNhat ?? []).slice(0, 5) };
+    const system = `${INSTRUCTIONS}\n\nDỮ LIỆU HIỆN TẠI CỦA WEBUY (JSON):\n${JSON.stringify(compact)}\n\nLưu ý: lúc này KHÔNG tra cứu được đơn hàng, ví Xu hay nhóm riêng của người dùng; nếu được hỏi, mời họ xem ở [Hồ sơ](profile.html).`;
+    const models = [...new Set([Deno.env.get('GROQ_CHAT_MODEL')?.trim(), 'openai/gpt-oss-20b', 'openai/gpt-oss-120b'].filter(Boolean) as string[])];
+    for (const model of models) {
+      try {
+        const answer = await groq({
+          model, temperature: 0.3, max_completion_tokens: 1000, reasoning_effort: 'low',
+          messages: [{ role: 'system', content: system },
+            ...turns.slice(-4).map(t => ({ role: t.role === 'model' ? 'assistant' : 'user', content: t.parts[0].text }))],
+        });
+        if (answer) return reply(answer, 'groq:' + model);
+      } catch (e) {
+        console.error('weby-chat groq error', model, String((e as Error).message).slice(0, 300));
+        if ((e as { status?: number }).status !== 429) break; // chỉ đổi model khi model này hết lượt
+      }
     }
   }
   const status = (geminiErr as { status?: number } | null)?.status ?? 0;
