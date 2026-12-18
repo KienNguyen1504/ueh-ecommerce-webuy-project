@@ -299,20 +299,45 @@ body:not(.home) .site-header .header-actions :is(.header-cart,.header-wish,.noti
   .site-header .primary-nav {gap:clamp(14px,1.8vw,28px);overflow-x:auto;scrollbar-width:none}
 }
 @media (max-width:599px) {
-  body:not(.home) .site-header .header-inner:has(.header-wish) {
+  body .site-header .header-inner:has(.header-wish) {
     display:grid;grid-template-columns:minmax(0,1fr) repeat(4,auto);gap:6px 4px
   }
-  body:not(.home) .site-header .header-inner:has(.header-wish) .header-actions {display:contents}
-  body:not(.home) .site-header .header-actions :is(.header-cart,.header-wish,.notice-bell) {width:36px;height:36px}
-  body:not(.home) .site-header .header-actions .header-wish {grid-area:1/2}
-  body:not(.home) .site-header .header-actions .notice-bell {grid-area:1/3}
-  body:not(.home) .site-header .header-actions .header-cart {grid-area:1/4}
-  body:not(.home) .site-header .header-actions .header-avatar {grid-area:1/5}
-  body:not(.home) .site-header .header-inner:has(.header-wish) .header-search {grid-area:3/1/4/-1}
-  body:not(.home) .site-header .header-actions .wbr-chip {grid-area:2/4/3/6;justify-self:end}
-  body:not(.home) .site-header .header-inner:has(.header-wish) .header-location-btn {grid-area:2/1/3/4}
-  body:not(.home) .site-header .header-inner:has(.header-wish) .brand-line {display:none}
-  body:not(.home) .site-header .header-inner:has(.header-wish) .primary-nav {grid-area:4/1/5/-1}
+  body .site-header .header-inner:has(.header-wish) .header-actions {display:contents}
+  body .site-header .header-inner .header-actions :is(.header-cart,.header-wish,.notice-bell) {width:36px;height:36px}
+  body .site-header .header-inner .header-actions .header-wish {grid-area:1/2}
+  body .site-header .header-inner .header-actions .notice-bell {grid-area:1/3}
+  body .site-header .header-inner .header-actions .header-cart {grid-area:1/4}
+  body .site-header .header-inner .header-actions .header-avatar {grid-area:1/5}
+  body .site-header .header-inner:has(.header-wish) .header-search {grid-area:3/1/4/-1}
+  body .site-header .header-inner .header-actions .wbr-chip {grid-area:2/4/3/6;justify-self:end}
+  body .site-header .header-inner:has(.header-wish) .header-location-btn {grid-area:2/1/3/4}
+  body .site-header .header-inner:has(.header-wish) .brand-line {display:none}
+  body .site-header .header-inner:has(.header-wish) .primary-nav {grid-area:4/1/5/-1}
+  body.home .site-header .header-inner:has(.header-wish) .primary-nav {grid-row:3}
+}
+@media (max-width:359px) {
+  body .site-header .brand {gap:4px}
+  body .site-header .brand .brand-mark {width:32px;height:32px}
+  body .site-header .brand .brand-name {font-size:22px}
+}
+@media (min-width:600px) and (max-width:1023px) {
+  body .site-header .header-inner:has(.header-wish) {
+    display:grid;grid-template-columns:minmax(0,1fr) repeat(6,auto);gap:8px
+  }
+  body .site-header .header-inner:has(.header-wish) .header-actions {display:contents}
+  body .site-header .header-inner .brand {grid-area:1/1}
+  body .site-header .header-inner .header-location-btn {grid-area:1/2}
+  body .site-header .header-inner .header-wish {grid-area:1/3}
+  body .site-header .header-inner .wbr-chip {grid-area:1/4}
+  body .site-header .header-inner .notice-bell {grid-area:1/5}
+  body .site-header .header-inner .header-cart {grid-area:1/6}
+  body .site-header .header-inner .header-avatar {grid-area:1/7}
+  body .site-header .header-inner .header-search {grid-area:2/1/3/-1;width:100%;max-width:none}
+  body .site-header .header-inner .primary-nav {grid-area:3/1/4/-1;min-width:0}
+  body.home .site-header .header-inner .primary-nav {grid-row:2}
+}
+@media (min-width:600px) and (max-width:740px) {
+  body .site-header .header-inner .brand-line,body .site-header .header-location-btn .loc-label {display:none}
 }
 
 /* The bright bands frame the white shopping surfaces. */

@@ -554,8 +554,10 @@ body.home {--paper:#fffef9;--pine:#183724;--rust:#a9410b}
   .home .section-products .fp-heading { justify-content:start }
   .home .section-products .section-link { font-size:14px }
 }
+@media(min-width:1331px) { .home .hero3d-scene { --scene-scale:.94 } }
+@media(min-width:366px) and (max-width:400px) { .home .hero3d-scene { --scene-scale:.53 } }
 @media(min-width:430px) and (max-width:599px) { .home .hero3d-scene { --scene-scale:.68 } }
-@media(max-width:365px) { .home .hero3d-scene { --scene-scale:.49 } }
+@media(max-width:365px) { .home .hero3d-scene { --scene-scale:.445 } }
 
 @media(min-width:1024px) and (max-width:1199px) {
   .home .hero3d-scene { --scene-scale:.74; height:400px }
