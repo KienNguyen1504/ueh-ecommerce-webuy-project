@@ -143,7 +143,7 @@
 :root {
   --wb-paper:#f9fff1;
   --wb-ink-deep:#155423;
-  --wb-ember:#23742c;
+  --wb-ember:#216e2c;
   --wb-banner:var(--wb-orchard);
 }
 .page-title-section,.feature-page .feature-hero,.about-v2 .ab-hero {
@@ -177,3 +177,16 @@
 .about-v2 .ab-hero .ab-stat {border-color:#d4eac8}
 .about-v2 .ab-hero .ab-stat strong,.about-v2 .ab-hero .ab-stat strong small {color:#157832}
 .about-v2 .ab-hero .ab-stat>span {color:#304431}
+
+/* Nền kem ở vùng chữ, sắc lá bên ảnh. */
+.page-title-section .page-title-row h1,.feature-page .feature-hero h1,.about-v2 .ab-hero h1 {color:#143d22}
+.page-title-section .page-title-row h1 .ph-hl,.feature-page .feature-hero h1 .ph-hl,.about-v2 .ab-hero .ab-line.is-hl>span {
+  color:#17682d;background:linear-gradient(transparent 86%,#ffbf79 86%,#ffbf79 96%,transparent 96%);
+  -webkit-box-decoration-break:clone;box-decoration-break:clone
+}
+.page-title-section .breadcrumb a:hover,.about-v2 .ab-hero .ab-crumb a:hover {color:#953900;text-decoration:underline}
+.cart-layout .cart-summary>:is(.eyebrow,h2,#cart-ready-count) {background:#eaf9d7;color:#183f23}
+.cart-layout .cart-summary .cart-pending-note {color:#48604a}
+@media(max-width:900px) {
+  .page-title-section,.feature-page .feature-hero,.about-v2 .ab-hero {background:linear-gradient(160deg,#fffdeb,#ebfbd6 72%,#c2ef9b)}
+}
