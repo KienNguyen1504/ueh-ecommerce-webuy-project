@@ -61,7 +61,7 @@
         <button type="button" class="btn btn-outline" data-hide="${q.id}" data-hidden="${!hidden}">${hidden ? 'Hiện lại' : 'Ẩn câu hỏi'}</button></div>
       </form>` : '';
     return `<li class="qa-item${pending ? ' is-pending' : ''}${hidden ? ' is-hidden' : ''}">
-      <p class="qa-q">${esc(q.question)} ${pending ? '<em class="qa-badge">Đang chờ trả lời</em>' : ''}${hidden ? '<em class="qa-badge">Đã ẩn</em>' : ''}</p>
+      <p class="qa-q"><span>${esc(q.question)}</span> ${pending ? '<em class="qa-badge">Chờ trả lời</em>' : q.answer ? '<em class="qa-badge answered">Đã trả lời</em>' : ''}${hidden ? '<em class="qa-badge">Đã ẩn</em>' : ''}</p>
       <p class="qa-meta"><span>${q.votes} người cùng hỏi</span><time>${date(q.createdAt)}</time> ${vote}</p>
       ${q.answer ? `<div class="qa-a"><strong>WeBuy trả lời</strong> ${esc(q.answer)}</div>` : ''}
       ${q.status === 'answered' ? rateHtml('question:' + q.id, { up: q.helpful, down: q.unhelpful, mine: q.myRating }) : ''}

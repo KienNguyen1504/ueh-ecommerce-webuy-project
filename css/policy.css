@@ -211,3 +211,15 @@
 .policy .policy-layout article h3{display:flex;align-items:baseline;gap:10px;color:#255339;font-size:clamp(17px,1.45vw,21px);font-weight:750;letter-spacing:-.012em;line-height:1.45;margin:24px 0 8px}
 .policy .clause-no{flex:none;color:var(--wb-citrus);font-size:.92em;font-weight:800;letter-spacing:0}
 .policy .policy-layout article h3:target{background:#fff4df;box-shadow:inset 3px 0 var(--wb-citrus)}
+
+/* Một danh sách chung, mỗi câu hỏi có một vùng trả lời riêng. */
+.policy #hoi-dap .qa-list {display:block;max-width:960px;margin:0 auto;padding:0;background:white;border-block:1px solid #cbdace}
+.policy #hoi-dap .qa-list li.qa-item {border:0;border-radius:0;border-bottom:1px solid #dfe8e2;padding:22px clamp(12px,2vw,28px);box-shadow:none;overflow-wrap:anywhere}
+.policy #hoi-dap .qa-list .qa-item .qa-q {font-size:20px;line-height:1.4;gap:8px 14px;justify-content:start}
+.policy #hoi-dap .qa-q span {min-width:0}
+.policy #hoi-dap .qa-q .qa-badge {background:#fff2db;color:#854207;font-size:12px;white-space:nowrap}
+.policy #hoi-dap .qa-q .answered {background:#e4f6e8;color:#16552c}
+.policy #hoi-dap .qa-list .qa-meta {margin:8px 0 0;gap:6px 16px;font-size:14px;color:#51635b}
+.policy #hoi-dap .qa-list .qa-meta .qa-vote {margin:0;min-height:36px;border:0;background:none;text-decoration:underline;text-underline-offset:4px;padding:0}
+.policy #hoi-dap .qa-list .qa-a {background:#f5f9f6;border-left:3px solid #258556;padding:14px 20px;border-radius:0 12px 12px 0;line-height:1.65;margin-top:10px}
+@media(max-width:600px){.policy #hoi-dap .qa-q span{width:100%}}
