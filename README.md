@@ -1,18 +1,34 @@
 # WeBuy | Website thương mại điện tử mua chung
 
-**Môn Phát triển ứng dụng thương mại điện tử**  
+**Môn học: Phát triển ứng dụng thương mại điện tử**  
 Đại học Kinh tế TP. Hồ Chí Minh (UEH)  
 Khoa Công nghệ thông tin kinh doanh  
-Học phần **26C1INF50902701** — **Nhóm 07**  
-Giảng viên hướng dẫn **TS. Nguyễn Mạnh Tuấn**
+Học phần: **26C1INF50902701** - **Nhóm 07**  
+Giảng viên hướng dẫn: **TS. Nguyễn Mạnh Tuấn**
 
-[Truy cập WeBuy](https://kiennguyen1504.github.io/ueh-ecommerce-webuy-project/index.html) · [Mã nguồn](https://github.com/KienNguyen1504/ueh-ecommerce-webuy-project) · [Hướng dẫn sử dụng](#tai-lieu-su-dung) · [Hướng dẫn chạy dự án](#phat-trien)
+[Truy cập WeBuy](https://kiennguyen1504.github.io/ueh-ecommerce-webuy-project/index.html) - [Mã nguồn](https://github.com/KienNguyen1504/ueh-ecommerce-webuy-project) - [Hướng dẫn sử dụng](#tai-lieu-su-dung) - [Hướng dẫn chạy dự án](#phat-trien)
+
+## Ý tưởng dự án
+
+WeBuy là nền tảng thương mại điện tử được phát triển theo mô hình mua chung, kết nối những người tiêu dùng có cùng nhu cầu để hình thành nhóm mua hàng, từ đó tận dụng lợi thế về số lượng nhằm tiếp cận mức giá ưu đãi hơn
+
+Thay vì chỉ mua hàng theo mức giá do người bán đưa ra, WeBuy cho phép người mua chủ động tạo nhóm, tìm kiếm những người có cùng nhu cầu, đề xuất mức giá mong muốn và tiếp nhận báo giá cạnh tranh từ nhiều cửa hàng thông qua cơ chế đấu giá ngược
+
+Dự án hướng đến xây dựng một hệ sinh thái thương mại điện tử có tính cộng đồng, kết hợp mua sắm, kết nối người dùng, trí tuệ nhân tạo và trò chơi hóa trải nghiệm, đồng thời tạo thêm cơ hội tiếp cận khách hàng và tiêu thụ sản phẩm cho người bán
 
 ## Lý do chọn đề tài
 
-Một người muốn mua bình giữ nhiệt với giá sỉ thường phải tự tìm người mua cùng, hỏi giá nhiều cửa hàng rồi theo dõi ai đã thanh toán. Khi trao đổi qua nhiều nhóm chat, người mua khó biết nhóm còn bao nhiêu suất và mức giá nào đã được chốt.
+Nhóm lựa chọn phát triển WeBuy xuất phát từ những nhu cầu thực tiễn của thị trường thương mại điện tử và mong muốn xây dựng một giải pháp có giá trị ứng dụng, thay vì chỉ tái hiện mô hình mua bán trực tuyến truyền thống.
 
-WeBuy đưa các bước này lên cùng một website. Người mua có thể tham gia nhóm đã có sản phẩm hoặc nêu nhu cầu để các cửa hàng cạnh tranh bằng báo giá.
+**_- Nhu cầu tiết kiệm chi phí:_** Người tiêu dùng ngày càng quan tâm đến giá cả và hiệu quả chi tiêu, đặc biệt là sinh viên, người trẻ và các hộ gia đình
+**_- Khai thác sức mạnh mua chung:_** Việc tập hợp những người có cùng nhu cầu giúp gia tăng khả năng thương lượng về giá và tạo lợi ích cho cả người mua lẫn người bán
+**_- Tăng tính chủ động cho khách hàng:_** Cơ chế đấu giá ngược cho phép người mua đề xuất nhu cầu và mức giá mục tiêu, đồng thời tạo môi trường cạnh tranh giữa các cửa hàng
+**_- Ứng dụng công nghệ vào trải nghiệm mua sắm:_** Smart Group Match, Trợ lý WeBuy và tìm kiếm bằng hình ảnh giúp người dùng tiếp cận sản phẩm và nhóm mua phù hợp thuận tiện hơn
+_**- Tăng tính kết nối và tương tác:**_ Chat nhóm, chia sẻ nhóm mua, chương trình tích Xu, mini game và cộng đồng góp ý giúp nâng cao mức độ gắn kết với nền tảng
+_**- Tính thực tiễn trong phát triển hệ thống:**_ Dự án mô phỏng tương đối đầy đủ quy trình vận hành thương mại điện tử, từ quản lý sản phẩm, tài khoản, nhóm mua đến thanh toán, vận chuyển và quản trị hệ thống
+_**- Vận dụng kiến thức liên ngành:**_ Kết hợp phân tích nghiệp vụ, thiết kế UI/UX, lập trình Front-end, Back-end, cơ sở dữ liệu, tích hợp API và triển khai website
+
+Thông qua WeBuy, nhóm mong muốn chứng minh rằng thương mại điện tử không chỉ là hoạt động mua bán trực tuyến, mà còn có thể trở thành một nền tảng kết nối nhu cầu, tối ưu chi phí và tạo ra giá trị chung cho cộng đồng người tiêu dùng
 
 ## Mô tả và mục tiêu dự án
 
@@ -42,6 +58,8 @@ WeBuy hỗ trợ hai cách mua theo nhóm.
 | Nguyễn Hiếu Minh Tuệ | Thanh toán, vận chuyển, khuyến mãi, Xu WeBuy, kiểm thử tích hợp và tài liệu sử dụng |
 
 [Xem lịch sử đóng góp trên GitHub](https://github.com/KienNguyen1504/ueh-ecommerce-webuy-project/graphs/contributors)
+
+_**Lưu ý:** Bảng phân công chỉ thể hiện nhiệm vụ và phạm vi phụ trách chính của từng thành viên, trong quá trình thực hiện mỗi nhiệm vụ đều có sự phối hợp, hỗ trợ và đóng góp từ các thành viên khác nhằm đảm bảo chất lượng chung của dự án_
 
 ## Kiến thức áp dụng
 
@@ -147,19 +165,3 @@ Vào **Trang quản trị** để xem thống kê, phân quyền người dùng,
 ## Đóng góp ý kiến
 
 Gửi đề xuất tính năng, bình chọn hoặc liên hệ nhóm tại [Cộng đồng WeBuy](https://kiennguyen1504.github.io/ueh-ecommerce-webuy-project/about.html#cong-dong). Khi báo lỗi kỹ thuật qua [GitHub Issues](https://github.com/KienNguyen1504/ueh-ecommerce-webuy-project/issues), vui lòng ghi trang gặp lỗi, thiết bị, các bước thực hiện, kết quả mong đợi và kết quả thực tế. Che thông tin cá nhân trong ảnh chụp màn hình.
-
-## Lời cảm ơn
-
-Nhóm 07 cảm ơn TS. Nguyễn Mạnh Tuấn đã hướng dẫn nhóm xây dựng và hoàn thiện WeBuy trong học phần Phát triển ứng dụng thương mại điện tử.
-
-## Danh sách lỗi và giới hạn đã biết
-
-| Tình huống | Trạng thái hoặc cách xử lý |
-|---|---|
-| Không lấy được báo phí GHN | Kiểm tra kết nối dịch vụ thử nghiệm hoặc chọn phương án tính phí theo khu vực nếu có |
-| Trang quản trị người dùng | Có thể thay đổi vai trò. Chưa hỗ trợ khóa tài khoản hoặc xem lịch sử hoạt động từng tài khoản |
-| Quản lý người bán | Admin có thể duyệt, đình chỉ hoặc mở lại từng shop sau khi áp dụng [migration duyệt gian hàng](webuy-backend-nhi/supabase/migrations/20261219000100_webuy_store_moderation.sql). Script được lưu trong GitHub, chưa áp dụng lên Supabase Cloud. Shop cũ giữ trạng thái hoạt động, shop mới chờ duyệt. Khi được mở lại, shop cần đăng lại sản phẩm đã ẩn. |
-| Báo cáo CSV | Admin xuất chỉ số theo kỳ trên trang Tổng quan. Kênh người bán tính tiền hàng trước giảm giá, không gồm vận chuyển, chỉ tính đơn PAID và PAID_DEMO trong tối đa 100 đơn mới nhất. |
-| Chạy trên hai tài khoản trong cùng trình duyệt | Dùng hai hồ sơ trình duyệt riêng để tránh dùng chung phiên đăng nhập |
-
-[Hướng dẫn các phiên bản trước và các ca kiểm tra thủ công](https://github.com/KienNguyen1504/ueh-ecommerce-webuy-project/blob/53b801b70f184ab9c65a21c96df365dffad71764/README.md)
