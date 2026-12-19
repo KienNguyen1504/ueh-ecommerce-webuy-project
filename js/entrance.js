@@ -2,7 +2,8 @@
 (() => {
   'use strict';
   const intro = document.getElementById('wb-intro');
-  if (!intro || typeof intro.showModal !== 'function') return;
+  if (!intro) return;
+  const isOpen = () => intro.hasAttribute('open');
   const stages = [...intro.querySelectorAll('[data-wi-stage]')];
   const dots = [...intro.querySelectorAll('.wi-dots span')];
   const back = intro.querySelector('[data-wi-back]');
@@ -33,7 +34,12 @@
 
   function exit() {
     try { sessionStorage.setItem(KEY, 'seen'); } catch {}
-    if (intro.open) intro.close();
+    if (!isOpen()) return;
+    intro.removeAttribute('open');
+    document.documentElement.classList.remove('wi-story-open');
+    document.body.classList.remove('wi-story-open');
+    document.body.style.overflow = '';
+    document.dispatchEvent(new Event('webuy:intro-done'));
   }
 
   intro.querySelectorAll('[data-wi-exit]').forEach(btn => btn.addEventListener('click', exit));
@@ -43,16 +49,13 @@
     render(2);
   }));
   back.addEventListener('click', () => render(stage - 1));
-  intro.addEventListener('cancel', e => { e.preventDefault(); exit(); });
-  intro.addEventListener('close', () => {
-    document.dispatchEvent(new Event('webuy:intro-done'));
-    document.documentElement.classList.remove('wi-story-open');
-    document.body.classList.remove('wi-story-open');
+  intro.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); exit(); }
   });
 
   // Scrolling and swiping are also supported, but never auto-advance.
   intro.addEventListener('wheel', e => {
-    if (!intro.open || Math.abs(e.deltaY) < 6) return;
+    if (!isOpen() || Math.abs(e.deltaY) < 6) return;
     e.preventDefault();
     if (e.target.closest('.wi-picks')) return;
     const now = Date.now();
@@ -82,12 +85,14 @@
   });
 
   function open() {
-    if (intro.open) return;
+    if (isOpen()) return;
     stage = -1;
     render(0);
-    intro.showModal();
+    intro.setAttribute('open', '');
     document.documentElement.classList.add('wi-story-open');
     document.body.classList.add('wi-story-open');
+    document.body.style.overflow = 'hidden';
+    intro.querySelector('.wi-skip')?.focus({ preventScroll: true });
   }
   // Only on a fresh visit to the homepage in this tab; direct links never get blocked.
   let seen = false;
