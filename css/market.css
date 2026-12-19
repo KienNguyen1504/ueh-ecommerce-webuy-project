@@ -421,3 +421,8 @@
 .auction .auction-hero .desk-link:hover {background:#226639}
 .auction .auction-hero #hammer stop:last-child {stop-color:#ff831e}
 .auction .auction-hero #hammer stop:nth-child(2) {stop-color:#ffca54}
+
+.auction .auction-ticket{background:linear-gradient(145deg,#fff8ad,#ffdc72 54%,#ffbe30 84%,#ff7514 125%);color:#40270f;border:1px solid #ffc442;box-shadow:0 12px 22px -18px #ce7100a8}
+.auction .auction-ticket :is(h3,p,strong,b,small,a){color:#40270f}
+.auction .auction-ticket div{border-color:#ac600867}
+.auction .auction-ticket a:hover{color:#104b2d}
