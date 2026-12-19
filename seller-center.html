@@ -10,12 +10,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/tokens.css?v=lime1912">
-  <link rel="stylesheet" href="css/seller-center.css?v=lime1912">
+  <link rel="stylesheet" href="css/seller-center.css?v=sales19">
   <script defer src="js/api-config.js"></script>
   <script defer src="js/image-fallback.js"></script>
   <script defer src="js/api-client.js?v=we-1912a"></script>
   <script defer src="js/shipping-ui.js?v=ghn-1214b"></script>
-  <script defer src="js/report-csv.js?v=we-1912a"></script><script defer src="js/seller-center.js?v=we-1912a"></script>
+  <script defer src="js/report-csv.js?v=sales19"></script><script defer src="js/seller-center.js?v=sales19"></script>
   <link rel="stylesheet" href="css/shipping.css?v=grove-10">
 </head>
 <body>
@@ -106,7 +106,10 @@
             <article class="sc-stat"><span>Nhóm đã đủ người</span><strong id="sc-stat-success">0</strong><small>Đạt điều kiện mua chung</small></article>
           </div>
           <section class="sc-panel" id="sc-revenue" hidden>
-  <div class="sc-panel-head"><h2>Doanh thu bán hàng</h2><button type="button" class="btn btn-outline" id="sc-reload-sales">Cập nhật</button></div>
+  <div class="sc-panel-heading"><h2>Doanh thu bán hàng</h2>
+    <div class="sc-sales-actions"><button type="button" class="sc-btn sc-btn-secondary" id="sc-reload-sales">Cập nhật</button>
+    <button type="button" class="sc-btn sc-btn-primary" id="sc-export-sales" disabled>Xuất báo cáo CSV</button></div>
+  </div><small role="status" id="sc-sales-note"></small>
   <p>Tối đa 100 đơn gần nhất. Chỉ tính tiền hàng của shop trong đơn đã thanh toán, trước giảm giá và không gồm phí vận chuyển.</p>
   <div id="sc-sales" aria-live="polite"></div>
 </section>

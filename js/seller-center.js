@@ -440,19 +440,27 @@
     const metrics=[['Tiền hàng',money(total)],['Đơn đã trả',rows.length],['Trung bình mỗi đơn',rows.length?money(Math.round(total/rows.length)):'—']];
     q('#sc-sales').innerHTML='<div class="sc-stats">'+metrics.map(([label,value])=>`<article class="sc-stat"><span>${label}</span><strong>${value}</strong></article>`).join('')+'</div>';
   }
-  const exportSales=document.createElement('button');
-  exportSales.className='btn btn-outline';
-  exportSales.textContent='Xuất báo cáo CSV';
-  exportSales.disabled=true;
+  const exportSales=q('#sc-export-sales'), refreshSales=q('#sc-reload-sales');
+  const salesNote=q('#sc-sales-note');
   exportSales.onclick=()=>{
-    if(sellerOrders) window.WeBuyCSV('webuy-doanh-thu',[['Tiền hàng trước giảm giá trong tối đa 100 đơn mới nhất'],['Mã đơn','Ngày tạo (giờ Việt Nam)','Trạng thái','Tiền hàng (đ)'],...salesRows(sellerOrders)]);
+    if(!sellerOrders || exportSales.disabled) return;
+    try {
+      const rows=salesRows(sellerOrders);
+      window.WeBuyCSV('webuy-doanh-thu-'+new Date().toISOString().slice(0,10),[
+        ['Mã đơn','Ngày tạo (giờ Việt Nam)','Trạng thái','Tiền hàng trước giảm giá (đ)'],...rows
+      ]);
+      salesNote.textContent='Đã tạo báo cáo gồm '+rows.length+' đơn đã thanh toán.';
+    } catch {
+      salesNote.textContent='Không tạo được tệp CSV. Vui lòng tải lại trang và thử lại.';
+    }
   };
-  q('#sc-sales').after(exportSales);
-  q('#sc-reload-sales').addEventListener('click',()=>void loadOrders());
+  refreshSales.addEventListener('click',()=>void loadOrders());
   async function loadOrders() {
     if (!USE_API) return;
     q('#sc-revenue').hidden=false;
-    exportSales.disabled=true;
+    refreshSales.disabled=exportSales.disabled=true;
+    refreshSales.textContent='Đang tải…';
+    salesNote.textContent='';
     q('#sc-sales').textContent='Đang cập nhật…';
     const box = q('#sc-orders-list');
     if (!sellerOrders) box.innerHTML = '<p class="sc-empty">Đang tải đơn hàng…</p>';
@@ -462,11 +470,20 @@
       if (request!==orderRequest) return;
       sellerOrders = orders;
       showSales(orders);
-      exportSales.disabled=false;
+      const paid=salesRows(orders).length;
+      exportSales.disabled=!paid;
+      salesNote.textContent='Cập nhật lúc '+new Date().toLocaleTimeString('vi-VN')+
+        (paid?' · '+paid+' đơn có thể xuất':' · Chưa có đơn đã thanh toán để xuất báo cáo.');
       delivery.watch(box,orders,loadOrders,()=>request===orderRequest && !q('#sc-view-orders').hidden);
       renderOrders();
     }
-    catch (error) { if (request!==orderRequest) return; sellerOrders=null; q("#sc-sales").textContent="Chưa tải được doanh thu."; box.innerHTML = `<p class="sc-empty" role="alert">${esc(errorText(error))}</p>`; }
+    catch (error) { if (request!==orderRequest) return; sellerOrders=null; exportSales.disabled=true; salesNote.textContent=errorText(error); q("#sc-sales").textContent="Chưa tải được doanh thu."; box.innerHTML = `<p class="sc-empty" role="alert">${esc(errorText(error))}</p>`; }
+    finally {
+      if(request===orderRequest) {
+        refreshSales.disabled=false;
+        refreshSales.textContent='Cập nhật';
+      }
+    }
   }
   function renderOrders() {
     const box = q('#sc-orders-list');

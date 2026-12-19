@@ -9,6 +9,8 @@ window.WeBuyCSV = function (filename, rows) {
   const a = document.createElement('a');
   a.href=URL.createObjectURL(file);
   a.download=filename+'.csv';
-  a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  a.hidden=true;
+  document.body.append(a);
+  try { a.click(); } finally { a.remove(); }
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 };

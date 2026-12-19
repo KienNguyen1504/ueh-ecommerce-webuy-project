@@ -170,3 +170,12 @@ a { color:inherit; }
 .sc-state[data-state=expired] { background:#f2f3ef; color:#505d54 }
 .sc-preview-prices { background:#fff6e9 }
 .sc-preview-prices strong { color:var(--wb-price) }
+
+#sc-revenue .sc-panel-heading,.sc-sales-actions {display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sc-revenue .sc-sales-actions button {min-height:42px}
+#sc-revenue button:disabled {opacity:.55;cursor:not-allowed}
+#sc-sales-note {display:block;color:#28583c;font-size:14px}
+#sc-revenue>p {font-size:14px;color:#53655b;line-height:1.6}
+#sc-sales .sc-stats {grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0 0}
+#sc-sales strong {overflow-wrap:anywhere;font-size:clamp(20px,2.1vw,32px)}
+@media(max-width:760px){#sc-sales .sc-stats{grid-template-columns:1fr}.sc-sales-actions{width:100%}.sc-sales-actions button{flex:auto}}
