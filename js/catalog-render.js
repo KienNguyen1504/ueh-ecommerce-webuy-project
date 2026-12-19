@@ -98,89 +98,12 @@
   if (!root) return;
   const INTERVAL = 3000;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const disc = root.querySelector('.show-disc');
-  const image = disc.querySelector('img');
-  const link = root.querySelector('#show-link');
-  const name = root.querySelector('#show-name');
-  const price = root.querySelector('#show-price');
-  const dots = root.querySelector('.show-dots');
-  const wheel = root.querySelector('.show-wheel');
-  let index = 0, timer = null, held = false, animation, source = window.WEBUY_PRODUCTS;
-  root.style.setProperty('--show-ms', INTERVAL + 'ms');
-
-  const items = () => (window.WEBUY_PRODUCTS || []).filter(p => p.image && Number(p.group) > 0);
-
-  function paintDots(total) {
-    // một thanh tiến trình 3 giây + bộ đếm "03/24"; tạo lại thẻ để animation chạy lại từ đầu
-    dots.hidden = true;
-  }
-  let revision = 0;
-  async function show(step) {
-    const list = items();
-    if (!list.length) return;
-    index = (index + step + list.length) % list.length;
-    const product = list[index];
-    // Chỉ lượt chuyển mới nhất được cập nhật ảnh, tên và giá.
-    const turn = ++revision;
-    const ready = new Image();
-    ready.src = product.image;
-    try { await ready.decode(); } catch { return; }
-    if (turn !== revision) return;
-    name.textContent = product.name;
-    price.textContent = 'Giá nhóm từ ' + Number(product.group).toLocaleString('vi-VN') + ' đ';
-    link.href = 'product-detail.html?id=' + encodeURIComponent(product.id);
-    link.setAttribute('aria-label', product.name + ', giá nhóm từ ' + Number(product.group).toLocaleString('vi-VN') + ' đồng. Xem sản phẩm');
-    image.src = product.image;
-    image.alt = product.name;
-    paintDots(list.length);
-    // chuẩn bị sẵn ảnh kế tiếp để chuyển không bị giật
-    const nextItem = list[(index + 1) % list.length];
-    if (nextItem) new Image().src = nextItem.image;
-    animation?.cancel();
-    if (step && !reduce) {
-      // translate và scale độc lập với transform phóng to khi rê chuột.
-      animation = image.animate([
-        {opacity:0,translate:step*36+'px 0',scale:'.93'},
-        {opacity:1,translate:'0px 0',scale:'1'}
-      ],{duration:460,easing:'cubic-bezier(.22,.75,.2,1)'});
-    }
-  }
-  function schedule() {
-    clearTimeout(timer);
-    if (reduce || held || document.hidden) return;
-    timer = setTimeout(() => { show(1); schedule(); }, INTERVAL);
-  }
-  function go(step) { show(step); schedule(); }
-  function hold(v) {
-    held = v;
-    root.classList.toggle('is-paused', v || reduce);
-    if (v) clearTimeout(timer); else { paintDots(items().length); schedule(); }
-  }
-
-  disc.onclick = () => go(1);
-  root.querySelectorAll('.show-controls > button').forEach((b, i) => b.onclick = () => go(i ? 1 : -1));
-  wheel.addEventListener('mouseenter', () => hold(true));
-  wheel.addEventListener('mouseleave', () => hold(false));
-  wheel.addEventListener('focusin', () => hold(true));
-  wheel.addEventListener('focusout', () => hold(false));
-  document.addEventListener('visibilitychange', () => document.hidden ? clearTimeout(timer) : schedule());
-  let start;
-  disc.addEventListener('touchstart', e => start = e.touches[0].clientX, { passive: true });
-  disc.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - start; if (Math.abs(dx) > 48) { e.preventDefault(); go(dx < 0 ? 1 : -1); } }, { passive: false });
-
-  show(0);
-  schedule();
-  // dữ liệu sản phẩm được nạp lại (Supabase) -> chiếu lại từ đầu
-  new MutationObserver(() => { if (source !== window.WEBUY_PRODUCTS) { source = window.WEBUY_PRODUCTS; index = 0; show(0); schedule(); } })
-    .observe(document.getElementById('product-grid'), { childList: true });
-})();
-
 // Dùng mặt nạ cho phông trắng nối với cạnh ảnh, giữ chi tiết sáng bên trong sản phẩm.
-(() => {
-  async function maskProp(img) {
-    await img.decode();
+  const masks = new Map();
+  function maskProp(img) {
+    if(masks.has(img.src)) return masks.get(img.src);
     const canvas = document.createElement('canvas');
-    const w = canvas.width = 320, h = canvas.height = Math.round(w * img.naturalHeight / img.naturalWidth);
+    const w = canvas.width = Math.min(640,img.naturalWidth), h = canvas.height = Math.round(w * img.naturalHeight / img.naturalWidth);
     const ctx = canvas.getContext('2d');
     ctx.drawImage(img,0,0,w,h);
     const pixels = ctx.getImageData(0,0,w,h), data = pixels.data;
@@ -205,10 +128,91 @@
     }
     ctx.putImageData(pixels,0,0);
     const mask = 'url('+canvas.toDataURL()+') center/contain no-repeat';
-    img.style.webkitMask = mask;
-    img.style.mask = mask;
-    img.style.visibility = 'visible';
+    if(masks.size>=32) masks.delete(masks.keys().next().value);
+    masks.set(img.src,mask);
+    return mask;
   }
-  document.querySelectorAll('.showcase .prop-tile img').forEach(img=>maskProp(img).catch(()=>img.parentElement.hidden=true));
+  root.querySelectorAll('.prop-tile img').forEach(async img=>{
+    try {
+      await img.decode();
+      img.style.webkitMask=img.style.mask=maskProp(img);
+      img.style.visibility='visible';
+    } catch { img.parentElement.style.display='none'; }
+  });
+  const disc = root.querySelector('.show-disc');
+  const image = disc.querySelector('img');
+  const link = root.querySelector('#show-link');
+  const name = root.querySelector('#show-name');
+  const price = root.querySelector('#show-price');
+  const wheel = root.querySelector('.show-wheel');
+  let index = 0, timer = null, held = false, animation, source = window.WEBUY_PRODUCTS;
+
+
+  const items = () => (window.WEBUY_PRODUCTS || []).filter(p => p.image && Number(p.group) > 0);
+
+  let revision = 0;
+  async function show(step) {
+    const list = items();
+    if (!list.length) return;
+    index = (index + step + list.length) % list.length;
+    const product = list[index];
+    // Chỉ lượt chuyển mới nhất được cập nhật ảnh, tên và giá.
+    const turn = ++revision;
+    const ready = new Image();
+    ready.src = product.image;
+    try { await ready.decode(); } catch { return; }
+    if (turn !== revision) return;
+    name.textContent = product.name;
+    price.textContent = 'Giá nhóm từ ' + Number(product.group).toLocaleString('vi-VN') + ' đ';
+    link.href = 'product-detail.html?id=' + encodeURIComponent(product.id);
+    link.setAttribute('aria-label', product.name + ', giá nhóm từ ' + Number(product.group).toLocaleString('vi-VN') + ' đồng. Xem sản phẩm');
+    // Ảnh từ cửa hàng bên ngoài có thể không cho đọc điểm ảnh.
+    let mask='none';
+    if(ready.src.startsWith(location.origin+'/images/') || ready.src.startsWith(new URL('images/',document.baseURI).href)){
+      try { mask=maskProp(ready); } catch { /* Dùng chế độ hòa nền của CSS. */ }
+    }
+    image.style.webkitMask=image.style.mask=mask;
+    image.src = product.image;
+    image.alt = product.name;
+    // chuẩn bị sẵn ảnh kế tiếp để chuyển không bị giật
+    const nextItem = list[(index + 1) % list.length];
+    if (nextItem) new Image().src = nextItem.image;
+    animation?.cancel();
+    if (step && !reduce) {
+      // translate và scale độc lập với transform phóng to khi rê chuột.
+      animation = image.animate([
+        {opacity:0,translate:step*36+'px 0',scale:'.93'},
+        {opacity:1,translate:'0px 0',scale:'1'}
+      ],{duration:460,easing:'cubic-bezier(.22,.75,.2,1)'});
+    }
+  }
+  function schedule() {
+    clearTimeout(timer);
+    if (reduce || held || document.hidden) return;
+    timer = setTimeout(() => { show(1); schedule(); }, INTERVAL);
+  }
+  function go(step) { show(step); schedule(); }
+  function hold(v) {
+    held = v;
+    root.classList.toggle('is-paused', v || reduce);
+    if (v) clearTimeout(timer); else schedule();
+  }
+
+  disc.onclick = () => go(1);
+  root.querySelectorAll('.show-controls > button').forEach((b, i) => b.onclick = () => go(i ? 1 : -1));
+  wheel.addEventListener('mouseenter', () => hold(true));
+  wheel.addEventListener('mouseleave', () => hold(false));
+  wheel.addEventListener('focusin', () => hold(true));
+  wheel.addEventListener('focusout', () => hold(false));
+  document.addEventListener('visibilitychange', () => document.hidden ? clearTimeout(timer) : schedule());
+  let start;
+  disc.addEventListener('touchstart', e => start = e.touches[0].clientX, { passive: true });
+  disc.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - start; if (Math.abs(dx) > 48) { e.preventDefault(); go(dx < 0 ? 1 : -1); } }, { passive: false });
+
+  show(0);
+  schedule();
+  // dữ liệu sản phẩm được nạp lại (Supabase) -> chiếu lại từ đầu
+  new MutationObserver(() => { if (source !== window.WEBUY_PRODUCTS) { source = window.WEBUY_PRODUCTS; index = 0; show(0); schedule(); } })
+    .observe(document.getElementById('product-grid'), { childList: true });
 })();
 
