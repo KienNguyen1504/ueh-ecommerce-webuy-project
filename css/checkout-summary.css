@@ -62,3 +62,17 @@
   #pay-root .wb-items li > :last-child { grid-column:2 }
   #pay-root .paid-value strong { white-space:normal }
 }
+
+#checkout-form #shipping-options:not([hidden]) {margin-block:20px 4px}
+#checkout-form #shipping-options .voucher-coins {display:flex;align-items:center;gap:10px;line-height:1.5;margin:0 0 16px}
+#checkout-form #ghn-destination:not([hidden]) {gap:16px}
+#checkout-form #ghn-destination select {width:100%;min-width:0;text-overflow:ellipsis}
+#checkout-form > button.full-button[type=submit] {display:flex;justify-content:center;align-items:center;min-height:50px;margin-top:24px;width:100%}
+#checkout-form #delivery-info:not([hidden]) {margin-top:18px}
+.checkout-layout #checkout-summary > .checkout-total {display:flex;align-items:center;justify-content:space-between;gap:8px 16px;padding:18px 0;margin:0;background:none;color:#40564b;border:none;border-radius:0;font-size:16px;font-weight:600}
+.checkout-layout #checkout-summary > .checkout-total strong {font-size:clamp(19px,1.6vw,23px);color:#173f2d;font-weight:800;font-variant-numeric:tabular-nums}
+.checkout-layout #checkout-summary .checkout-line {align-items:baseline;gap:10px;padding-block:8px}
+.checkout-layout #checkout-summary .checkout-line strong {flex:none}
+.checkout-layout #checkout-summary .checkout-line + .checkout-total {background:none;border:0;border-radius:0;border-top:1px dashed #a7baaf;padding:20px 0 6px;color:#173f2d;align-items:center}
+.checkout-layout #checkout-summary .checkout-line + .checkout-total strong {color:var(--wb-price);font-size:clamp(22px,2vw,28px)}
+@media(max-width:540px){#checkout-form #ghn-destination:not([hidden]){grid-template-columns:minmax(0,1fr)}.checkout-layout #checkout-summary .checkout-line{flex-wrap:wrap}}
