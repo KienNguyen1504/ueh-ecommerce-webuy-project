@@ -413,3 +413,19 @@ body.about-v2{background:#fff;overflow-x:hidden}
  100%{transform:translate(-22%,-14%) rotateY(360deg)}
 }
 @media(prefers-reduced-motion:reduce){.ab-orbit .ab-token{animation:none}}
+
+@media(prefers-reduced-motion:no-preference){
+ .ab-js .ab-stat:nth-child(2){--d:.08s}
+ .ab-js .ab-stat:nth-child(3){--d:.16s}
+ .ab-js .ab-stat:nth-child(4){--d:.24s}
+ .ab-js .ab-vcard.ab-reveal:not(.is-in){transform:perspective(850px) rotateX(17deg) translateY(58px) scale(.94)}
+ .ab-js .ab-vcard.ab-reveal.is-in{transition-delay:0s}
+ .ab-frame,.ab-stat strong,.ab-wcard,.ab-vcard{transition:scale .38s ease,translate .38s ease,box-shadow .38s ease}
+ .ab-frame:hover{scale:1.035;translate:0 -5px}
+ .ab-stat:hover strong{translate:0 -7px}
+ .about-v2 .ab-js .ab-vcard:hover,.ab-js .about-v2 .ab-vcard.is-in:hover,.ab-js .about-v2 .ab-wcard.is-in:hover{translate:0 -8px}
+ @supports(animation-timeline:view()){
+  .ab-story-media .ab-frame{animation:ab-wipe linear both;animation-timeline:view();animation-range:entry 0% entry 85%}
+  @keyframes ab-wipe{from{clip-path:inset(14% 7% 14% 7% round 42px)}to{clip-path:inset(0 round 20px)}}
+ }
+}
