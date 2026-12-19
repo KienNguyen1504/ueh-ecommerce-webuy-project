@@ -49,6 +49,7 @@
         <div class="fp-body">
           <p class="fp-cat">${esc(p.category)}</p>
           <h3 class="fp-name"><a class="fp-link" href="${detailURL(p)}">${name}</a></h3>
+          <div class="fp-rating" data-rating="${id}" role="img" aria-label="Đang tải đánh giá"><span class="fp-stars" style="--rate:0" aria-hidden="true">★★★★★</span><span class="fp-rating-text"></span></div>
           <div class="fp-prices">
             <strong class="fp-group" aria-label="Giá mua chung ${money(group)}">${money(group)}</strong>
             <s class="fp-retail" aria-label="Giá mua lẻ ${money(retail)}">${money(retail)}</s>
