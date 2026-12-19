@@ -170,7 +170,7 @@
   const openLocationModal = () => {
     // Never open another overlay over the interactive WeBuy story.
     const story = document.getElementById('wb-intro');
-    if (story?.open) {
+    if (story?.hasAttribute('open')) {
       document.addEventListener('webuy:intro-done', () => window.setTimeout(openLocationModal, 600), { once: true });
       return;
     }
@@ -1089,7 +1089,7 @@ const normalizeSearchText = (text) =>
     }
     if (shouldPrompt) {
       const intro = document.getElementById('wb-intro');
-      if (intro && (intro.open || document.documentElement.classList.contains('wi-story-open'))) {
+      if (intro && (intro.hasAttribute('open') || document.documentElement.classList.contains('wi-story-open'))) {
         document.addEventListener('webuy:intro-done', () => window.setTimeout(openLocationModal, 600), { once: true });
       } else window.setTimeout(openLocationModal, 0);
     }
