@@ -429,3 +429,8 @@ body.about-v2{background:#fff;overflow-x:hidden}
   @keyframes ab-wipe{from{clip-path:inset(14% 7% 14% 7% round 42px)}to{clip-path:inset(0 round 20px)}}
  }
 }
+
+#dang-ky {scroll-margin-top:170px}
+#join-session {margin-top:12px;color:#215638}
+#join-we :disabled {cursor:not-allowed;opacity:.75}
+#join-we button:disabled {background:#456353;color:white}

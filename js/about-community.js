@@ -128,7 +128,13 @@
  if(!form || !auth) return;
  const [full,email,pass,again,submit]=form.elements;
  const note=form.nextElementSibling;
- const sync=()=>{form.parentElement.hidden=!!window.WeBuyAuthUI?.getSession()};
+ let busy=false;
+ const sync=()=>{
+   const active=!!window.WeBuyAuthUI?.getSession();
+   document.getElementById('join-session').hidden=!active;
+   for(const field of form.elements) field.disabled=active||busy;
+   if(active) form.reset();
+ };
  window.addEventListener('webuy:session',sync);
  sync();
  form.addEventListener('submit',async e=>{
@@ -137,14 +143,14 @@
    if(!full.value.trim() || pass.value!==again.value){
      note.textContent=!full.value.trim()?'Vui lòng nhập họ tên.':'Mật khẩu nhập lại chưa khớp.';return;
    }
-   submit.disabled=true;
+   busy=true;sync();
    note.textContent='Đang tạo tài khoản…';
    try{
      const result=await auth.signUp({name:full.value.trim(),email:email.value.trim(),password:pass.value,emailRedirectTo:new URL('login.html',location.href).href});
      form.reset();
      if(result.needsConfirmation) note.textContent='Kiểm tra email để xác nhận tài khoản WeBuy.';
      else location.assign('products.html');
-   }catch(err){note.textContent=err.message || 'Chưa thể đăng ký. Vui lòng thử lại.';submit.disabled=false}
+   }catch(err){note.textContent=err.message || 'Chưa thể đăng ký. Vui lòng thử lại.';busy=false;sync()}
  });
- submit.disabled=false;
+ sync();
 })();
