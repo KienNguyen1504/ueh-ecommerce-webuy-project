@@ -105,7 +105,12 @@
             <article class="sc-stat"><span>Nhóm mua đang mở</span><strong id="sc-stat-open">0</strong><small>Chưa đủ thành viên, còn thời hạn</small></article>
             <article class="sc-stat"><span>Nhóm đã đủ người</span><strong id="sc-stat-success">0</strong><small>Đạt điều kiện mua chung</small></article>
           </div>
-          <div class="sc-dash-grid">
+          <section class="sc-panel" id="sc-revenue" hidden>
+  <div class="sc-panel-head"><h2>Doanh thu bán hàng</h2><button type="button" class="btn btn-outline" id="sc-reload-sales">Cập nhật</button></div>
+  <p>Tối đa 100 đơn gần nhất. Chỉ tính tiền hàng của shop trong đơn đã thanh toán, trước giảm giá và không gồm phí vận chuyển.</p>
+  <div id="sc-sales" aria-live="polite"></div>
+</section>
+<div class="sc-dash-grid">
             <section class="sc-panel"><div class="sc-panel-heading"><h2>Sản phẩm gần đây</h2><button class="sc-text-btn" type="button" data-sc-go="products">Xem tất cả →</button></div><div id="sc-recent-products" class="sc-recent-list"></div></section>
             <section class="sc-panel"><div class="sc-panel-heading"><h2>Hoạt động nhóm mua</h2><button class="sc-text-btn" type="button" data-sc-go="groups">Xem nhóm mua →</button></div><div id="sc-recent-groups" class="sc-group-list"></div></section>
           </div>

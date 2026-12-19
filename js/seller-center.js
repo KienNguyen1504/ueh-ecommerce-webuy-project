@@ -428,8 +428,23 @@
   const delivery = window.WeBuyShipping;
   let orderRequest = 0;
   let sellerOrders = null;
+  // seller_list_orders đã lọc các dòng của shop, kể cả đơn nhiều gian hàng.
+  function salesRows(orders) {
+    return orders.filter(o=>['PAID','PAID_DEMO'].includes(o.status)).map(o=>[
+      o.id,new Date(o.createdAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),o.status,
+      (o.items||[]).reduce((sum,item)=>sum+Number(item.lineTotal ?? item.unitPrice*item.quantity),0)
+    ]);
+  }
+  function showSales(orders) {
+    const rows=salesRows(orders), total=rows.reduce((sum,row)=>sum+row[3],0);
+    const metrics=[['Tiền hàng',money(total)],['Đơn đã trả',rows.length],['Trung bình mỗi đơn',rows.length?money(Math.round(total/rows.length)):'—']];
+    q('#sc-sales').innerHTML='<div class="sc-stats">'+metrics.map(([label,value])=>`<article class="sc-stat"><span>${label}</span><strong>${value}</strong></article>`).join('')+'</div>';
+  }
+  q('#sc-reload-sales').addEventListener('click',()=>void loadOrders());
   async function loadOrders() {
     if (!USE_API) return;
+    q('#sc-revenue').hidden=false;
+    q('#sc-sales').textContent='Đang cập nhật…';
     const box = q('#sc-orders-list');
     if (!sellerOrders) box.innerHTML = '<p class="sc-empty">Đang tải đơn hàng…</p>';
     const request=++orderRequest;
@@ -437,10 +452,11 @@
       const orders=await API.fulfillment.sellerOrders(100);
       if (request!==orderRequest) return;
       sellerOrders = orders;
+      showSales(orders);
       delivery.watch(box,orders,loadOrders,()=>request===orderRequest && !q('#sc-view-orders').hidden);
       renderOrders();
     }
-    catch (error) { if (request!==orderRequest) return; sellerOrders=null; box.innerHTML = `<p class="sc-empty" role="alert">${esc(errorText(error))}</p>`; }
+    catch (error) { if (request!==orderRequest) return; sellerOrders=null; q("#sc-sales").textContent="Chưa tải được doanh thu."; box.innerHTML = `<p class="sc-empty" role="alert">${esc(errorText(error))}</p>`; }
   }
   function renderOrders() {
     const box = q('#sc-orders-list');
@@ -498,7 +514,7 @@
     q('#sc-app').classList.remove('sidebar-open');
     q('#sc-menu-toggle').setAttribute('aria-expanded', 'false');
     refreshViews();
-    if (view === 'orders') void loadOrders();
+    if (view === 'orders' || view === 'overview') void loadOrders();
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
