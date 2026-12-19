@@ -168,12 +168,6 @@
   };
 
   const openLocationModal = () => {
-    // Never open another overlay over the interactive WeBuy story.
-    const story = document.getElementById('wb-intro');
-    if (story?.hasAttribute('open')) {
-      document.addEventListener('webuy:intro-done', () => window.setTimeout(openLocationModal, 600), { once: true });
-      return;
-    }
     let selectedCode = currentLocation.code;
 
     const renderListItems = (keyword = '') => {
@@ -1087,11 +1081,6 @@ const normalizeSearchText = (text) =>
     } catch (error) {
       console.warn('WeBuy: không thể ghi nhận lần mở popup địa điểm trong phiên này.', error);
     }
-    if (shouldPrompt) {
-      const intro = document.getElementById('wb-intro');
-      if (intro && (intro.hasAttribute('open') || document.documentElement.classList.contains('wi-story-open'))) {
-        document.addEventListener('webuy:intro-done', () => window.setTimeout(openLocationModal, 600), { once: true });
-      } else window.setTimeout(openLocationModal, 0);
-    }
+    if (shouldPrompt) window.setTimeout(openLocationModal, 0);
   }
 })();
