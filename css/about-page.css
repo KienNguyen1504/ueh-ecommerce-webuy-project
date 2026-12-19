@@ -434,3 +434,19 @@ body.about-v2{background:#fff;overflow-x:hidden}
 #join-session {margin-top:12px;color:#215638}
 #join-we :disabled {cursor:not-allowed;opacity:.75}
 #join-we button:disabled {background:#456353;color:white}
+
+#lien-he {scroll-margin-top:160px;background:#f1f8e9;color:#183d2e}
+#lien-he .support-grid {display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,6vw,90px);align-items:center;overflow-wrap:anywhere}
+#lien-he h2 {margin:10px 0 14px;font-size:clamp(36px,4vw,60px);letter-spacing:-.04em}
+#lien-he p {line-height:1.65;max-width:52ch}
+#lien-he address {display:grid;gap:14px;font-style:normal;margin:22px 0}
+#lien-he address span {display:block;font-size:14px;color:#526456;font-weight:500}
+#lien-he address a,#lien-he .support-links a {color:#145539;font-weight:750;text-underline-offset:4px}
+#lien-he address a {font-size:clamp(18px,1.7vw,24px)}
+#lien-he .support-links {background:white;padding:clamp(18px,3vw,38px);border-radius:22px}
+#lien-he .support-links h3 {font-size:24px;margin:0 0 10px}
+#lien-he .support-links a {display:flex;justify-content:space-between;gap:15px;padding:14px 0;border-bottom:1px solid #e0e7df}
+#lien-he .support-links a:after {content:'→'}
+#lien-he a:hover {text-decoration:underline}
+#lien-he .support-links p {font-size:14px;margin:18px 0 0;color:#495850}
+@media(max-width:760px){#lien-he .support-grid{grid-template-columns:minmax(0,1fr)}}
