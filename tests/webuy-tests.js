@@ -784,9 +784,11 @@
     eq($$(w,'.notice-list a').length,0,'Thông báo đã xóa lại xuất hiện'); return 'Đã đọc và xóa, tải lại vẫn giữ';
   });
   tc('TC77','Chia sẻ và chat','Tạo nhóm có hạn chốt, chia sẻ qua ứng dụng, nhắn rồi mở lại từ giỏ','Đúng nhóm, đúng hạn, giữ tin sau reload',async () => {
-    let w=await load('../product-detail.html?id=1'); $(w,'#group-hours').value='6'; await click(w,'#create-group-btn');
+    let w=await load('../product-detail.html?id=1'); $(w,'#group-hours').value='custom';
+    $(w,'#group-hours').dispatchEvent(new w.Event('change'));
+    $(w,'#custom-duration input').value='10'; await click(w,'#create-group-btn');
     const group=JSON.parse(localStorage.getItem(PREFIX+'groups')).find(g=>!g.isDemo);
-    ok(Math.abs(group.endsAt-group.createdAt-6*3600000)<100,'Sai hạn chốt');
+    ok(Math.abs(group.endsAt-group.createdAt-240*3600000)<100,'Sai hạn chốt');
     let invite; Object.defineProperty(w.navigator,'share',{configurable:true,value:async payload=>{invite=new URL(payload.url);}});
     await click(w,'#app-dialog-root [data-share-group]');eq(invite.searchParams.get('group'),group.id,'Nhóm được mời');
     await click(w,'#app-dialog-root [data-chat-group]'); $(w,'#chat-text').value='  Hẹn chốt đơn nhé  ';
