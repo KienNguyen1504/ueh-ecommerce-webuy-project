@@ -385,3 +385,9 @@ body.about-v2{background:#fff;overflow-x:hidden}
 .about-v2 .ab-vcard:is(:hover,.is-open) .ab-vbody p{max-height:240px;text-align:left;line-height:1.55}
 @media(max-width:1050px){.about-v2 .ab-vgrid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:570px){.about-v2 .ab-vgrid{grid-template-columns:1fr}}
+
+.about-v2 .ab-hero-grid{padding-bottom:10px}
+.about-v2 #ab-stats{margin-top:28px;background:#f0f8e9;border-radius:22px}
+.about-v2 #ab-stats .ab-stat{border-color:#d4eac8}
+.about-v2 #ab-stats strong,.about-v2 #ab-stats small{color:#146335}
+.about-v2 #ab-stats .ab-stat>span{color:#23382b}
