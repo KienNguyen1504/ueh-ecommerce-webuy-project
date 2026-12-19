@@ -440,10 +440,19 @@
     const metrics=[['Tiền hàng',money(total)],['Đơn đã trả',rows.length],['Trung bình mỗi đơn',rows.length?money(Math.round(total/rows.length)):'—']];
     q('#sc-sales').innerHTML='<div class="sc-stats">'+metrics.map(([label,value])=>`<article class="sc-stat"><span>${label}</span><strong>${value}</strong></article>`).join('')+'</div>';
   }
+  const exportSales=document.createElement('button');
+  exportSales.className='btn btn-outline';
+  exportSales.textContent='Xuất báo cáo CSV';
+  exportSales.disabled=true;
+  exportSales.onclick=()=>{
+    if(sellerOrders) window.WeBuyCSV('webuy-doanh-thu',[['Tiền hàng trước giảm giá trong tối đa 100 đơn mới nhất'],['Mã đơn','Ngày tạo (giờ Việt Nam)','Trạng thái','Tiền hàng (đ)'],...salesRows(sellerOrders)]);
+  };
+  q('#sc-sales').after(exportSales);
   q('#sc-reload-sales').addEventListener('click',()=>void loadOrders());
   async function loadOrders() {
     if (!USE_API) return;
     q('#sc-revenue').hidden=false;
+    exportSales.disabled=true;
     q('#sc-sales').textContent='Đang cập nhật…';
     const box = q('#sc-orders-list');
     if (!sellerOrders) box.innerHTML = '<p class="sc-empty">Đang tải đơn hàng…</p>';
@@ -453,6 +462,7 @@
       if (request!==orderRequest) return;
       sellerOrders = orders;
       showSales(orders);
+      exportSales.disabled=false;
       delivery.watch(box,orders,loadOrders,()=>request===orderRequest && !q('#sc-view-orders').hidden);
       renderOrders();
     }
