@@ -167,3 +167,41 @@
   new MutationObserver(() => { if (source !== window.WEBUY_PRODUCTS) { source = window.WEBUY_PRODUCTS; index = 0; show(0); schedule(); } })
     .observe(document.getElementById('product-grid'), { childList: true });
 })();
+
+// Dùng mặt nạ cho phông trắng nối với cạnh ảnh, giữ chi tiết sáng bên trong sản phẩm.
+(() => {
+  async function maskProp(img) {
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    const w = canvas.width = 320, h = canvas.height = Math.round(w * img.naturalHeight / img.naturalWidth);
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img,0,0,w,h);
+    const pixels = ctx.getImageData(0,0,w,h), data = pixels.data;
+    const queue = new Uint32Array(w*h), seen = new Uint8Array(w*h);
+    let count = 0;
+    function visit(i) {
+      if (seen[i]) return;
+      seen[i] = 1;
+      const k = 4*i, low = Math.min(data[k],data[k+1],data[k+2]);
+      if (data[k+3] && low < 210) return;
+      data[k+3] *= Math.max(0,(242-low)/32);
+      queue[count++] = i;
+    }
+    for(let x=0;x<w;x++){visit(x);visit(w*(h-1)+x)}
+    for(let y=0;y<h;y++){visit(y*w);visit(y*w+w-1)}
+    for(let k=0;k<count;k++){
+      const i=queue[k];
+      if(i%w) visit(i-1);
+      if(i%w!==w-1) visit(i+1);
+      if(i>=w) visit(i-w);
+      if(i<w*(h-1)) visit(i+w);
+    }
+    ctx.putImageData(pixels,0,0);
+    const mask = 'url('+canvas.toDataURL()+') center/contain no-repeat';
+    img.style.webkitMask = mask;
+    img.style.mask = mask;
+    img.style.visibility = 'visible';
+  }
+  document.querySelectorAll('.showcase .prop-tile img').forEach(img=>maskProp(img).catch(()=>img.parentElement.hidden=true));
+})();
+
