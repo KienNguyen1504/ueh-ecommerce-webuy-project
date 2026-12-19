@@ -2,7 +2,7 @@
 -- Không can thiệp vai trò tài khoản hoặc việc giao hàng của đơn đã đặt.
 begin;
 lock table public.stores in share row exclusive mode;
-create table public.webuy_store_reviews (
+create table if not exists public.webuy_store_reviews (
   store_id uuid primary key references public.stores(id) on delete cascade,
   state text not null default 'pending' check (state in ('pending','approved','suspended')),
   reviewed_at timestamptz,
@@ -10,18 +10,19 @@ create table public.webuy_store_reviews (
 );
 alter table public.webuy_store_reviews enable row level security;
 revoke all on public.webuy_store_reviews from public,anon,authenticated;
-insert into public.webuy_store_reviews(store_id,state) select id,'approved' from public.stores;
+insert into public.webuy_store_reviews(store_id,state) select id,'approved' from public.stores on conflict (store_id) do nothing;
 
-create function public.webuy_new_store_review() returns trigger
+create or replace function public.webuy_new_store_review() returns trigger
 language plpgsql security definer set search_path='' as $$
 begin
   insert into public.webuy_store_reviews(store_id) values(new.id);
   return new;
 end $$;
+drop trigger if exists webuy_review_new_store on public.stores;
 create trigger webuy_review_new_store after insert on public.stores
 for each row execute function public.webuy_new_store_review();
 
-create function public.admin_store_reviews() returns jsonb
+create or replace function public.admin_store_reviews() returns jsonb
 language plpgsql security definer set search_path='' as $$
 begin
   perform public.require_admin();
@@ -30,7 +31,7 @@ begin
     from public.stores s join public.webuy_store_reviews r on r.store_id=s.id);
 end $$;
 
-create function public.admin_review_store(p_store uuid,p_expected text,p_state text) returns jsonb
+create or replace function public.admin_review_store(p_store uuid,p_expected text,p_state text) returns jsonb
 language plpgsql security definer set search_path='' as $$
 begin
   perform public.require_admin();
@@ -48,7 +49,7 @@ begin
 end $$;
 
 -- Khóa chia sẻ để thao tác mở bán và đặt hàng không vượt qua lúc đình chỉ.
-create function public.webuy_check_store_sale() returns trigger
+create or replace function public.webuy_check_store_sale() returns trigger
 language plpgsql security definer set search_path='' as $$
 declare shop uuid;
 begin
@@ -62,8 +63,10 @@ begin
   if not found then raise exception 'Gian hàng đang chờ duyệt hoặc đã bị đình chỉ.'; end if;
   return new;
 end $$;
+drop trigger if exists webuy_publish_guard on public.products;
 create trigger webuy_publish_guard after insert or update of status,store_id on public.products
 for each row execute function public.webuy_check_store_sale();
+drop trigger if exists webuy_order_guard on public.order_items;
 create trigger webuy_order_guard before insert or update of product_id on public.order_items
 for each row execute function public.webuy_check_store_sale();
 
