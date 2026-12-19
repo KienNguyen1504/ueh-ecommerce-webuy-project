@@ -452,8 +452,3 @@
  .auction .bid-panel .bid-seller-request-facts strong {text-align:right;font-size:19px}
  .auction .bid-panel .bid-seller-request-facts small {grid-column:1/-1}
 }
-
-.auction #bid-form-panel .auction-ticket {border-radius:0;background:white;color:#2b4034;border:0;border-top:2px solid #244732;box-shadow:none;padding:24px 8px}
-.auction #bid-form-panel .auction-ticket :is(h3,p,strong,b,small,a){color:inherit}
-.auction #bid-form-panel .auction-ticket div {border-top:1px solid #dce5de}
-.auction #bid-form-panel .auction-ticket div:before,.auction #bid-form-panel .auction-ticket div:after{display:none}
