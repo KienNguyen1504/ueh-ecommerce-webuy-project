@@ -124,6 +124,9 @@
   #wb-intro .wi-final-emblem{height:95px;width:95px;margin-bottom:6px;font-size:95px}
   #wb-intro .wi-action{min-height:46px;margin-top:14px}
 }
+/* Keep the final call-to-action fully painted immediately; no dark transition frame. */
+#wb-intro .wi-stage[data-wi-stage="3"]{animation:none!important;opacity:1!important;visibility:visible!important;transform:none!important;filter:none!important}
+#wb-intro .wi-stage[data-wi-stage="3"] .wi-title,#wb-intro .wi-stage[data-wi-stage="3"] .wi-description,#wb-intro .wi-stage[data-wi-stage="3"] .wi-action{opacity:1!important;visibility:visible!important;filter:none!important}
 @media(prefers-reduced-motion:reduce){
   #wb-intro .wi-stage,#wb-intro .wi-friend,#wb-intro .wi-orbit-b,#wb-intro .wi-glow,#wb-intro .wi-float-tag,#wb-intro .wi-art-halo,#wb-intro .wi-final-emblem,#wb-intro .wi-group-track span{animation:none!important;transition:none!important;filter:none!important}
   #wb-intro .wi-group-track span{transform:none}
