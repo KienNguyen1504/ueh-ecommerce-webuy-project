@@ -127,46 +127,82 @@
     row.className = 'dept-window';
     const track = document.createElement('ul');
     track.className = 'dept-track';
+    track.innerHTML = `<li><a class="department" href="products.html#tat-ca-danh-muc">
+      <span class="department-art dept-all" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3">
+      <rect x="5" y="5" width="15" height="15" rx="4"/><rect x="28" y="5" width="15" height="15" rx="4"/>
+      <rect x="5" y="28" width="15" height="15" rx="4"/><rect x="28" y="28" width="15" height="15" rx="4"/></svg></span>
+      <b>Tất cả danh mục</b><small>Xem mọi sản phẩm</small></a></li>`;
     track.append(...grid.querySelectorAll(':scope > li:not(.cat-intro)'));
     row.append(track);
     grid.append(row);
+    const cards = Array.from(track.children);
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'dept-pause';
     grid.querySelector('.cat-intro').append(toggle);
-    let paused = reduceMotion.matches, hovering = false, playing;
-    const label = () => toggle.textContent = paused ? 'Tiếp tục xoay' : 'Tạm dừng';
-    label();
+    let paused = reduceMotion.matches, hovering = false, touching = false, visible = true;
+    let position = 0, frame = 0, last = 0, step, depth, width;
+    const n = cards.length;
+    // Mỗi thẻ đi theo cùng một cung, chỉ quay về đầu khi đã khuất mép.
+    function paint() {
+      cards.forEach((el,i) => {
+        const d = ((i-position+n*1.5)%n)-n/2;
+        const edge = Math.min(1,Math.abs(d*step)/(width*.52 || 1));
+        const scale = 1 - .42*Math.pow(edge,1.4);
+        el.style.transform = 'translate3d(calc(-50% + '+d*step+'px),'+(depth*edge*edge)+'px,0) scale('+scale+')';
+      });
+    }
+    function measure() {
+      width = row.clientWidth;
+      step = width / (width<570 ? 2.85 : width<900 ? 4.2 : 5.8);
+      depth = Math.min(width*.12,90);
+      track.style.setProperty('--size',Math.round(step*.98)+'px');
+      paint();
+    }
+    function move(now) {
+      if(last) position = (position+Math.min(64,now-last)/3400)%n;
+      last=now;
+      paint();
+      frame=requestAnimationFrame(move);
+    }
     function sync() {
-      if (!playing) return;
-      if (paused || hovering || document.hidden || row.matches(':focus-within')) playing.pause();
-      else playing.play();
+      toggle.textContent=paused?'Tiếp tục xoay':'Tạm dừng';
+      const stop=paused || hovering || touching || document.hidden || !visible || row.matches(':focus-within');
+      if(stop){cancelAnimationFrame(frame);frame=last=0}
+      else if(!frame) frame=requestAnimationFrame(move);
     }
-    toggle.onclick = () => { paused = !paused; label(); sync(); };
-    row.onmouseenter = () => { hovering = true; sync(); };
-    row.onmouseleave = () => { hovering = false; sync(); };
-    row.onfocusin = sync;
-    row.onfocusout = () => requestAnimationFrame(sync);
-    document.addEventListener('visibilitychange', sync);
-    // Chỉ dịch chuyển bản sao trang trí, giữ các liên kết thật cho bàn phím.
-    function rotate() {
-      if (playing || paused || hovering || document.hidden || row.matches(':focus-within') ||
-          row.scrollWidth > row.clientWidth + 2 || track.children.length < 2) return;
-      const first = track.firstElementChild;
-      const distance = track.children[1].offsetLeft - first.offsetLeft;
-      const copy = first.cloneNode(true);
-      copy.inert = true;
-      copy.style.position = 'absolute';
-      copy.style.left = (track.lastElementChild.offsetLeft + distance) + 'px';
-      copy.style.width = first.offsetWidth + 'px';
-      track.append(copy);
-      playing = track.animate([{transform:'translateX(0)'},{transform:'translateX(-'+distance+'px)'}],
-        {duration:1050,easing:'cubic-bezier(.35,0,.2,1)'});
-      playing.onfinish = () => { copy.remove(); track.append(first); playing = null; };
-      playing.oncancel = () => { copy.remove(); playing = null; };
-    }
-    window.addEventListener('resize', () => playing?.cancel());
-    setInterval(rotate, 3000);
+    toggle.onclick=()=>{paused=!paused;sync()};
+    row.onpointermove=e=>{
+      if(e.pointerType!=='mouse') return;
+      const over=!!e.target.closest('.department');
+      if(over!==hovering){hovering=over;sync()}
+    };
+    row.onpointerover=row.onpointermove;
+    row.onpointerleave=()=>{hovering=false;sync()};
+    row.addEventListener('focusin',e=>{
+      if(e.target.matches(':focus-visible')){
+        position=cards.indexOf(e.target.closest('li'));
+        paint();
+      }
+      sync();
+    });
+    row.addEventListener('focusout',()=>requestAnimationFrame(sync));
+    let startX, startPosition;
+    row.addEventListener('touchstart',e=>{
+      touching=true;startX=e.touches[0].clientX;startPosition=position;sync();
+    },{passive:true});
+    row.addEventListener('touchmove',e=>{
+      if(!touching || !step) return;
+      position=((startPosition+(startX-e.touches[0].clientX)/step)%n+n)%n;
+      paint();
+    },{passive:true});
+    row.ontouchend=row.ontouchcancel=()=>{touching=false;sync()};
+    document.addEventListener('visibilitychange',sync);
+    reduceMotion.addEventListener('change',()=>{paused=reduceMotion.matches;sync()});
+    new ResizeObserver(measure).observe(row);
+    new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(row);
+    measure();
+    sync();
   }
 
   /* ---------- 3. Nhóm sắp đủ người ----------

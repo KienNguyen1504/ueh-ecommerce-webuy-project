@@ -119,9 +119,30 @@
   .home-departments { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
 
-.home-departments[data-carousel] {grid-template-columns:1.32fr 6fr;align-items:center}
-.dept-window {overflow:clip;padding-block:12px}
-.dept-track {position:relative;padding:0;margin:0;list-style:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(12px,1.3vw,20px)}
-.dept-pause {display:block;margin-top:10px;font-size:13px;color:#405c48;background:none;border:none;padding:3px 0;text-decoration:underline;text-underline-offset:4px}
-@media(max-width:1130px){.home-departments[data-carousel]{grid-template-columns:1fr}.dept-pause{grid-column:1/-1;justify-self:start}}
-@media(max-width:910px){.dept-window{overflow-x:auto;scroll-snap-type:x proximity}.dept-track{grid-template-columns:repeat(6,minmax(132px,28%))}.dept-track li{scroll-snap-align:start}.dept-pause{display:none}}
+
+.home-departments[data-carousel]{grid-template-columns:minmax(0,1fr);gap:0}
+.home-departments[data-carousel] .cat-intro{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;padding:0 0 10px}
+.home-departments[data-carousel] .cat-kicker{flex-basis:100%;margin:0}
+.home-departments[data-carousel] #cats-title{max-width:none;margin-right:auto}
+.home-departments[data-carousel] .cat-arc-all{margin:0}
+.dept-pause{border:1px solid #cadacb;border-radius:24px;background:#fff;color:#245832;font:inherit;font-size:14px;font-weight:700;padding:9px 16px;cursor:pointer}
+.dept-window{touch-action:pan-y pinch-zoom;overflow:clip;position:relative;min-width:0}
+.dept-track{position:relative;list-style:none;margin:0;padding:0;height:calc(var(--size,180px) + 146px)}
+.dept-track>li{position:absolute;left:50%;top:34px;width:var(--size);transform-origin:50% 40%;will-change:transform}
+.dept-track .department{display:block;text-align:center;transition:transform .22s ease}
+.dept-track .department-art{width:100%;border-radius:14%;box-shadow:0 9px 19px -12px #26382770}
+.dept-track .department b{font-size:clamp(15px,1.42vw,22px)}
+.dept-track .department small{font-size:clamp(13px,1.08vw,16px)}
+.dept-track .dept-all{display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 62% 40%,#ffac39,#ff650a 75%)}
+.dept-all svg{width:46%}
+.dept-track>li:is(:hover,:focus-within){z-index:2}
+.dept-track .department:focus-visible{transform:scale(1.08)}
+@media(hover:hover){.dept-track .department:hover{transform:translateY(-4px) scale(1.17)}}
+@media(max-width:600px){
+ .home-departments[data-carousel] .cat-intro{gap:6px 15px}
+ .home-departments[data-carousel] #cats-title{flex-basis:100%}
+ .dept-track{height:calc(var(--size) + 132px)}
+ .dept-track>li{top:23px}
+ .dept-pause{font-size:13px;padding:6px 12px}
+}
+@media(prefers-reduced-motion:reduce){.dept-track .department{transition:none}}
