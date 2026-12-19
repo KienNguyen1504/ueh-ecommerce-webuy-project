@@ -105,7 +105,7 @@
     const product = list[index];
     root.querySelector('#show-name').textContent = product.name;
     root.querySelector('#show-price').textContent = 'Giá nhóm từ ' + Number(product.group).toLocaleString('vi-VN') + ' đ';
-    root.querySelector('.show-controls span').textContent = (index+1)+' / '+list.length;
+
     link.href = 'product-detail.html?id=' + encodeURIComponent(product.id);
     link.textContent = 'Xem sản phẩm →';
     image.src = product.image;
