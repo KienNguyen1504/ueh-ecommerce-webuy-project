@@ -168,6 +168,12 @@
   };
 
   const openLocationModal = () => {
+    // Never open another overlay over the interactive WeBuy story.
+    const story = document.getElementById('wb-intro');
+    if (story?.open) {
+      document.addEventListener('webuy:intro-done', () => window.setTimeout(openLocationModal, 600), { once: true });
+      return;
+    }
     let selectedCode = currentLocation.code;
 
     const renderListItems = (keyword = '') => {
@@ -1083,8 +1089,9 @@ const normalizeSearchText = (text) =>
     }
     if (shouldPrompt) {
       const intro = document.getElementById('wb-intro');
-      if (intro && intro.open) document.addEventListener('webuy:intro-done', () => window.setTimeout(openLocationModal, 250), { once: true });
-      else window.setTimeout(openLocationModal, 0);
+      if (intro && (intro.open || document.documentElement.classList.contains('wi-story-open'))) {
+        document.addEventListener('webuy:intro-done', () => window.setTimeout(openLocationModal, 600), { once: true });
+      } else window.setTimeout(openLocationModal, 0);
     }
   }
 })();
