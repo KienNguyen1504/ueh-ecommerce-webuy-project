@@ -157,7 +157,7 @@
     if (reduce) { el.textContent = fmt(to) + suffix; return; }
     const from = Number(el.dataset.val || 0), t0 = performance.now(), dur = 900;
     el.dataset.val = to;
-    const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.round(from + (to - from) * e)) + suffix; if (k < 1) requestAnimationFrame(step); };
+    const step = now => { const k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.round(from + (to - from) * e)) + suffix; if (k < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
   function fillStats() {
