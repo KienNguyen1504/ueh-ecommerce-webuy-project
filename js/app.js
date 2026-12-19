@@ -358,7 +358,8 @@
     const id='group-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6);
     const regionCode = currentLocation.code;
     const selectedHours = Number(document.querySelector('#group-hours')?.value);
-    const hours = [1,6,12,24,48,72,168].includes(selectedHours) ? selectedHours : Number(p.groupDurationHours) || 24;
+    const durations = [12,24,48,72,168];
+    const hours = [selectedHours, Number(p.groupDurationHours)].find(h => durations.includes(h)) ?? 24;
     if (lan) return createLiveGroup(p,regionCode,hours);
     groups.push({id,productId:String(pId),need:p.minMembers,members:[uid],createdBy:uid,demoCount:0,endsAt:Date.now()+hours*3600000,createdAt:Date.now(),isDemo:false,regionCode});
     saveGroups();cart.push({productId:pId,kind:'group',groupId:id,quantity:1,addedAt:Date.now()});saveCart();
