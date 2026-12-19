@@ -99,3 +99,30 @@
   .prop{animation:none!important}
   
 }
+
+/* Chừa vùng giữa cho sản phẩm chính và các nút điều hướng. */
+.showcase .showcase-inner{pointer-events:none}
+.showcase .show-wheel{pointer-events:auto}
+.show-props {width:max(20%,calc(50% - 350px))}
+.show-props .prop {aspect-ratio:1;object-fit:contain}
+.show-props .p1 {width:54%;left:1%;top:15%}
+.show-props .p2 {width:37%;left:50%;top:0}
+.show-props .p3 {width:39%;left:3%;top:62%}
+.show-props .p4 {width:43%;left:48%;top:58%}
+.show-props .p5 {width:59%;right:1%;top:21%}
+.show-props .p6 {width:36%;right:52%;top:0}
+.show-props .p7 {width:36%;right:3%;top:64%}
+.show-props .p8 {width:44%;right:47%;top:62%}
+.show-props .p9 {left:60%;top:32%;--r:14deg;width:30%;animation-delay:-2s}
+.show-props .p10 {right:65%;top:32%;--r:-9deg;width:30%;animation-delay:-4s}
+.prop-coin {position:absolute;display:grid;place-items:center;width:1.9em;aspect-ratio:1;border-radius:50%;font:900 clamp(14px,1.35vw,23px)/1 Arial,sans-serif;color:#aa5700;background:linear-gradient(140deg,#fff9a6,#ffca23 58%,#ffa10d);border:2px solid #fff08c;box-shadow:inset 0 0 0 2px #f8ac10,2px 4px #d87709,0 10px 14px #aa450039;animation:coinDrift 4s ease-in-out infinite alternate}
+.coin-a{left:16%;top:6%;--tilt:-19deg}.coin-b{left:45%;top:51%;--tilt:22deg;animation-delay:-3s;font-size:15px}.coin-c{left:78%;top:83%;animation-delay:-1s;--tilt:-25deg}
+.show-props-right .coin-a{left:74%;top:9%;animation-delay:-2s}
+.show-props-right .coin-b{left:38%;top:52%}
+.show-props-right .coin-c{left:12%;top:78%}
+@keyframes coinDrift{from{transform:translateY(5px) rotate(var(--tilt)) rotateY(18deg)}to{transform:translateY(-12px) rotate(calc(var(--tilt) + 18deg)) rotateY(53deg)}}
+@media(min-width:1750px){.show-props{max-width:510px}.show-props-left{left:calc(50% - 860px)}.show-props-right{right:calc(50% - 860px)}}
+@media(max-width:1160px){.show-wheel{width:68%}.show-props .p9,.show-props .p10,.coin-c{display:none}.show-props .p1,.show-props .p5{width:70%}}
+@media(max-width:1000px){.show-props .p3,.show-props .p7{width:60%}.coin-b{left:30%}}
+@media(max-width:640px){.show-wheel{width:100%}.show-props{width:30%}.show-props .p1,.show-props .p5{top:2%;width:min(74%,94px)}.coin-b{display:none}.coin-a,.show-props-right .coin-a{top:1%;left:75%;font-size:13px}.show-props-right .coin-a{left:0}}
+@media(prefers-reduced-motion:reduce){.prop-coin{animation:none}}
