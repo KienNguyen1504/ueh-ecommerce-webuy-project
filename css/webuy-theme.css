@@ -355,7 +355,7 @@ body .site-footer {background:linear-gradient(135deg,#f6f9e8,#e0eec6 70%,#cedeb9
 .site-footer :is(a,button):focus-visible {outline-color:#155423}
 
 /* Tách màu nút mua và gửi biểu mẫu khỏi nút lọc, điều hướng và thao tác phụ. */
-.site-header .brand-name>span {color:#c44b00}
+.site-header .brand-name>span {color:var(--wb-citrus)}
 .site-header .primary-nav .nav-item.is-active:after {background:#ff791e}
 .site-header .header-search button[type=submit] {background:var(--wb-citrus);color:var(--wb-citrus-ink)}
 body .app-modal .modal-close,body .muted,body .cart-pending-note {color:#4d6455}
@@ -372,7 +372,7 @@ body :is(#cart-checkout,.btn-primary,.fp-btn-main):is(.is-disabled,:disabled,[ar
   background:#e7eee4;color:#455849;border-color:#d6e2d1;opacity:1;box-shadow:none
 }
 body .product-card :is(.fp-retail,.fp-cond),body .cart-summary .cart-pending-note {color:#506356}
-body .extras-section .reviews-stars {color:#985200}
+body .extras-section .reviews-stars {color:var(--wb-citrus)}
 
 /* Shared navigation and search */
 body .announcement .ann-star { color:var(--wb-lime-500) }

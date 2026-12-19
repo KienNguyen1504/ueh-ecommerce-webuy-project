@@ -376,7 +376,7 @@ body.about-v2{background:#fff;overflow-x:hidden}
 .ab-join label{text-align:left;font-weight:700;font-size:14px}
 .ab-join input{display:block;margin-top:6px;width:100%;padding:13px;border:1px solid #cbd8ce;border-radius:10px;background:#f8fbf8}
 .ab-join button{grid-column:1/-1;justify-self:center}
-.ab-join a{color:#984000;text-decoration:underline}
+.ab-join a{color:var(--wb-citrus);text-decoration:underline}
 .ab-join[hidden]{display:none}
 
 .about-v2 .ab-vgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}

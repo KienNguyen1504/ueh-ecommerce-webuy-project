@@ -513,7 +513,7 @@ body.home {--paper:#fffef9;--pine:#183724;--rust:#a9410b}
 .home .hero3d-ctas { margin-bottom:16px }
 .home .hero-search { box-shadow:0 8px 22px #78340e24; border:1px solid #a8461140 }
 .home .hero-search:focus-within { outline:3px solid #174b2b; outline-offset:3px }
-.home .mini-price strong { color:#ae4109 }
+.home .mini-price strong { color:var(--wb-citrus) }
 .home .mini-price s { color:#536257 }
 .home .hero3d .wb-entry { background:transparent; color:#311e0c; padding:0; font-size:15px; text-decoration:underline; text-underline-offset:4px }
 .home .wb-entry img { margin:0; width:34px; height:34px }

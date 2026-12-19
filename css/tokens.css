@@ -32,7 +32,7 @@
   --wb-lime-50:#fbfcf4;
   --wb-orange-600:#106127;
   --wb-orange-500:#28673f;
-  --wb-price:#aa400c;
+  --wb-price:var(--wb-citrus);
   --wb-deadline:#88410e;
   --wb-deadline-bg:#fff2d9;
   --wb-orange-100:#e3f7ce;

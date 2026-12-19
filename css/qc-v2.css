@@ -245,7 +245,7 @@ div.catalog-toolbar .catalog-advanced label.hub-check:has(input:checked){border-
 .smart-match .smart-match-head {display:block}
 .smart-match .smart-match-head h2 {font-size:clamp(26px,2.4vw,38px);margin:7px 0}
 .smart-match .smart-match-head p {color:#48614c}
-.smart-match summary {cursor:pointer;color:#974006;font-weight:750;margin-top:14px}
+.smart-match summary {cursor:pointer;color:var(--wb-citrus);font-weight:750;margin-top:14px}
 .smart-match details .smart-match-rules {grid-template-columns:1fr}
 #smart-match-form {display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:end;margin:0;scroll-margin-top:196px;background:#f4faed;padding:20px;border-radius:19px}
 #smart-match-form :is(input,select,button,label) {min-width:0;width:100%;max-width:none}

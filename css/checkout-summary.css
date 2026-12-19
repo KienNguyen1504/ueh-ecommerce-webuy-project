@@ -53,7 +53,7 @@
 #pay-root .wb-pay .wb-actions [data-action=pay]:enabled:hover,.sandbox-actions .btn[data-outcome=vnpay]:enabled:hover { background:var(--wb-citrus-hover) }
 #pay-root .paid-hero { background:linear-gradient(120deg,#173f2b,#326044) }
 #pay-root .paid-value strong { color:#e0fb97 }
-.wb-page .wb-brand span span { color:#ae420c }
+.wb-page .wb-brand span span { color:var(--wb-citrus) }
 .wb-page .wb-status-PAID_DEMO:not(.paid-hero) { background:#def4da; color:#1e512e }
 .wb-page .wb-status-REFUNDED_DEMO { background:#ececfc; color:#473694 }
 @media(max-width:480px) {

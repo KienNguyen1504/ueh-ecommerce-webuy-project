@@ -90,10 +90,10 @@ a { color:inherit; }
 .sc-product-actions { display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end; }
 .sc-small-btn { border:1px solid var(--sc-border);border-radius:8px;padding:8px 10px;background:#fff;font-size:12px;font-weight:700;color:var(--sc-green); }
 .sc-small-btn:hover { background:var(--sc-soft); }
-.sc-small-btn.danger { color:#9e5c12; }
+.sc-small-btn.danger { color:var(--wb-citrus); }
 .sc-state { display:inline-block;font-size:11px;font-weight:800;border-radius:30px;padding:5px 9px;background:#e7f6ed;color:#157832; }
 .sc-state[data-state="hidden"],.sc-state[data-state="draft"] { background:#f1f2f3;color:#626d70; }
-.sc-state[data-state="expired"] { background:#fff0e7;color:#995021; }
+.sc-state[data-state="expired"] { background:#fff0e7;color:var(--wb-citrus); }
 .sc-state[data-state="success"] { background:#d8f6e2;color:#157832; }
 .sc-products-tools { display:flex;gap:12px;margin:0 0 17px;flex-wrap:wrap; }
 .sc-products-tools input { flex:1;min-width:190px; }
