@@ -409,3 +409,12 @@ body .empty-panel p { color:var(--wb-muted) }
   body .site-header .primary-nav .nav-item { font-size:14px }
   body .site-header .primary-nav { gap:18px; scroll-padding-inline:12px }
 }
+
+/* Viền trung tính giúp phân biệt các thao tác tài khoản. */
+body .site-header .header-actions :is(.header-cart,.notice-bell,.header-avatar,.header-wish) {
+  border:1.5px solid #bfc6c2;background:#fff;box-shadow:0 2px 4px #192e2109
+}
+body .site-header .header-actions :is(.notice-bell,.header-cart) svg {color:#d84e06;stroke:currentColor;stroke-width:2}
+body .site-header .header-actions :is(.notice-bell,.header-cart,.header-avatar):hover {background:#fff4e7;border-color:#ed792e}
+body .site-header .header-actions .header-avatar {border-radius:40px}
+body .site-header :is(.cart-counter,.notice-badge) {color:white;background:#ba4300;border:2px solid white}
