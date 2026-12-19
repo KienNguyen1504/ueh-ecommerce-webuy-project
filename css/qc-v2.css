@@ -255,3 +255,10 @@ div.catalog-toolbar .catalog-advanced label.hub-check:has(input:checked){border-
 #smart-match-result:empty {display:none}
 @media(max-width:880px){.feature-page .smart-match {grid-template-columns:1fr}}
 @media(max-width:540px){#smart-match-form {grid-template-columns:1fr;padding:12px}}
+
+/* Nhóm mua: mở "WeBuy chọn nhóm như thế nào?" không làm form bên phải nhảy vị trí.
+   Hai cột căn theo đỉnh; form dính theo khi cuộn nên luôn ở cùng chỗ. */
+.feature-page .smart-match .smart-match-head{align-self:start}
+.feature-page .smart-match > :not(.smart-match-head){align-self:start}
+@media(min-width:881px){.feature-page .smart-match > .smart-match-form{position:sticky;top:132px}}
+.smart-match details[open] summary{margin-bottom:8px}
