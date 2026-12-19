@@ -450,3 +450,11 @@ body.about-v2{background:#fff;overflow-x:hidden}
 #lien-he a:hover {text-decoration:underline}
 #lien-he .support-links p {font-size:14px;margin:18px 0 0;color:#495850}
 @media(max-width:760px){#lien-he .support-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Nút "Khám phá sản phẩm" ở hero: xanh lá chuối để không trùng với nền cam.
+   webuy-theme.css có quy tắc cam chung dùng #id nên cần !important để nút này giữ màu riêng. */
+body.about-v2 .ab-hero .ab-hero-cta a.ab-btn-main{background:#c4e34b!important;background-image:none!important;color:#243409!important;border:1px solid #c4e34b;box-shadow:0 12px 26px -10px rgba(36,52,9,.55)!important}
+body.about-v2 .ab-hero .ab-hero-cta a.ab-btn-main svg{stroke:currentColor}
+body.about-v2 .ab-hero .ab-hero-cta a.ab-btn-main:before{background:#4a7311}
+body.about-v2 .ab-hero .ab-hero-cta a.ab-btn-main:hover,body.about-v2 .ab-hero .ab-hero-cta a.ab-btn-main:focus-visible{background:#c4e34b!important;color:#fff!important;border-color:#4a7311}
+body.about-v2 .ab-hero .ab-hero-cta a.ab-btn-main:focus-visible{outline:3px solid #fff;outline-offset:3px}
