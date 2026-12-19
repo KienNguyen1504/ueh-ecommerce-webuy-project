@@ -223,3 +223,20 @@ body .product-card .fp-actions .fp-btn.fp-btn-main:not(:disabled,.is-disabled,[a
 #custom-duration :is(input,select){width:108px;min-height:44px;font:inherit;border:1px solid #d4dfcf;background:white;padding:8px 12px;border-radius:12px;color:#153a25}
 #custom-duration small{color:#44604b}
 @media(max-width:560px){.detail-actions .detail-secondary-actions{grid-template-columns:minmax(0,1fr)}.detail-secondary-actions #custom-duration:not([hidden]){order:0}}
+
+/* ===== Khung ảnh sản phẩm: nền xám nhạt để ảnh tách nền không bị "dơ" trên trắng ===== */
+:root{--card-media-bg:#eceee8;--card-media-line:#dde1d6}
+.fp-media,.fp-card:nth-of-type(n) .fp-media,.near-photo,.related-image,.hub-group-image{background:linear-gradient(180deg,#f1f2ed,#e8eae3);border:1px solid var(--card-media-line)}
+.product-photo{background:linear-gradient(180deg,#f1f2ed,#e8eae3)}
+.fp-media{border-radius:16px}
+
+/* ===== Đánh giá sao dưới tên sản phẩm ===== */
+.fp-rating{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;margin:0 0 8px;min-height:20px;line-height:1}
+.fp-stars{--rate:0;font-size:16px;letter-spacing:1.5px;background:linear-gradient(90deg,#f5a400 calc(var(--rate) / 5 * 100%),#cfd3c6 calc(var(--rate) / 5 * 100%));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.fp-rating-text{font-size:12.5px;font-weight:600;color:#5d6a4d}
+.fp-rating.has-rating .fp-rating-text{color:#8a5a00}
+
+/* Khung ảnh thụt vào trong thẻ, bo đều bốn góc như mẫu */
+.fp-card .fp-media,.fx-tilt.fp-card .fp-media,.fx-tilt.product-card .fp-media{margin:10px 10px 0;border-radius:16px;border-bottom:1px solid var(--card-media-line)}
+.fp-card .card-tools{top:18px;right:18px}
+.fp-card .fp-off{left:12px;bottom:12px}
