@@ -346,13 +346,15 @@ body .announcement :is(a,span),body .announcement a:hover {color:inherit}
 body .announcement a:hover {text-decoration:underline}
 .site-header .nav-item:after {background:var(--wb-leaf)}
 .site-header .header-search button[type=submit] {background:var(--wb-action)}
-body .site-footer {background:linear-gradient(135deg,#f6f9e8,#e0eec6 70%,#cedeb9);color:#214d21;border-top:1px solid #c1eaa2}
-.site-footer :is(.brand-name,.brand-line,.footer-intro>p,.footer-note,.footer-bottom,.footer-links h3,.footer-links a,.footer-highlight h3,.footer-highlight p,.footer-highlight a) {color:#214d21}
-.site-footer .brand-footer .brand-name>span,.site-footer .footer-links a:hover,.site-footer .footer-highlight a:hover {color:#12652a}
-.site-footer .footer-highlight {background:#ffffffb8;border:1px solid white}
-.site-footer .footer-highlight a,.site-footer .footer-bottom {border-color:#87c377}
-.site-footer .footer-dot {background:var(--wb-leaf)}
-.site-footer :is(a,button):focus-visible {outline-color:#155423}
+body .site-footer {background:linear-gradient(112deg,#103a2c,#174d38);color:#f7fff8;border-top:1px solid #21563e}
+body .site-footer :is(.brand-name,.footer-links h3,.footer-highlight h3,.footer-links a) {color:#fff}
+body .site-footer :is(.brand-line,.footer-intro>p,.footer-note,.footer-bottom,.footer-highlight p) {color:#daebdf}
+body .site-footer .brand-mark {background:white;padding:5px;box-sizing:border-box;border-radius:14px;mix-blend-mode:normal;filter:none}
+body .site-footer .brand-footer .brand-name>span,body .site-footer .footer-highlight a,body .site-footer a:hover {color:#ddff68}
+body .site-footer .footer-highlight {background:#ffffff0c;border:1px solid #ffffff40;box-shadow:none}
+body .site-footer .footer-bottom {border-color:#ffffff38}
+body .site-footer .footer-dot {background:#ddff68}
+body .site-footer :is(a,button):focus-visible {outline-color:#ddff68}
 
 /* Tách màu nút mua và gửi biểu mẫu khỏi nút lọc, điều hướng và thao tác phụ. */
 .site-header .brand-name>span {color:var(--wb-citrus)}
