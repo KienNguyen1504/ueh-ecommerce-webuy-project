@@ -358,3 +358,8 @@ body.cmp-open{overflow:hidden}
   .products-page-section .catalog-toolbar .catalog-advanced label:not(.hub-check) { flex:1; min-width:135px }
   .products-page-section .catalog-toolbar .catalog-advanced select { width:100%; max-width:100% }
 }
+
+body #catalog-location-banner {background:#fff9ed;border:1px solid #efdcbf;border-radius:16px;padding:12px 18px;color:#45372b;align-items:center}
+body #catalog-location-banner strong {color:#873808}
+body #catalog-location-banner [data-open-location] {color:#154b2d;background:white;border:1px solid #b5cdb5;box-shadow:none;margin-left:auto}
+body #catalog-location-banner [data-open-location]:hover {background:#ecf7de}
