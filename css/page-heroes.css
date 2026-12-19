@@ -233,3 +233,8 @@ body .about-v2 .ab-hero,.about-v2.ab-hero,body.about-v2 .ab-hero{background:line
 body .ab-hero .ab-hero-grid :is(h1,h1 span,.ab-hero-text,.ab-eyebrow){color:#321c0f!important}
 body .ab-hero .ab-hero-grid .ab-line.is-hl span{color:#124629!important}
 @media(max-width:740px){.ab-people{max-height:260px}}
+
+.showcase{--overlap:clamp(24px,3vw,46px);padding-bottom:var(--overlap)}
+.showcase + .products-page-section{position:relative;z-index:1;margin-top:calc(-1 * clamp(24px,3vw,46px));padding-top:0}
+.showcase + .products-page-section #tat-ca-danh-muc{margin-top:0}
+.showcase .show-controls{gap:8px}
