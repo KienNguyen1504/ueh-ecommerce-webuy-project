@@ -1,0 +1,24 @@
+/* WeBuy | Xu W lơ lửng quanh mascot / hình minh họa (cùng kiểu banner trang Sản phẩm).
+ * Dùng: <i class="wb-coin k1">W</i> ... k6 bên trong khung có position:relative. Chỉ trang trí. */
+.wb-coin{position:absolute;z-index:3;display:grid;place-items:center;width:1.9em;aspect-ratio:1;border-radius:50%;
+  font:900 clamp(14px,1.35vw,22px)/1 Arial,sans-serif;font-style:normal;color:#aa5700;pointer-events:none;
+  background:linear-gradient(140deg,#fff9a6,#ffca23 58%,#ffa10d);border:2px solid #fff08c;
+  box-shadow:inset 0 0 0 2px #f8ac10,2px 4px #d87709,0 10px 14px #aa450039;
+  animation:wbCoinDrift 4s ease-in-out infinite alternate}
+.wb-coin.k1{left:6%;top:10%;--tilt:-19deg}
+.wb-coin.k2{left:84%;top:6%;--tilt:22deg;animation-delay:-2s}
+.wb-coin.k3{left:0%;top:60%;--tilt:-12deg;animation-delay:-1s;font-size:15px}
+.wb-coin.k4{left:90%;top:56%;--tilt:25deg;animation-delay:-3s}
+.wb-coin.k5{left:20%;top:88%;--tilt:-25deg;animation-delay:-1.5s}
+.wb-coin.k6{left:76%;top:86%;--tilt:15deg;animation-delay:-2.5s;font-size:15px}
+@keyframes wbCoinDrift{from{transform:translateY(5px) rotate(var(--tilt)) rotateY(18deg)}to{transform:translateY(-12px) rotate(calc(var(--tilt) + 18deg)) rotateY(53deg)}}
+@media(max-width:640px){.wb-coin.k3,.wb-coin.k6{display:none}.wb-coin{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.wb-coin{animation:none}}
+/* Trang Đấu giá ngược: xu rải quanh búa đấu giá (cột phải của banner) */
+.auction-hero{position:relative}
+.auction-hero>.wb-coin.k1{left:50%;top:8%}
+.auction-hero>.wb-coin.k2{left:94%;top:10%}
+.auction-hero>.wb-coin.k3{left:46%;top:62%}
+.auction-hero>.wb-coin.k4{left:95%;top:58%}
+.auction-hero>.wb-coin.k5{left:60%;top:86%}
+.auction-hero>.wb-coin.k6{left:84%;top:88%}
