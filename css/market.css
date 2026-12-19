@@ -10,8 +10,34 @@
 #idea-list .cm-vote {background:#deff83;border:0;font-weight:800;margin:0}
 #idea-list .cm-vote[aria-pressed=true] {background:#14692b;color:white}
 
-.market-story[hidden]{display:none!important}
-.market-link {color:#14692b;background:transparent;border:none;cursor:pointer;padding:9px;font-size:15px;font-weight:750;text-decoration:underline;text-underline-offset:4px}
+/* Entrance */
+#wb-intro:not([open]),#wb-replay[hidden],.market-story[hidden]{display:none!important}
+#wb-intro {position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;margin:0;padding:0;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,#8bdf60,#43bc54 55%,#16772f);color:white}
+#wb-intro::backdrop {background:#155423}
+#wb-intro[open] {display:grid;place-items:center}
+#wb-intro button {position:absolute;bottom:6%;right:5%;border:1px solid #ffffff99;background:#155423;color:white;border-radius:50px;padding:12px 22px;font:700 16px sans-serif;cursor:pointer}
+.launch-scene {position:relative;display:grid;justify-items:center;align-content:center;isolation:isolate;width:100%;height:100%;perspective:1000px}
+.launch-halo {position:absolute;align-self:center;width:min(110vw,98vh);aspect-ratio:1;z-index:-1;border-radius:50%;border:1px solid #ddff9e55;box-shadow:0 0 0 6vw #baff8709,0 0 0 14vw #baff8709}
+.launch-halo:before,.launch-halo:after {content:"";position:absolute;inset:25% -19%;border:2px solid #d8fe955c;border-radius:50%;transform:rotate(-23deg)}
+.launch-halo:after {transform:rotate(23deg)}
+.launch-brand {font:800 min(21vw,21vh)/1 'Reddit Sans',sans-serif;letter-spacing:-.085em;padding-right:.08em;text-shadow:0 .035em #155423;transform:rotate(-5deg)}
+.launch-brand span {color:#deff66}
+.launch-cast {position:relative;width:min(60vw,36vh);aspect-ratio:1;isolation:isolate;margin-top:-3vh}
+.launch-cast img {width:100%;height:100%;position:relative;filter:drop-shadow(0 12px 16px #15542366)}
+.launch-base {position:absolute;bottom:-2%;left:13%;width:74%;height:14%;background:radial-gradient(#157832,#cdff54 68%);border-radius:50%;box-shadow:0 7px #76b435,0 22px 32px #155423;z-index:-1}
+.launch-cast i {position:absolute;font:800 min(7vw,6vh)/1 'Reddit Sans',sans-serif;color:#f9fff1}
+.launch-cast i:nth-child(-n+2) {display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#edfada,#c6f696 75%);box-shadow:inset 0 0 0 4px #edfada,0 5px #14762d;color:#185c27;width:24%;aspect-ratio:1}
+.launch-cast i:first-child {top:45%;left:-23%;rotate:-22deg}
+.launch-cast i:nth-child(2){top:13%;right:-20%;rotate:21deg}
+.launch-cast i:nth-child(3){top:10%;left:-4%}
+.launch-cast i:last-of-type{bottom:15%;right:-10%}
+.launch-steps {list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:3vh 0 0;padding:0 16px}
+.launch-steps li {display:flex;align-items:center;gap:10px;padding:10px 18px 10px 10px;border-radius:40px;background:#ffffff18;border:1px solid #ffffff40;backdrop-filter:blur(6px);font-weight:750;font-size:clamp(14px,1.9vh,18px)}
+.launch-steps b {display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#deff66;color:#155423;font-weight:800}
+.launch-progress {position:absolute;left:50%;bottom:4%;width:min(320px,60vw);height:5px;margin-left:calc(min(320px,60vw)/-2);border-radius:9px;background:#ffffff26;overflow:hidden}
+.launch-progress span {display:block;height:100%;background:linear-gradient(90deg,#deff66,#c6f696);transform-origin:left}
+.launch-line {margin-top:4vh;font-size:clamp(18px,3.6vh,38px);font-weight:800;letter-spacing:-.03em}
+.market-link,#wb-replay {color:#14692b;background:transparent;border:none;cursor:pointer;padding:9px;font-size:15px;font-weight:750;text-decoration:underline;text-underline-offset:4px}
 
 /* Home bulletin */
 .market-news {padding-block:44px;scroll-margin-top:160px}
@@ -92,14 +118,39 @@
 @media(max-width:540px) {
   .auction #bid-form,.auction .bid-seller-fields {grid-template-columns:1fr}
   .auction .bid-seller-quote-form {padding:12px}
-  .market-link {font-size:14px;padding-inline:6px}
+  .market-link,#wb-replay {font-size:14px;padding-inline:6px}
 }
 @media(prefers-reduced-motion:no-preference){
+  #wb-intro[open] {animation:launch-out .7s 5.45s ease-in both}
+  .launch-brand {animation:launch-word 1.3s cubic-bezier(.2,.8,.26,1.18) both}
+  .launch-cast {animation:launch-rise 1.4s .5s cubic-bezier(.16,.8,.28,1.16) both}
+  .launch-halo {animation:launch-turn 6.2s linear both}
+  .launch-line {animation:launch-rise 1s 1.5s both}
+  .launch-cast i {animation:launch-pop .7s cubic-bezier(.2,.9,.3,1.4) both,launch-bob 1.4s infinite alternate ease-in-out}
+  .launch-cast i:nth-child(1){animation-delay:1.3s,2s}
+  .launch-cast i:nth-child(2){animation-delay:1.5s,2.2s}
+  .launch-cast i:nth-child(3){animation-delay:1.7s,2.4s}
+  .launch-cast i:nth-child(4){animation-delay:1.9s,2.6s}
+  .launch-steps li {animation:launch-step .7s cubic-bezier(.2,.8,.3,1.2) both}
+  .launch-steps li:nth-child(1){animation-delay:2.4s}
+  .launch-steps li:nth-child(2){animation-delay:3s}
+  .launch-steps li:nth-child(3){animation-delay:3.6s}
+  .launch-progress span {animation:launch-bar 5.9s linear both}
+  .launch-scene:after {content:"";position:absolute;inset:-20%;z-index:2;pointer-events:none;background:linear-gradient(105deg,transparent 42%,#ffffff2e 50%,transparent 58%);animation:launch-sweep 1.6s 1.2s ease-in-out both}
   .auction-strike {animation:wb-gavel 3.6s ease-in-out infinite}
   .auction .bid-panel:not([hidden]) {animation:bid-in .3s ease-out}
 }
 @keyframes wb-gavel {0%,65%,100%{transform:rotate(0)}40%{transform:rotate(14deg)}54%{transform:rotate(-3deg)}}
 @keyframes bid-in {from{opacity:.5;transform:translateY(8px)}}
+@keyframes launch-rise {from{opacity:0;transform:translateY(20vh) scale(.55)}}
+@keyframes launch-bob {to{transform:translateY(-14px) rotateY(36deg)}}
+@keyframes launch-turn {to{transform:rotate(52deg)}}
+@keyframes launch-word {from{opacity:0;transform:translateZ(-700px) rotate(15deg)}}
+@keyframes launch-out {to{opacity:0;transform:scale(1.18)}}
+@keyframes launch-pop {from{opacity:0;transform:scale(0)}}
+@keyframes launch-step {from{opacity:0;transform:translateY(24px) scale(.8)}}
+@keyframes launch-bar {from{transform:scaleX(0)}}
+@keyframes launch-sweep {from{transform:translateX(-60%)}to{transform:translateX(60%)}}
 
 /* Bảng tin — keep pictures separate from prices, deadlines and progress. */
 .wb-board {
@@ -340,7 +391,10 @@
 .auction .auction-hero #jade stop:last-child {stop-color:#157832}
 .auction .auction-hero svg>ellipse:first-of-type {fill:#3e9d42}
 
-/* Phân biệt báo giá với nút chốt. */
+/* Làm rõ hướng dẫn mở đầu và phân biệt báo giá với nút chốt. */
+#wb-intro .launch-line {color:#103719;text-shadow:none}
+#wb-intro .launch-steps li {background:#ffffeee8;color:#143c1b;border-color:#fff}
+#wb-intro .launch-steps b {background:#ffae59;color:#401b03}
 .auction .auction-hero h1 {color:#143d22}
 .auction .auction-hero em {color:#17682d;background:linear-gradient(transparent 86%,#ffbf79 86% 96%,transparent 96%)}
 .auction .auction-ticket :is(b,small) {color:#fffde2}
