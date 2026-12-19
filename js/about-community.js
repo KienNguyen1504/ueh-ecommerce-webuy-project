@@ -20,18 +20,6 @@
   const C = API.community;
 
   /* ---------- Số liệu sống ---------- */
-  async function loadStats() {
-    try {
-      const s = await C.stats();
-      const put = (key, value) => {
-        const el = $('[data-stat="' + key + '"]'); if (!el) return;
-        el.dataset.count = value;
-        if (el.textContent !== '0') el.textContent = value; // đã chạy hiệu ứng đếm thì hiện số mới luôn
-      };
-      put('groups', s.openGroups); put('products', s.products); put('orders', s.paidOrders); put('save', s.maxSaving);
-    } catch (e) { console.warn('about-community:', e); }
-  }
-
   /* ---------- Góp ý tính năng ---------- */
   const IDEA_STATUS = { reviewing: 'Đang xem xét', building: 'Đang làm', done: 'Đã có', hidden: 'Đã ẩn' };
   async function loadIdeas() {
@@ -85,7 +73,7 @@
   });
   $('#review-list').addEventListener('click', async e => {
     const b = e.target.closest('[data-review]'); if (!b) return;
-    try { await C.setSiteReviewStatus(Number(b.dataset.review), b.dataset.status); loadReviews(); loadStats(); } catch (err) { fail(err); }
+    try { await C.setSiteReviewStatus(Number(b.dataset.review), b.dataset.status); loadReviews(); } catch (err) { fail(err); }
   });
 
   /* ---------- Liên hệ ---------- */
@@ -119,7 +107,7 @@
 
   function loadAll() { loadIdeas(); loadReviews(); loadContacts(); }
   window.addEventListener('webuy:session', loadAll);
-  loadStats();
+ 
   loadAll();
 })();
 

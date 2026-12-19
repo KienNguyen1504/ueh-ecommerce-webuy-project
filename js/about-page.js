@@ -17,30 +17,6 @@
     revealEls.forEach(function (el) { ro.observe(el); });
   } else revealEls.forEach(function (el) { el.classList.add('is-in'); });
 
-  /* ---------- 2. Số liệu đếm lên (lấy từ dữ liệu sản phẩm thật) ---------- */
-  if (products.length) {
-    var best = Math.max.apply(null, products.map(function (p) { return Math.round((1 - p.group / p.retail) * 100); }));
-    var set = function (k, v) { var el = $('[data-stat="' + k + '"]'); if (el) el.dataset.count = v; };
-    set('products', products.length); set('save', best);
-  }
-  function countUp(el) {
-    var to = +el.dataset.count || 0, t0 = null, dur = 1600;
-    if (reduce) { el.textContent = to; return; }
-    (function step(t) {
-      if (!t0) t0 = t;
-      var k = Math.min((t - t0) / dur, 1), e = 1 - Math.pow(1 - k, 4);
-      el.textContent = Math.round(to * e);
-      if (k < 1) requestAnimationFrame(step);
-    })(performance.now());
-  }
-  var stats = $('#ab-stats');
-  if (stats && 'IntersectionObserver' in window) {
-    var so = new IntersectionObserver(function (es) {
-      if (es[0].isIntersecting) { $$('[data-count]', stats).forEach(countUp); so.disconnect(); }
-    }, { threshold: .4 });
-    so.observe(stats);
-  } else $$('[data-count]').forEach(function (el) { el.textContent = el.dataset.count; });
-
   /* ---------- 3. Parallax nhẹ cho ảnh ---------- */
   var pxEls = $$('[data-parallax],.ab-frame img');
   if (!reduce && pxEls.length) {
