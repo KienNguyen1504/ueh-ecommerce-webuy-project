@@ -106,11 +106,11 @@
 .show-props {width:max(20%,calc(50% - 350px))}
 .show-props .prop {aspect-ratio:1;object-fit:contain}
 .show-props .p1 {width:54%;left:1%;top:15%}
-.show-props .p2 {width:37%;left:50%;top:0}
+.show-props .p2 {width:37%;left:50%;top:5%}
 .show-props .p3 {width:39%;left:3%;top:62%}
 .show-props .p4 {width:43%;left:48%;top:58%}
-.show-props .p5 {width:59%;right:1%;top:21%}
-.show-props .p6 {width:36%;right:52%;top:0}
+.show-props .p5 {width:55%;right:3%;top:21%}
+.show-props .p6 {width:36%;right:52%;top:5%}
 .show-props .p7 {width:36%;right:3%;top:64%}
 .show-props .p8 {width:44%;right:47%;top:62%}
 .show-props .p9 {left:60%;top:32%;--r:14deg;width:30%;animation-delay:-2s}
@@ -119,7 +119,7 @@
 .coin-a{left:16%;top:6%;--tilt:-19deg}.coin-b{left:45%;top:51%;--tilt:22deg;animation-delay:-3s;font-size:15px}.coin-c{left:78%;top:83%;animation-delay:-1s;--tilt:-25deg}
 .show-props-right .coin-a{left:74%;top:9%;animation-delay:-2s}
 .show-props-right .coin-b{left:38%;top:52%}
-.show-props-right .coin-c{left:12%;top:78%}
+.show-props-right .coin-c{left:5%;top:84%}
 @keyframes coinDrift{from{transform:translateY(5px) rotate(var(--tilt)) rotateY(18deg)}to{transform:translateY(-12px) rotate(calc(var(--tilt) + 18deg)) rotateY(53deg)}}
 @media(min-width:1750px){.show-props{max-width:510px}.show-props-left{left:calc(50% - 860px)}.show-props-right{right:calc(50% - 860px)}}
 @media(max-width:1160px){.show-wheel{width:68%}.show-props .p9,.show-props .p10,.coin-c{display:none}.show-props .p1,.show-props .p5{width:70%}}
