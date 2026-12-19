@@ -364,7 +364,7 @@ body.wbr-lock { overflow: hidden; }
   text-align: center;
   color: #fff;
   /* Các tia sáng tỏa ra từ giữa: hai sắc xanh xen kẽ */
-  background: repeating-conic-gradient(from 0deg at 50% 40%, #14752e 0deg 12deg, #198233 12deg 24deg);
+  background: repeating-conic-gradient(from 0deg at 50% 40%, #015D47 0deg 12deg, #0A6E55 12deg 24deg);
 }
 .wbr-reward-close { position: absolute; right: 20px; top: 20px; }
 .wbr-congrats {
@@ -591,15 +591,8 @@ body.wbr-lock { overflow: hidden; }
   .wbr-switch i::after { transition: none; }
 }
 
-button.wbr-fab-close,button.wbr-round[data-wbr="close"] { color:white; background:#157832; border:2px solid white }
-button.wbr-fab-close:hover,button.wbr-round[data-wbr="close"]:hover { background:#12652a }
+button.wbr-fab-close,button.wbr-round[data-wbr="close"] { color:white; background:#0d6b47; border:2px solid white }
+button.wbr-fab-close:hover,button.wbr-round[data-wbr="close"]:hover { background:#103c2d }
 
-/* Separate reward amounts from action and game backgrounds. */
-.wbr-popup .wbr-head { background:var(--wb-action) }
-.wbr-popup .wbr-worth,.wbr-popup .wbr-balance > span:last-child { color:#fff }
-.wbr-popup .wbr-btn-orange:enabled { background:var(--wb-citrus); color:var(--wb-citrus-ink) }
-.wbr-popup .wbr-btn-orange:enabled:hover { background:var(--wb-citrus-hover) }
-.wbr-popup .wbr-day.is-big:not(.is-done) { background:#ffdaa3; color:#412a12 }
-.wbr-popup .wbr-day.is-big.is-done small { color:#fff }
-.wbr-popup .wbr-fly-card { background:#e5f4b3 }
-.wbr-popup .wbr-fly-card .wbr-game-name { color:#24492c; text-shadow:none }
+:root {--wbr-orange:#ff6b00;--wbr-green:#0d6b47;--wbr-lime:#d9ff4f;--wbr-cream:#fff6e8;--wbr-ink:#10281f;--wbr-body:#2b403a;--wbr-line:#d9cdb4}
+body .site-header .header-actions .wbr-chip {color:#10281f;background:#d9ff4f;border:1px solid #cfe58a}
