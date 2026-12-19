@@ -104,3 +104,9 @@
 .console .group-entry .state-FULL { background:#e4f0ff; color:#1c5582 }
 .console .group-entry .state-COMPLETED { background:#dbf0d7; color:#235f31 }
 .console .group-entry .state-EXPIRED { background:#f2f3ef; color:#505d54 }
+
+.console-brand img {box-sizing:border-box;width:46px;height:46px;padding:5px;border-radius:14px;object-fit:contain;background:white;mix-blend-mode:normal;filter:none;flex:none}
+.console .admin-root form[data-dash-filter] {display:flex;gap:10px 12px;flex-wrap:wrap;align-items:flex-end}
+.console .admin-root form[data-dash-filter] [role=status] {flex:1 1 220px;min-width:0;align-self:center;line-height:1.45}
+.console .admin-root [data-dash-filter] button[data-dashboard-report] {margin-left:auto;min-height:40px;padding:9px 18px;white-space:nowrap;flex:none}
+@media(max-width:660px){.console .admin-root [data-dash-filter] button[data-dashboard-report]{width:100%}}

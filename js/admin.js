@@ -129,14 +129,15 @@
     }
     return { from: new Date(from).toISOString(), to: new Date(to).toISOString(), fromMs: from, toMs: to, label };
   }
-  function dashFilterForm(range) {
+  function dashFilterForm(range, withExport = false) {
     const custom = dashFilter.preset === 'custom', today = vnDay(Date.now());
     return `<form class="admin-filter" data-dash-filter aria-label="Khoảng thời gian">
       <label>Khoảng thời gian<select name="preset">${options(DASH_PRESETS, dashFilter.preset)}</select></label>
       <label ${custom ? '' : 'hidden'}>Từ ngày<input type="date" name="from" max="${today}" value="${esc(dashFilter.from || vnDay(range.fromMs))}"></label>
       <label ${custom ? '' : 'hidden'}>Đến ngày<input type="date" name="to" max="${today}" value="${esc(dashFilter.to || today)}"></label>
       <button type="submit" class="btn btn-primary btn-sm">Xem</button>
-      <span class="muted" role="status">${esc(range.label)}: ${date(range.from)} – ${date(range.to)}</span></form>`;
+      <span class="muted" role="status">${esc(range.label)}: ${date(range.from)} – ${date(range.to)}</span>
+      ${withExport ? `<button type="button" class="btn btn-outline" data-dashboard-report="${esc(range.label)}" data-from="${range.from}" data-to="${range.to}">Xuất báo cáo CSV</button>` : ''}</form>`;
   }
   // Một chuỗi số liệu (doanh thu/ngày) → cột đơn sắc, có bảng xem chi tiết để không phụ thuộc màu hay rê chuột.
   function revenueChart(series, opt = {}) {
@@ -340,8 +341,7 @@
       const delta = prev == null ? '' : prev > 0
         ? `${d.revenue >= prev ? '▲' : '▼'} ${Math.abs(Math.round((d.revenue - prev) * 100 / prev))}% so với kỳ trước (${money(prev)})`
         : (d.revenue > 0 ? 'Kỳ trước chưa có giao dịch' : 'Kỳ trước cũng chưa có giao dịch');
-      return `${dashFilterForm(range)}
-        <button class="btn btn-outline" data-dashboard-report="${esc(range.label)}" data-from="${range.from}" data-to="${range.to}">Xuất báo cáo CSV</button>
+      return `${dashFilterForm(range, true)}
         <div class="admin-kpis dashboard-metrics">
           ${kpi('Giá trị giao dịch', money(d.revenue), delta || range.label)}
           ${kpi('Đơn hàng', o.total, `${o.paid} đã thanh toán · ${o.cancelled} đã hủy`)}
