@@ -341,6 +341,7 @@
         ? `${d.revenue >= prev ? '▲' : '▼'} ${Math.abs(Math.round((d.revenue - prev) * 100 / prev))}% so với kỳ trước (${money(prev)})`
         : (d.revenue > 0 ? 'Kỳ trước chưa có giao dịch' : 'Kỳ trước cũng chưa có giao dịch');
       return `${dashFilterForm(range)}
+        <button class="btn btn-outline" data-dashboard-report="${esc(range.label)}" data-from="${range.from}" data-to="${range.to}">Xuất báo cáo CSV</button>
         <div class="admin-kpis dashboard-metrics">
           ${kpi('Giá trị giao dịch', money(d.revenue), delta || range.label)}
           ${kpi('Đơn hàng', o.total, `${o.paid} đã thanh toán · ${o.cancelled} đã hủy`)}
@@ -761,6 +762,11 @@
       const amount=Number(raw); if(!Number.isInteger(amount)||amount<1||amount>100000){flash('Số Xu không hợp lệ.',true);return;}
       const reason=prompt('Lý do tặng Xu:','Hỗ trợ khách hàng'); if(!reason?.trim()||reason.length>100)return;
       if(confirm('Thêm '+amount+' Xu cho '+u.email+'?')) act(()=>API.admin.grantCoins(u.id,amount,reason.trim(),crypto.randomUUID()),'Đã thêm Xu.');
+      return;
+    }
+    if(t.hasAttribute('data-dashboard-report')){
+      const rows=Array.from(document.querySelectorAll('.dashboard-metrics .admin-kpi'),el=>Array.from(el.children,c=>c.textContent.trim()));
+      window.WeBuyCSV('webuy-tong-quan',[['Kỳ',t.dataset.dashboardReport],['Từ',t.dataset.from],['Đến',t.dataset.to],['Chỉ số','Giá trị','Chi tiết'],...rows,['Giá trị giao dịch là tổng đơn đã trả trước chi phí. Các số liệu nhóm và tài khoản tính tại thời điểm xem.']]);
       return;
     }
     if (t.hasAttribute('data-export-users')) {
