@@ -205,3 +205,9 @@
 .policy .policy-layout article table tbody tr:hover td {background:#fff8e9}
 .policy .policy-layout article table tbody td:last-child {font-weight:700;color:var(--wb-citrus)}
 @media(max-width:640px){.policy .policy-layout article table :is(td,th){padding:10px;font-size:14px;overflow-wrap:anywhere}}
+
+.policy .policy-layout article h2{align-items:center;gap:16px;font-size:clamp(23px,2.15vw,33px);line-height:1.22;letter-spacing:-.032em;text-wrap:balance}
+.policy .policy-layout article h2>span{width:auto;height:auto;background:none;color:var(--wb-citrus);font-size:.95em;letter-spacing:-.05em;font-variant-numeric:tabular-nums;border-right:2px solid #ffcc9e;border-radius:0;padding-right:16px}
+.policy .policy-layout article h3{display:flex;align-items:baseline;gap:10px;color:#255339;font-size:clamp(17px,1.45vw,21px);font-weight:750;letter-spacing:-.012em;line-height:1.45;margin:24px 0 8px}
+.policy .clause-no{flex:none;color:var(--wb-citrus);font-size:.92em;font-weight:800;letter-spacing:0}
+.policy .policy-layout article h3:target{background:#fff4df;box-shadow:inset 3px 0 var(--wb-citrus)}
