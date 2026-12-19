@@ -1035,6 +1035,8 @@
       groups: (status = null) => v2('admin.groups', 'admin_list_groups', { p_status: status, p_limit: 100 }, true),
       reviews: (status = null) => v2('admin.reviews', 'admin_list_reviews', { p_status: status, p_limit: 100 }, true),
       // DigiMar 17/12: người bán đăng SP -> admin duyệt rồi mới lên sàn
+      storeReviews: () => v2('admin.storeReviews','admin_store_reviews',{},true),
+      reviewStore: (id,expected,state) => v2('admin.reviewStore','admin_review_store',{p_store:id,p_expected:expected,p_state:state}),
       pendingProducts: (limit = 100) => v2('admin.pendingProducts', 'admin_list_pending_products', { p_limit: limit }, true),
       reviewProduct: (id, approve, note = '') => v2('admin.reviewProduct', 'admin_review_product', { p_id: String(id), p_approve: !!approve, p_note: note || '' }),
       setReviewStatus: (id, status) => v2('admin.setReviewStatus', 'admin_set_review_status', { p_review_id: id, p_status: status }),

@@ -495,7 +495,23 @@
           <td><div class="admin-actions"><button type="button" class="btn btn-outline btn-sm" data-edit-voucher="${esc(v.code)}">Sửa</button>
           <button type="button" class="btn btn-outline btn-sm" data-toggle-voucher="${esc(v.code)}">${v.active ? 'Tắt' : 'Bật'}</button></div></td></tr>`))}`;
     },
-    sellers(request) { return views.users(request); },
+    async sellers(request) {
+      const rolesHtml=await views.users(request);
+      if(!cloud) return rolesHtml;
+      let shops;
+      try{shops=await API.admin.storeReviews()}
+      catch(e){
+        const missing=e.code==='PGRST202'||e.status===404;
+        return '<p role="status">'+(missing?'Máy chủ chưa bật duyệt gian hàng.':'Chưa tải được gian hàng. Hãy thử lại sau.')+'</p>'+rolesHtml;
+      }
+      const labels={pending:'Chờ duyệt',approved:'Hoạt động',suspended:'Đình chỉ'};
+      return '<h2>Gian hàng</h2>'+table(['Tên shop','Đường dẫn','Trạng thái','Thao tác'],shops.map(s=>{
+        const button=(state,label)=>`<button class="btn btn-outline btn-sm" data-shop-review="${esc(s.id)}" data-current="${esc(s.state)}" data-next="${state}">${label}</button>`;
+        return '<tr>'+[esc(s.name),esc(s.slug),labels[s.state],
+          (s.state==='approved'?'':button('approved',s.state==='pending'?'Duyệt':'Mở lại'))+
+          (s.state==='suspended'?'':button('suspended','Đình chỉ'))].map(cell=>'<td>'+cell+'</td>') .join('')+'</tr>';
+      }))+'<h2>Tài khoản người bán</h2>'+rolesHtml;
+    },
     coins(request) { return views.users(request); },
     async payments(request) {
       return '<p class="muted">Đối soát theo đơn hàng. Hoàn tiền chỉ áp dụng trong môi trường mô phỏng.</p>' + await views.orders(request);
@@ -524,7 +540,7 @@
       const exportButton = items.length ? '<button class="btn btn-outline btn-sm" data-export-users>Xuất CSV trang này</button>' : '';
       if (tab === 'coins') return searchForm(tab,f) + '<p class="muted">Số dư hiện tại. Admin có thể tặng Xu cho tài khoản khác.</p>' +
         table(['Tài khoản','Họ tên','Vai trò','Số dư Xu','Thao tác'],items.map(u=>`<tr><td>${esc(u.email)}</td><td>${esc(u.name)}</td><td>${esc(roles[u.role])}</td><td>${u.coins ?? '–'}</td><td>${u.id===currentUser?'–':`<button class="btn btn-outline btn-sm" data-grant-coins="${esc(u.id)}">+ Thêm Xu</button>`}</td></tr>`)) + pagination(f,total);
-      return searchForm(tab,f) + exportButton + `<p class="muted">${tab==='sellers'?'Quản lý vai trò người bán. API chưa hỗ trợ duyệt hoặc đình chỉ riêng từng gian hàng.':'API hỗ trợ phân quyền. Chưa có chức năng khóa tài khoản hoặc xem lịch sử hoạt động.'}</p>` + table(['Tài khoản', 'Họ tên', 'Vai trò', 'Cửa hàng', 'Đơn', 'Xu', 'Thao tác'], items.map(u => {
+      return searchForm(tab,f) + exportButton + `<p class="muted">${tab==='sellers'?'Phân quyền tài khoản người bán.':'API hỗ trợ phân quyền. Chưa có chức năng khóa tài khoản hoặc xem lịch sử hoạt động.'}</p>` + table(['Tài khoản', 'Họ tên', 'Vai trò', 'Cửa hàng', 'Đơn', 'Xu', 'Thao tác'], items.map(u => {
         const self = u.id === currentUser;
         return `<tr><td>${esc(u.email)}${self ? '<br><strong>Bạn</strong>' : ''}</td><td>${esc(u.name)}<br><small>${esc(u.phone)}</small></td>
           <td><select aria-label="Vai trò của ${esc(u.email)}" data-role-user="${esc(u.id)}" ${self?'disabled':''}>${options(roles,u.role)}</select></td>
@@ -762,6 +778,13 @@
       const amount=Number(raw); if(!Number.isInteger(amount)||amount<1||amount>100000){flash('Số Xu không hợp lệ.',true);return;}
       const reason=prompt('Lý do tặng Xu:','Hỗ trợ khách hàng'); if(!reason?.trim()||reason.length>100)return;
       if(confirm('Thêm '+amount+' Xu cho '+u.email+'?')) act(()=>API.admin.grantCoins(u.id,amount,reason.trim(),crypto.randomUUID()),'Đã thêm Xu.');
+      return;
+    }
+    if(t.dataset.shopReview){
+      const name=t.closest('tr').cells[0].textContent;
+      const detail=t.dataset.next==='suspended'?' Sản phẩm đang bán sẽ bị ẩn và shop không thể nhận đơn mới.':t.dataset.current==='suspended'?' Shop cần đăng lại sản phẩm đã ẩn.':'';
+      if(confirm(t.textContent+' gian hàng “'+name+'”?'+detail))
+        act(()=>API.admin.reviewStore(t.dataset.shopReview,t.dataset.current,t.dataset.next),'Đã cập nhật gian hàng.');
       return;
     }
     if(t.hasAttribute('data-dashboard-report')){
