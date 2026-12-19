@@ -196,3 +196,25 @@ a.fp-media:focus-visible,a.near-photo:focus-visible{outline:3px solid var(--gree
 
 body .product-card .fp-actions .fp-btn.fp-btn-main:not(:disabled,.is-disabled,[aria-disabled="true"]) {color:#fff!important;background:var(--wb-citrus)!important;box-shadow:0 4px 9px -5px #9e3c0066}
 body .product-card .fp-actions .fp-btn.fp-btn-main:not(:disabled,.is-disabled,[aria-disabled="true"]):hover {background:var(--wb-citrus-hover)!important}
+
+/* Một khung so sánh theo giá của một sản phẩm. */
+.detail-pricing:has(#detail-group-price){
+ display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:0;align-items:stretch;
+ border:1px solid #ffd9af;background:#fffaf1;border-radius:22px;overflow:hidden;
+ box-shadow:0 9px 24px -20px #c75c0a80
+}
+.detail-pricing :is(.detail-retail,.detail-group):has(strong){
+ display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;
+ padding:clamp(14px,2vw,24px);border:none;border-radius:0;min-width:0;background:transparent
+}
+.detail-pricing .detail-retail:has(strong){background:white;border-right:1px dashed #edc297}
+.detail-pricing #detail-retail-price{font-size:clamp(18px,1.6vw,24px);color:#69746b;margin:0;overflow-wrap:anywhere}
+.detail-pricing .detail-group:has(strong){background:linear-gradient(118deg,#fff7e9,#fff0d1)}
+.detail-pricing .detail-group>span:first-child{font-weight:750;color:#204c31}
+.detail-pricing #detail-group-price{font-size:clamp(27px,2.6vw,39px);font-weight:850;line-height:1.2;color:var(--wb-price);letter-spacing:-.04em;margin:0;overflow-wrap:anywhere}
+.detail-pricing #detail-group-min:not(:empty){display:inline-block;background:#ddf8ad;color:#18472b;font-size:13px;font-weight:750;line-height:1.45;border-radius:10px;padding:5px 10px;margin:4px 0 0}
+.detail-pricing #detail-group-min:empty{display:none}
+@media(max-width:540px){
+ .detail-pricing:has(#detail-group-price){grid-template-columns:minmax(0,1fr)}
+ .detail-pricing .detail-retail:has(strong){flex-direction:row;justify-content:space-between;align-items:center;border:0;border-bottom:1px dashed #edc297;flex-wrap:wrap}
+}

@@ -607,9 +607,11 @@ const normalizeSearchText = (text) =>
     const notFound=document.getElementById('detail-not-found');if(notFound)notFound.hidden=true;
     const setText=(selector,value)=>{const el=document.querySelector(selector);if(el)el.textContent=value;};
     document.title=p.name+' | WeBuy';setText('#detail-title',p.name);setText('#detail-category',p.category.toUpperCase()+' · SẢN PHẨM');
-    setText('#detail-retail-price',money(p.retail));setText('#detail-group-price',money(p.group));setText('#detail-group-min',liveCommerce
-      ? `Thanh toán để nhận suất. Nhóm chốt khi đủ ${p.minMembers} người thanh toán.`
-      : `Áp dụng khi nhóm đạt ít nhất ${p.minMembers} thành viên`);
+    setText('#detail-retail-price',money(p.retail));setText('#detail-group-price',money(p.group));const saved = p.retail - p.group;
+    const discount = Math.round(100 * saved / p.retail);
+    setText('#detail-group-min',saved > 0 && p.group > 0
+      ? 'Tiết kiệm ' + money(saved) + (discount ? ' (' + discount + '%)' : '')
+      : '');
     setText('#detail-summary',p.description);
     const storeLink = document.getElementById('detail-store');
     if (storeLink && p.shopId) {
