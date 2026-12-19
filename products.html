@@ -117,18 +117,40 @@
   </header>
   <main id="main">
    <section class="showcase" aria-label="Sản phẩm nổi bật" aria-roledescription="trình chiếu">
- <div class="container showcase-inner">
-  <div class="showcase-copy">
-   <p class="showcase-label">WeBuy chọn cho bạn</p>
-   <h1>Sản phẩm mua chung</h1>
-   <div class="show-info" aria-live="polite" aria-atomic="true"><h2 id="show-name">Khám phá giá nhóm</h2><p id="show-price"></p></div>
-   <a id="show-link" href="#tat-ca-danh-muc">Xem danh mục</a>
+  <h1 class="sr-only">Sản phẩm mua chung</h1>
+  <!-- Đồ vật bày hai bên (trang trí, không đọc cho trình đọc màn hình) -->
+  <div class="show-props show-props-left" aria-hidden="true">
+    <img class="prop prop-cut p1" src="images/hero/backpack.webp" alt="">
+    <span class="prop prop-tile p2"><img src="images/product-06.webp" alt=""></span>
+    <span class="prop prop-tile p3"><img src="images/product-12.webp" alt=""></span>
+    <span class="prop prop-tile p4"><img src="images/product-04.webp" alt=""></span>
+    <i class="prop-dot d1"></i><i class="prop-dot d2"></i>
   </div>
-  <div class="show-wheel">
-    <button class="show-disc" type="button" aria-label="Chuyển sang sản phẩm tiếp theo"><img src="images/product-07.webp" alt=""></button>
-    <div class="show-controls"><button type="button" aria-label="Sản phẩm trước">←</button><button type="button" aria-label="Sản phẩm sau">→</button></div>
+  <div class="show-props show-props-right" aria-hidden="true">
+    <img class="prop prop-cut p5" src="images/hero/speaker.webp" alt="">
+    <span class="prop prop-tile p6"><img src="images/product-17.webp" alt=""></span>
+    <span class="prop prop-tile p7"><img src="images/product-24.webp" alt=""></span>
+    <span class="prop prop-tile p8"><img src="images/product-09.webp" alt=""></span>
+    <i class="prop-dot d3"></i><i class="prop-dot d4"></i>
   </div>
- </div>
+
+  <div class="container showcase-inner">
+    <div class="show-wheel">
+      <div class="show-oval">
+        <button class="show-disc" type="button" aria-label="Chuyển sang sản phẩm tiếp theo"><img src="images/product-07.webp" alt=""></button>
+        <!-- Khung mờ để đọc rõ tên và giá trên mọi ảnh sản phẩm -->
+        <a id="show-link" class="show-panel" href="#tat-ca-danh-muc" aria-live="polite" aria-atomic="true">
+          <span class="show-info"><b id="show-name">Khám phá giá nhóm</b><em id="show-price"></em></span>
+          <span class="show-go" aria-hidden="true">Xem →</span>
+        </a>
+      </div>
+      <div class="show-controls">
+        <button type="button" aria-label="Sản phẩm trước">←</button>
+        <div class="show-dots" role="presentation"></div>
+        <button type="button" aria-label="Sản phẩm sau">→</button>
+      </div>
+    </div>
+  </div>
 </section>
    <section class="section products-page-section">
     <div class="container">
