@@ -158,7 +158,8 @@ Nhóm 07 cảm ơn TS. Nguyễn Mạnh Tuấn đã hướng dẫn nhóm xây d�
 |---|---|
 | Không lấy được báo phí GHN | Kiểm tra kết nối dịch vụ thử nghiệm hoặc chọn phương án tính phí theo khu vực nếu có |
 | Trang quản trị người dùng | Có thể thay đổi vai trò. Chưa hỗ trợ khóa tài khoản hoặc xem lịch sử hoạt động từng tài khoản |
-| Quản lý người bán | Chưa hỗ trợ duyệt hoặc đình chỉ riêng từng gian hàng |
+| Quản lý người bán | Admin có thể duyệt, đình chỉ hoặc mở lại từng shop sau khi áp dụng [migration duyệt gian hàng](webuy-backend-nhi/supabase/migrations/20261219000100_webuy_store_moderation.sql). Script được lưu trong GitHub, chưa áp dụng lên Supabase Cloud. Shop cũ giữ trạng thái hoạt động, shop mới chờ duyệt. Khi được mở lại, shop cần đăng lại sản phẩm đã ẩn. |
+| Báo cáo CSV | Admin xuất chỉ số theo kỳ trên trang Tổng quan. Kênh người bán tính tiền hàng trước giảm giá, không gồm vận chuyển, chỉ tính đơn PAID và PAID_DEMO trong tối đa 100 đơn mới nhất. |
 | Chạy trên hai tài khoản trong cùng trình duyệt | Dùng hai hồ sơ trình duyệt riêng để tránh dùng chung phiên đăng nhập |
 
 [Hướng dẫn các phiên bản trước và các ca kiểm tra thủ công](https://github.com/KienNguyen1504/ueh-ecommerce-webuy-project/blob/53b801b70f184ab9c65a21c96df365dffad71764/README.md)
