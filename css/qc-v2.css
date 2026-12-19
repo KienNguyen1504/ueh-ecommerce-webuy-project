@@ -241,7 +241,7 @@ div.catalog-toolbar .catalog-advanced label.hub-check:has(input:checked){border-
 .admin-funnel li small { font-size: 12px; color: var(--color-text-muted, #5b665f); }
 @media (max-width: 640px) { .admin-funnel { grid-template-columns: 1fr; } }
 
-.feature-page .smart-match {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:center;gap:22px 34px;padding:clamp(20px,3vw,42px);background:#fff;border:1px solid #d7e9cd;border-radius:24px;box-shadow:0 12px 29px #1945200a}
+.feature-page .smart-match {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:start;gap:22px 34px;padding:clamp(20px,3vw,42px);background:#fff;border:1px solid #d7e9cd;border-radius:24px;box-shadow:0 12px 29px #1945200a}
 .smart-match .smart-match-head {display:block}
 .smart-match .smart-match-head h2 {font-size:clamp(26px,2.4vw,38px);margin:7px 0}
 .smart-match .smart-match-head p {color:#48614c}
