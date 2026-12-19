@@ -125,3 +125,18 @@ button.delivery-action:disabled { cursor:wait; opacity:.6; }
 .order-route.route-alert .route-heading strong { color:#972d24; background:#fff0e9 }
 .order-route .route-step.is-now { color:var(--route-accent) }
 .order-route .route-step.is-next { color:#53655e }
+
+#my-account-orders {background:#f4f8f4}
+#wb-account-orders .wb-order-list {display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin:20px 0 0}
+#wb-account-orders .wb-order-list > li {background:white;border:1px solid #d0dfd5;border-radius:18px;padding:0 clamp(14px,2vw,24px) 16px;box-shadow:0 5px 14px #17372309}
+#wb-account-orders .wb-order-list > li > a {margin:0;padding:16px 0;border:none;border-radius:0;border-bottom:1px solid #e1e9e4;gap:12px 16px;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+#wb-account-orders .wb-order-list > li > a:hover .wb-order-ref {text-decoration:underline;text-underline-offset:4px}
+#wb-account-orders .wb-order-list > li > a > span:not(.wb-status) {font-weight:700;color:#193e2d;font-variant-numeric:tabular-nums}
+#wb-account-orders .wb-order-list time {justify-self:end}
+#wb-account-orders .wb-order-list .order-route {margin:18px 0 4px}
+#wb-account-orders .account-delivery {border-top:1px dashed #c6d9cd;padding:14px 0 0;margin:14px 0 0;overflow-wrap:anywhere}
+@media(max-width:640px){
+ #wb-account-orders .wb-order-list {gap:16px}
+ #wb-account-orders .wb-order-list > li > a {grid-template-columns:minmax(0,1fr);justify-items:start;gap:8px}
+ #wb-account-orders .wb-order-list time {justify-self:start}
+}
