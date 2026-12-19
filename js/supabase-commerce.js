@@ -230,16 +230,16 @@
 
   function renderCart() {
     const list = byId('cart-items');
-    list.innerHTML = !session ? `<div class="empty-panel"><span class="empty-emoji">🔐</span><h2>Đăng nhập để xem giỏ hàng</h2><p>Giỏ hàng và các suất mua chung được lưu theo tài khoản của bạn.</p>${loginLink()}</div>` : cart.items.map(item => `<article class="cart-item ${item.kind === 'group' ? (item.available ? 'is-ready' : 'is-blocked') : 'is-retail'}">
+    list.innerHTML = !session ? `<div class="empty-panel"><h2>Đăng nhập để xem giỏ hàng</h2><p>Giỏ hàng và các suất mua chung được lưu theo tài khoản của bạn.</p>${loginLink()}</div>` : cart.items.map(item => `<article class="cart-item ${item.kind === 'group' ? (item.available ? 'is-ready' : 'is-blocked') : 'is-retail'}">
       <a class="cart-thumb" href="${esc(detailUrl(item.productId, item.groupId))}"><img data-product-image="${esc(item.productId)}" src="${esc(API.imageUrl(item.image, item.productId))}" alt=""></a>
-      <div class="cart-item-main"><span class="cart-kind">${item.kind === 'group' ? '👥 Mua chung' : '🛍️ Chưa chọn nhóm'}</span>
+      <div class="cart-item-main"><span class="cart-kind">${item.kind === 'group' ? 'Mua chung' : 'Chưa chọn nhóm'}</span>
       <a class="cart-item-title" href="${esc(detailUrl(item.productId, item.groupId))}">${esc(item.name)}</a>
-      <span class="cart-item-state">${item.kind === 'retail' ? 'Chọn một nhóm để nhận giá mua chung' : item.available ? '✓ Sẵn sàng đặt đơn' : 'Chưa thể đặt đơn'}</span>
+      <span class="cart-item-state">${item.kind === 'retail' ? 'Chọn một nhóm để nhận giá mua chung' : item.available ? 'Sẵn sàng đặt đơn' : 'Chưa thể đặt đơn'}</span>
       <div class="cart-item-bottom"><div class="qty-inline">
         <span>1 suất</span>
       </div>${groupAction('remove', item.id, 'Xóa khỏi giỏ')}</div></div>
       ${item.kind === 'retail' ? `<a class="cart-line-price cart-pick-group" href="${esc(detailUrl(item.productId, item.groupId))}">Chọn nhóm →</a>` : `<strong class="cart-line-price">${item.lineTotal == null ? '—' : money(item.lineTotal)}</strong>`}</article>`).join('')
-      || '<div class="empty-panel"><span class="empty-emoji">🧺</span><h2>Giỏ hàng của bạn đang trống</h2><p>Khám phá những món đồ bạn thích và rủ bạn bè mua chung nhé.</p><a class="btn btn-primary" href="products.html">Khám phá sản phẩm</a></div>';
+      || '<div class="empty-panel"><h2>Giỏ hàng của bạn đang trống</h2><p>Khám phá những món đồ bạn thích và rủ bạn bè mua chung nhé.</p><a class="btn btn-primary" href="products.html">Khám phá sản phẩm</a></div>';
     const ready = selectedItems();
     byId('cart-subtotal').textContent = money(ready.filter(item=>item.kind==='group').reduce((total, item) => total + item.lineTotal, 0));
     byId('cart-ready-count').textContent = ready.filter(item=>item.kind==='group').length + ' mục sẵn sàng';
