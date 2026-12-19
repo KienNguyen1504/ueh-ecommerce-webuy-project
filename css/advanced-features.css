@@ -389,3 +389,23 @@ dialog.notice-panel[open] {
   body.wbr-has-fab #weby-assistant .assistant-launch b { left:0 }
   body:not(.wbr-has-fab) #weby-assistant .assistant-launch b { right:0 }
 }
+
+/* Thông báo dùng cùng nền kem, cam và xanh chanh với ví Xu. */
+dialog.notice-panel[open] {background:#fff7eb;color:#15352a;border:2px solid #14352a;box-shadow:0 6px #14352a,0 24px 58px #14291b38}
+dialog.notice-panel header {padding:22px 20px;background:radial-gradient(circle at 97% -15%,#dbff48 0 88px,transparent 89px),#ff7000}
+dialog.notice-panel header h2 {font-size:clamp(22px,4vw,30px);color:white;text-shadow:0 2px #163529;flex-wrap:wrap}
+dialog.notice-panel header h2 small:not(:empty) {background:#e1ff53;color:#142f24;border:1px solid #193929;text-shadow:none}
+dialog.notice-panel header button {background:#096848;color:#fff;border:2px solid white;box-shadow:0 2px 0 #15352a;flex:none}
+dialog.notice-panel .notice-tabs {background:#fff7eb;padding:14px 16px 6px;gap:6px;flex-wrap:wrap;border:none}
+dialog.notice-panel .notice-tabs button {flex:1 1 auto;border-radius:50px;border:1px solid transparent;color:#193929;padding:8px 9px;min-height:38px}
+dialog.notice-panel .notice-tabs button[aria-pressed=true] {background:#deff49;color:#133124;border-color:#133124;box-shadow:0 2px #133124}
+dialog.notice-panel .notice-topic select {border-color:#adbaaf;color:#14352a}
+dialog.notice-panel .notice-list {background:white;padding:8px 12px}
+dialog.notice-panel .notice-list a {color:#16372b}
+dialog.notice-panel .notice-list a.unread {background:#f4ffce;border-left:3px solid #ff7000}
+dialog.notice-panel .notice-list .unread::after {background:#ff7000}
+dialog.notice-panel .notice-list a:hover {background:#fff1dd}
+dialog.notice-panel footer {background:#fff7eb;border-color:#e2daca;flex-wrap:wrap}
+dialog.notice-panel footer button {background:white;color:#14352a;border:1px solid #14352a}
+dialog.notice-panel footer button[data-notice-read] {background:#deff49;box-shadow:0 2px #14352a}
+dialog.notice-panel :is(button,select,a):focus-visible {outline:3px solid #205c47;outline-offset:2px}
