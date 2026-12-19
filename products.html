@@ -116,42 +116,20 @@
    </div>
   </header>
   <main id="main">
-   <section class="page-title-section">
-    <div class="container">
-     <div class="breadcrumb">
-      <a href="index.html">
-       Trang chủ
-      </a>
-      <span>
-       /
-      </span>
-      <span>
-       Sản phẩm
-      </span>
-     </div>
-     <div class="page-title-row">
-      <div>
-       <p class="eyebrow">
-        <span>
-        </span>
-        Kh&aacute;m ph&aacute; c&ugrave;ng WeBuy
-       </p>
-       <h1>
-        Sản phẩm <span class="ph-hl">mua chung</span>
-       </h1>
-       <p>
-        So sánh giá lẻ với giá nhóm và tìm những nhóm còn chỗ gần bạn.
-       </p>
-      </div>
-      <div class="ph-art" aria-hidden="true">
-       <span class="ph-card"><img src="images/product-01.webp" alt=""></span>
-       <span class="ph-card"><img src="images/product-07.webp" alt=""></span>
-       <span class="ph-card"><img src="images/product-06.webp" alt=""></span>
-       <span class="ph-badge">Giá mua chung</span>
-      </div>
-     </div>
-    </div>
-   </section>
+   <section class="showcase" aria-label="Sản phẩm nổi bật" aria-roledescription="trình chiếu">
+ <div class="container showcase-inner">
+  <div class="showcase-copy">
+   <p class="showcase-label">WeBuy chọn cho bạn</p>
+   <h1>Sản phẩm mua chung</h1>
+   <div aria-live="polite" aria-atomic="true"><h2 id="show-name">Khám phá giá nhóm</h2><p id="show-price"></p></div>
+   <a id="show-link" href="#tat-ca-danh-muc">Xem danh mục</a>
+  </div>
+  <div class="show-wheel">
+    <button class="show-disc" type="button" aria-label="Chuyển sang sản phẩm tiếp theo"><img src="images/product-07.webp" alt=""></button>
+    <div class="show-controls"><button type="button" aria-label="Sản phẩm trước">←</button><span></span><button type="button" aria-label="Sản phẩm sau">→</button></div>
+  </div>
+ </div>
+</section>
    <section class="section products-page-section">
     <div class="container">
      <!-- Toàn bộ danh mục: sinh từ WEBUY_CATEGORIES (js/catalog-render.js), lọc qua data-filter (js/app.js) -->

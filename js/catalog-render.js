@@ -89,3 +89,37 @@
     window.addEventListener('load', () => document.getElementById('tat-ca-danh-muc')?.focus({ preventScroll: true }), { once: true });
   }
 })();
+
+/* Lấy tên, giá và ảnh từ cùng danh mục với lưới bên dưới. */
+(() => {
+  const root = document.querySelector('.showcase');
+  if (!root) return;
+  let index = 0, animation;
+  const disc = root.querySelector('.show-disc');
+  const image = disc.querySelector('img');
+  const link = root.querySelector('#show-link');
+  function show(step) {
+    const list = (window.WEBUY_PRODUCTS || []).filter(p => p.image && Number(p.group)>0);
+    if (!list.length) return;
+    index = (index + step + list.length) % list.length;
+    const product = list[index];
+    root.querySelector('#show-name').textContent = product.name;
+    root.querySelector('#show-price').textContent = 'Giá nhóm từ ' + Number(product.group).toLocaleString('vi-VN') + ' đ';
+    root.querySelector('.show-controls span').textContent = (index+1)+' / '+list.length;
+    link.href = 'product-detail.html?id=' + encodeURIComponent(product.id);
+    link.textContent = 'Xem sản phẩm →';
+    image.src = product.image;
+    image.alt = product.name;
+    animation?.cancel();
+    if (step && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      animation = image.animate([{opacity:.1,transform:'rotate('+step*55+'deg) scale(.58)'},{opacity:1,transform:'rotate(0deg) scale(1)'}],{duration:550,easing:'cubic-bezier(.18,.8,.24,1)'});
+  }
+  disc.onclick = () => show(1);
+  root.querySelectorAll('.show-controls button').forEach((b,i)=> b.onclick = () => show(i?1:-1));
+  let start;
+  disc.addEventListener('touchstart',e=>start=e.touches[0].clientX,{passive:true});
+  disc.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-start;if(Math.abs(dx)>48){e.preventDefault();show(dx<0?1:-1)}},{passive:false});
+  show(0);
+  let source = window.WEBUY_PRODUCTS;
+  new MutationObserver(()=>{if(source !== window.WEBUY_PRODUCTS){source=window.WEBUY_PRODUCTS;show(0)}}).observe(document.getElementById('product-grid'),{childList:true});
+})();
