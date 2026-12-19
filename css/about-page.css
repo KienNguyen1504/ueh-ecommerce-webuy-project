@@ -381,7 +381,7 @@ body.about-v2{background:#fff;overflow-x:hidden}
 
 .about-v2 .ab-vgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .about-v2 .ab-vcard{min-height:340px;aspect-ratio:auto}
-.about-v2 .ab-vcard:is(:hover,.is-open) .ab-vbody h3{font-family:Georgia,serif;font-style:italic;font-size:26px}
+
 .about-v2 .ab-vcard:is(:hover,.is-open) .ab-vbody p{max-height:240px;text-align:left;line-height:1.55}
 @media(max-width:1050px){.about-v2 .ab-vgrid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:570px){.about-v2 .ab-vgrid{grid-template-columns:1fr}}
