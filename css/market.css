@@ -124,13 +124,62 @@ body.wi-story-open{overflow:hidden!important}
   #wb-intro .wi-final-emblem{height:95px;width:95px;margin-bottom:6px;font-size:95px}
   #wb-intro .wi-action{min-height:46px;margin-top:14px}
 }
-/* Keep the final call-to-action fully painted immediately; no dark transition frame. */
-#wb-intro .wi-stage[data-wi-stage="3"]{animation:none!important;opacity:1!important;visibility:visible!important;transform:none!important;filter:none!important}
-#wb-intro .wi-stage[data-wi-stage="3"] .wi-title,#wb-intro .wi-stage[data-wi-stage="3"] .wi-description,#wb-intro .wi-stage[data-wi-stage="3"] .wi-action{opacity:1!important;visibility:visible!important;filter:none!important}
 @media(prefers-reduced-motion:reduce){
   #wb-intro .wi-stage,#wb-intro .wi-friend,#wb-intro .wi-orbit-b,#wb-intro .wi-glow,#wb-intro .wi-float-tag,#wb-intro .wi-art-halo,#wb-intro .wi-final-emblem,#wb-intro .wi-group-track span{animation:none!important;transition:none!important;filter:none!important}
   #wb-intro .wi-group-track span{transform:none}
 }
+
+/* Tap-anywhere story: safe viewport layout, with each scene timed by entrance.js. */
+#wb-intro[open]{display:block;animation:none!important;opacity:1!important;transform:none!important;visibility:visible!important}
+#wb-intro{height:100dvh;touch-action:none;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+#wb-intro:focus{outline:none}
+#wb-intro .wi-top{align-items:center}
+#wb-intro .wi-skip{background:transparent;border:0;border-radius:0;padding:10px 2px;color:#e5f5df;box-shadow:none;font-size:13px;font-weight:650;text-decoration:underline;text-underline-offset:5px}
+#wb-intro .wi-skip:hover{background:transparent;color:#dfff78;transform:none}
+#wb-intro .wi-stages{padding:clamp(88px,11dvh,120px) clamp(18px,4vw,40px) clamp(48px,7dvh,65px)}
+#wb-intro .wi-stage{justify-content:center;animation:wi-reveal .55s cubic-bezier(.17,.7,.24,1) both}
+#wb-intro .wi-stage[data-wi-stage="0"]{justify-content:center}
+#wb-intro .wi-eyebrow{flex-shrink:0;margin-bottom:clamp(9px,1.7dvh,18px)}
+#wb-intro .wi-title{flex-shrink:0;font-size:clamp(36px,min(6.4vw,10dvh),94px)}
+#wb-intro .wi-stage[data-wi-stage="0"] .wi-title{font-size:clamp(36px,min(5.8vw,8.7dvh),84px)}
+#wb-intro .wi-description{flex-shrink:0;line-height:1.5;margin-top:clamp(10px,2dvh,22px)}
+#wb-intro .wi-stage[data-wi-stage="0"] .wi-description{margin-top:clamp(10px,1.9dvh,18px)}
+#wb-intro .wi-hero-art{display:grid;place-items:center;position:relative;flex:0 1 auto;width:min(100%,610px);height:clamp(135px,36dvh,340px);min-height:0;margin:clamp(14px,2.2dvh,22px) auto 0;isolation:isolate}
+#wb-intro .wi-art-halo{left:50%;top:50%;width:auto;height:94%;aspect-ratio:1;transform:translate(-50%,-50%);animation:none;box-shadow:0 0 65px #bafa4e45}
+#wb-intro .wi-hero-art img{position:absolute;inset:auto;left:50%;top:50%;bottom:auto;max-width:100%;width:auto;height:100%;object-fit:contain;transform:translate(-50%,-50%);mask-image:none;-webkit-mask-image:none;filter:drop-shadow(0 14px 18px #002c2570)}
+#wb-intro .wi-tag-left{left:0;top:50%}
+#wb-intro .wi-tag-right{right:0;top:32%}
+#wb-intro .wi-hint{position:absolute;z-index:5;bottom:clamp(14px,2.6dvh,26px);left:18px;right:18px;text-align:center;margin:0;font-size:12px;font-weight:650;letter-spacing:.04em;color:#c9e8d0;pointer-events:none}
+#wb-intro .wi-picks{flex:0 1 auto;min-height:0}
+#wb-intro .wi-friends{flex-shrink:0}
+#wb-intro .wi-group-track{flex-shrink:0}
+#wb-intro .wi-final-emblem{flex-shrink:0}
+@media(max-width:640px){
+  #wb-intro .wi-stages{padding:86px 18px 48px}
+  #wb-intro .wi-title{font-size:clamp(30px,min(8.8vw,7.2dvh),52px)}
+  #wb-intro .wi-stage[data-wi-stage="0"] .wi-title{font-size:clamp(30px,min(8.8vw,7.2dvh),49px)}
+  #wb-intro .wi-description{font-size:14px}
+  #wb-intro .wi-hero-art{height:clamp(120px,35dvh,260px);width:100%}
+  #wb-intro .wi-float-tag{display:none}
+  #wb-intro .wi-pick{gap:4px}
+  #wb-intro .wi-pick img{height:clamp(65px,15dvh,130px)}
+  #wb-intro .wi-hint{font-size:11px}
+}
+@media(max-height:600px){
+  #wb-intro .wi-stages{padding-top:70px;padding-bottom:38px}
+  #wb-intro .wi-top{top:12px}
+  #wb-intro .wi-title,#wb-intro .wi-stage[data-wi-stage="0"] .wi-title{font-size:clamp(25px,min(6vw,8.6dvh),60px)}
+  #wb-intro .wi-description{font-size:13px;margin-top:8px}
+  #wb-intro .wi-hero-art{height:clamp(95px,32dvh,200px);margin-top:12px}
+  #wb-intro .wi-eyebrow{margin-bottom:7px}
+  #wb-intro .wi-hint{bottom:10px}
+  #wb-intro .wi-final-emblem{width:76px;height:76px;font-size:76px}
+  #wb-intro .wi-friend{width:75px;height:75px}
+}
+@media(prefers-reduced-motion:reduce){
+  #wb-intro .wi-stage{animation:none!important}
+}
+
 .market-link,#wb-replay{color:#14692b;background:transparent;border:none;cursor:pointer;padding:9px;font-size:15px;font-weight:750;text-decoration:underline;text-underline-offset:4px}
 
 /* Home bulletin */
@@ -215,7 +264,7 @@ body.wi-story-open{overflow:hidden!important}
   .market-link,#wb-replay {font-size:14px;padding-inline:6px}
 }
 @media(prefers-reduced-motion:no-preference){
-  #wb-intro[open] {animation:launch-out .7s 5.45s ease-in both}
+
   .launch-brand {animation:launch-word 1.3s cubic-bezier(.2,.8,.26,1.18) both}
   .launch-cast {animation:launch-rise 1.4s .5s cubic-bezier(.16,.8,.28,1.16) both}
   .launch-halo {animation:launch-turn 6.2s linear both}
