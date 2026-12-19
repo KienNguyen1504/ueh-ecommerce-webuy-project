@@ -33,26 +33,72 @@
 <link rel="stylesheet" href="css/market.css?v=lime1912">
 </head>
  <body class="home">
-  <dialog id="wb-intro" aria-label="Chào mừng đến WeBuy">
-    <div class="launch-scene" aria-hidden="true">
-      <div class="launch-halo"></div>
-      <div class="launch-brand">We<span>Buy</span></div>
-      <div class="launch-cast">
-        <i>Xu</i><i>%</i><i>✦</i><i>✦</i>
-        <img width="288" height="288" alt="">
-        <div class="launch-base"></div>
+  <!-- WeBuy story entrance: visitor controls every transition. -->
+  <dialog id="wb-intro" aria-label="Khám phá câu chuyện WeBuy" aria-modal="true">
+    <div class="wi-world">
+      <div class="wi-grain" aria-hidden="true"></div>
+      <div class="wi-orbit wi-orbit-a" aria-hidden="true"></div>
+      <div class="wi-orbit wi-orbit-b" aria-hidden="true"></div>
+      <div class="wi-glow wi-glow-one" aria-hidden="true"></div>
+      <div class="wi-glow wi-glow-two" aria-hidden="true"></div>
+      <div class="wi-top">
+        <div class="wi-logo" aria-label="WeBuy">We<span>Buy</span><small>THE GROUP BUYING EXPERIENCE</small></div>
+        <button type="button" class="wi-skip" data-wi-exit>Bỏ qua intro <span aria-hidden="true">↗</span></button>
       </div>
-      <div class="launch-line">Mua chung, giá tốt hơn</div>
-      <ol class="launch-steps">
-        <li><b>1</b>Chọn món yêu thích</li>
-        <li><b>2</b>Rủ bạn vào nhóm</li>
-        <li><b>3</b>Cùng nhận giá nhóm</li>
-      </ol>
-      <div class="launch-progress"><span></span></div>
+      <div class="wi-stages" aria-live="polite">
+        <section class="wi-stage is-active" data-wi-stage="0" aria-labelledby="wi-heading-0">
+          <p class="wi-eyebrow"><span class="wi-pip"></span> CHÀO MỪNG ĐẾN VỚI WEBUY</p>
+          <h2 id="wi-heading-0" class="wi-title">Một mình mua sắm.<br><em>Cả hội tiết kiệm.</em></h2>
+          <p class="wi-description">Một món đồ bạn thích. Một hội bạn cùng gu. Và một mức giá tốt hơn khi chúng ta ở cạnh nhau.</p>
+          <div class="wi-hero-art" aria-hidden="true">
+            <span class="wi-art-halo"></span>
+            <img src="images/hero/doi-ban-tach-nen.png" alt="" width="520" height="520" decoding="async">
+            <span class="wi-float-tag wi-tag-left">✦ MUA CÙNG NHAU</span>
+            <span class="wi-float-tag wi-tag-right">GIÁ TỐT HƠN ↗</span>
+          </div>
+          <button type="button" class="wi-action" data-wi-next>Bắt đầu khám phá <span aria-hidden="true">→</span></button>
+        </section>
+        <section class="wi-stage" data-wi-stage="1" hidden aria-labelledby="wi-heading-1">
+          <p class="wi-eyebrow"><span class="wi-pip"></span> CHẶNG 01 / CHỌN MÓN</p>
+          <h2 id="wi-heading-1" class="wi-title">Gu của bạn.<br><em>Niềm vui của hội.</em></h2>
+          <p class="wi-description">Chạm vào một món đồ bạn thích để bắt đầu hành trình mua chung.</p>
+          <div class="wi-picks" role="group" aria-label="Chọn sản phẩm yêu thích">
+            <button type="button" class="wi-pick" data-wi-pick="Balo" aria-label="Chọn balo"><img src="images/product-01.webp" alt="" loading="lazy"><span>Balo <b>↗</b></span></button>
+            <button type="button" class="wi-pick" data-wi-pick="Áo thun" aria-label="Chọn áo thun"><img src="images/categories/ao-thun.webp" alt="" loading="lazy"><span>Áo thun <b>↗</b></span></button>
+            <button type="button" class="wi-pick" data-wi-pick="Đồ điện tử" aria-label="Chọn đồ điện tử"><img src="images/categories/dien-tu.webp" alt="" loading="lazy"><span>Đồ công nghệ <b>↗</b></span></button>
+          </div>
+          <p class="wi-tip">Chọn một món để tiếp tục <span aria-hidden="true">↑</span></p>
+        </section>
+        <section class="wi-stage" data-wi-stage="2" hidden aria-labelledby="wi-heading-2">
+          <p class="wi-eyebrow"><span class="wi-pip"></span> CHẶNG 02 / RỦ HỘI</p>
+          <h2 id="wi-heading-2" class="wi-title">Rủ thêm một người.<br><em>Vui thêm một phần.</em></h2>
+          <p class="wi-description">Bạn đã chọn <strong id="wi-selected">món yêu thích</strong>. Giờ thì tập hợp hội bạn để cùng săn giá tốt!</p>
+          <div class="wi-friends" aria-label="Minh họa nhóm mua 3 thành viên">
+            <span class="wi-friend"><span>YOU</span><small>01</small></span>
+            <span class="wi-friend"><span>+1</span><small>02</small></span>
+            <span class="wi-friend"><span>+1</span><small>03</small></span>
+          </div>
+          <div class="wi-group-track"><span></span></div>
+          <p class="wi-group-caption">3 NGƯỜI · 1 NHÓM · CÙNG MUA GIÁ TỐT</p>
+          <button type="button" class="wi-action" data-wi-next>Tập hợp đủ hội <span aria-hidden="true">→</span></button>
+        </section>
+        <section class="wi-stage wi-final" data-wi-stage="3" hidden aria-labelledby="wi-heading-3">
+          <p class="wi-eyebrow"><span class="wi-pip"></span> CHẶNG 03 / CÙNG TIẾT KIỆM</p>
+          <div class="wi-final-emblem" aria-hidden="true">✳<span>₫</span></div>
+          <h2 id="wi-heading-3" class="wi-title">Cùng mua.<br><em>Cùng có lợi.</em></h2>
+          <p class="wi-description">Đủ hội, đúng món, nhận giá nhóm. Hành trình WeBuy của bạn bắt đầu từ đây.</p>
+          <button type="button" class="wi-action wi-enter" data-wi-exit>Vào thế giới WeBuy <span aria-hidden="true">↗</span></button>
+          <p class="wi-tip">Khám phá sản phẩm · Tạo nhóm · Rủ bạn bè</p>
+        </section>
+      </div>
+      <div class="wi-bottom">
+        <button type="button" class="wi-back" data-wi-back aria-label="Quay lại bước trước" disabled>← Quay lại</button>
+        <div class="wi-dots" aria-label="Tiến độ intro"><span class="is-active"></span><span></span><span></span><span></span></div>
+        <span class="wi-count"><strong id="wi-count">01</strong> / 04</span>
+      </div>
     </div>
-    <button type="button">Bỏ qua →</button>
   </dialog>
-  <script src="js/entrance.js?v=3" defer></script>
+  <script src="js/entrance.js?v=story20261219" defer></script>
   <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
 
   <div class="announcement">
