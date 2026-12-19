@@ -10,7 +10,8 @@ a.wb-entry:hover { transform:translateY(-3px); background:#f2ffb3 }
 .policy-nav a[href="#hoi-dap"] span { color:inherit }
 #cong-dong, #cong-dong .cm-card { scroll-margin-top:185px }
 #hoi-dap { border:0; padding:0; margin-top:52px }
-#cong-dong .ab-wrap { max-width:1120px }
+.about-v2 .ab-who{padding-bottom:20px}
+.about-v2 #cong-dong{padding-top:20px}
 .wb-stage {
   position:relative; isolation:isolate; display:grid; grid-template-columns:56% 44%;
   align-items:center; overflow:hidden; border-radius:30px; container-type:inline-size;
