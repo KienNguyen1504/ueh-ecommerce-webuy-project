@@ -221,12 +221,12 @@ body .cart-layout .cart-summary>:is(h2,.eyebrow,#cart-ready-count) {background:#
 .show-controls button:hover {background:#165626;color:white}
 @media(max-width:720px){.showcase-inner{grid-template-columns:1fr;gap:25px;text-align:center}.showcase h1{max-width:none;font-size:36px;margin:0 auto 10px}.show-wheel{width:min(72vw,310px)}.showcase-label{margin-bottom:8px}#show-price{margin-bottom:10px;font-size:17px}}
 
-.feature-page .group-cover.feature-hero {background:#fff1d4;display:grid;grid-template-columns:1fr 1fr;gap:0;align-items:stretch;padding:0;border-radius:28px;overflow:hidden}
-.feature-page .group-cover.feature-hero>div {padding:clamp(24px,4vw,60px);align-self:center}
-.feature-page .group-cover.feature-hero img {width:100%;height:100%;max-height:355px;object-fit:cover;object-position:50% 68%;mask-image:linear-gradient(90deg,transparent,#000 24%)}
-.feature-page .group-cover.feature-hero h1 {font-size:clamp(36px,4vw,64px);color:#174225}
-.feature-page .group-cover.feature-hero p {margin:14px 0 24px}
-@media(max-width:700px){.feature-page .group-cover.feature-hero{grid-template-columns:1fr}.feature-page .group-cover.feature-hero img{height:180px;mask-image:linear-gradient(transparent,#000 25%)}}
+
+
+
+
+
+
 
 body .about-v2 .ab-hero,.about-v2.ab-hero,body.about-v2 .ab-hero{background:linear-gradient(100deg,rgba(236,82,0,.9),rgba(255,110,10,.72) 30%,rgba(255,130,30,.3) 46%,transparent 60%),url('../images/hero/hero-bg-orbs.webp') center/cover no-repeat #ffb265!important;padding-bottom:92px}
 .ab-people{width:100%;max-height:520px;object-fit:contain;align-self:end}
