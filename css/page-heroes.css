@@ -227,3 +227,9 @@ body .cart-layout .cart-summary>:is(h2,.eyebrow,#cart-ready-count) {background:#
 .feature-page .group-cover.feature-hero h1 {font-size:clamp(36px,4vw,64px);color:#174225}
 .feature-page .group-cover.feature-hero p {margin:14px 0 24px}
 @media(max-width:700px){.feature-page .group-cover.feature-hero{grid-template-columns:1fr}.feature-page .group-cover.feature-hero img{height:180px;mask-image:linear-gradient(transparent,#000 25%)}}
+
+body .about-v2 .ab-hero,.about-v2.ab-hero,body.about-v2 .ab-hero{background:linear-gradient(100deg,rgba(236,82,0,.9),rgba(255,110,10,.72) 30%,rgba(255,130,30,.3) 46%,transparent 60%),url('../images/hero/hero-bg-orbs.webp') center/cover no-repeat #ffb265!important;padding-bottom:92px}
+.ab-people{width:100%;max-height:520px;object-fit:contain;align-self:end}
+body .ab-hero .ab-hero-grid :is(h1,h1 span,.ab-hero-text,.ab-eyebrow){color:#321c0f!important}
+body .ab-hero .ab-hero-grid .ab-line.is-hl span{color:#124629!important}
+@media(max-width:740px){.ab-people{max-height:260px}}
