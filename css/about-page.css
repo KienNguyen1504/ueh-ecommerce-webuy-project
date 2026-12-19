@@ -370,3 +370,11 @@ body.about-v2{background:#fff;overflow-x:hidden}
 .about-v2 .ab-hero h1 .ab-hl::after { background:#ffd58d; bottom:.08em; height:.23em }
 .about-v2 #cong-dong .wb-space i { color:#356232 }
 .about-v2 .ab-values .ab-eyebrow span { background:#d7f67b }
+
+.ab-join{position:relative;z-index:3;width:min(760px,92%);margin:-64px auto 36px;background:white;padding:clamp(20px,4vw,42px);border-radius:24px;text-align:center;box-shadow:0 14px 44px #6a320c19}
+.ab-join form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:18px;margin:22px 0}
+.ab-join label{text-align:left;font-weight:700;font-size:14px}
+.ab-join input{display:block;margin-top:6px;width:100%;padding:13px;border:1px solid #cbd8ce;border-radius:10px;background:#f8fbf8}
+.ab-join button{grid-column:1/-1;justify-self:center}
+.ab-join a{color:#984000;text-decoration:underline}
+.ab-join[hidden]{display:none}
