@@ -387,7 +387,7 @@ body.about-v2{background:#fff;overflow-x:hidden}
 @media(max-width:570px){.about-v2 .ab-vgrid{grid-template-columns:1fr}}
 
 .about-v2 .ab-hero-grid{padding-bottom:10px}
-.about-v2 #ab-stats{margin-top:28px;background:#f0f8e9;border-radius:22px}
+.about-v2 #ab-stats{margin:28px auto 42px;background:#f0f8e9;border-radius:22px}
 .about-v2 #ab-stats .ab-stat{border-color:#d4eac8}
 .about-v2 #ab-stats strong,.about-v2 #ab-stats small{color:#146335}
 .about-v2 #ab-stats .ab-stat>span{color:#23382b}
