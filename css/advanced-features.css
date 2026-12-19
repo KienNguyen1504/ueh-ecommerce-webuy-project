@@ -374,20 +374,8 @@ dialog.notice-panel[open] {
   body .wbr-fab-main { animation:none; filter:drop-shadow(0 5px 7px #17341d25) }
   body .wbr-fab-close { width:25px; height:25px; top:-10px; right:-3px }
   body .wbr-fab-dot { width:12px; height:12px }
-  #weby-assistant .assistant-launch { padding:0; justify-content:center; width:54px; height:54px; background:#214d33 }
-  #weby-assistant .assistant-launch span { font-size:25px }
-  #weby-assistant .assistant-launch b {
-    position:absolute;
-    bottom:calc(100% + 8px);
-    min-width:max-content;
-    padding:7px 12px;
-    border-radius:10px;
-    background:#214d33;
-    visibility:hidden;
-  }
-  #weby-assistant .assistant-launch:is(:hover,:focus-visible)[aria-expanded=false] b { visibility:visible }
-  body.wbr-has-fab #weby-assistant .assistant-launch b { left:0 }
-  body:not(.wbr-has-fab) #weby-assistant .assistant-launch b { right:0 }
+  #weby-assistant .assistant-launch {min-height:50px;padding:0 18px}
+  #weby-assistant .assistant-launch span {font-size:22px}
 }
 
 /* Thông báo dùng cùng nền kem, cam và xanh chanh với ví Xu. */
@@ -409,3 +397,8 @@ dialog.notice-panel footer {background:#fff7eb;border-color:#e2daca;flex-wrap:wr
 dialog.notice-panel footer button {background:white;color:#14352a;border:1px solid #14352a}
 dialog.notice-panel footer button[data-notice-read] {background:#deff49;box-shadow:0 2px #14352a}
 dialog.notice-panel :is(button,select,a):focus-visible {outline:3px solid #205c47;outline-offset:2px}
+
+#weby-assistant .assistant-launch {display:inline-flex;align-items:center;gap:8px;width:auto;background:#174e37;color:white;box-shadow:0 5px 16px #082d252b}
+#weby-assistant .assistant-launch b {display:inline;position:static;visibility:visible;white-space:nowrap;font-size:14px;color:white}
+#weby-assistant .assistant-launch span {color:#deff50}
+@media(max-width:600px){#weby-assistant .assistant-launch {gap:5px;padding:0 11px}#weby-assistant .assistant-launch b {font-size:12px}}
