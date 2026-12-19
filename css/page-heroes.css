@@ -245,3 +245,11 @@ body.about-v2 .ab-hero .ab-btn-line{background:#fff;color:#17522f;border-color:w
 }
 .showcase + .products-page-section #tat-ca-danh-muc{margin-top:0}
 .showcase .show-controls{gap:8px}
+
+.showcase .showcase-inner{grid-template-columns:minmax(0,1.17fr) minmax(0,1fr)}
+.showcase .showcase-copy{min-width:0;container-type:inline-size}
+.showcase .showcase-copy h1{max-width:none;white-space:nowrap;font-size:min(8.6cqw,68px);line-height:1.15;letter-spacing:-.04em}
+.show-info{background:#fffdf4;padding:18px 24px;width:fit-content;max-width:100%;margin:0 0 22px;border-radius:6px 20px 20px 6px;border-left:5px solid #ddff51;box-shadow:0 10px 28px -16px #8d450b70}
+body .showcase .show-info #show-name{color:#17452c!important;text-shadow:none;font-size:clamp(19px,2vw,28px);line-height:1.25}
+body .showcase .show-info #show-price{color:var(--wb-price)!important;text-shadow:none;font-size:clamp(17px,1.6vw,23px);font-weight:800;margin:0}
+@media(max-width:720px){.showcase .showcase-inner{grid-template-columns:minmax(0,1fr)}.show-info{margin:16px auto;padding:14px 18px}}
