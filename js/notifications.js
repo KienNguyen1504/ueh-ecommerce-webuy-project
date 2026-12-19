@@ -200,7 +200,8 @@
       .map(item => ({...item, read: item.messageId <= (cursors[item.group] || 0)}));
     items = [...chatItems, ...server.filter(item => flags[item.id] !== 'deleted'),
       ...localItems.map(item => ({...item, read: flags[item.id] === 'read'}))]
-      .sort((a,b) => Number(a.read) - Number(b.read) || (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
+      .sort((a,b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0)   // mới nhất lên đầu, bất kể đã đọc hay chưa
+      || Number(a.read) - Number(b.read));
     const unread = serverUnread + items.filter(item => !item.read && item.serverId == null).length;
     panel.querySelector('h2 small').textContent = unread ? `${unread} mới` : '';
     panel.querySelectorAll('[data-view]').forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.view === filter));
