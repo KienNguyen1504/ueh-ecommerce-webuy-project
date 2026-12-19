@@ -1,0 +1,25 @@
+-- Chỉ mục khóa ngoại cho các bảng có phát sinh truy vấn/quan hệ.
+CREATE INDEX IF NOT EXISTS "idx_fk_analytics_events_user_id" ON "public"."analytics_events" ("user_id");
+CREATE INDEX IF NOT EXISTS "idx_fk_buying_groups_bid_demand_id" ON "public"."buying_groups" ("bid_demand_id");
+CREATE INDEX IF NOT EXISTS "idx_fk_buying_groups_creator_id" ON "public"."buying_groups" ("creator_id");
+CREATE INDEX IF NOT EXISTS "idx_fk_cart_items_product_id" ON "public"."cart_items" ("product_id");
+CREATE INDEX IF NOT EXISTS "idx_fk_contact_messages_user_id" ON "public"."contact_messages" ("user_id");
+CREATE INDEX IF NOT EXISTS "idx_fk_content_feedback_user_id" ON "public"."content_feedback" ("user_id");
+CREATE INDEX IF NOT EXISTS "idx_fk_feature_ideas_user_id" ON "public"."feature_ideas" ("user_id");
+CREATE INDEX IF NOT EXISTS "idx_fk_idea_votes_user_id" ON "public"."idea_votes" ("user_id");
+CREATE INDEX IF NOT EXISTS "idx_fk_payment_transactions_user_id" ON "public"."payment_transactions" ("user_id");
+CREATE INDEX IF NOT EXISTS "idx_fk_policy_question_votes_user_id" ON "public"."policy_question_votes" ("user_id");
+CREATE INDEX IF NOT EXISTS "idx_fk_policy_questions_answered_by" ON "public"."policy_questions" ("answered_by");
+CREATE INDEX IF NOT EXISTS "idx_fk_product_reviews_order_id" ON "public"."product_reviews" ("order_id");
+CREATE INDEX IF NOT EXISTS "idx_fk_products_category_id" ON "public"."products" ("category_id");
+CREATE INDEX IF NOT EXISTS "idx_fk_seller_offers_product_id" ON "public"."seller_offers" ("product_id");
+CREATE INDEX IF NOT EXISTS "idx_fk_seller_offers_store_id" ON "public"."seller_offers" ("store_id");
+CREATE INDEX IF NOT EXISTS "idx_fk_shipping_quotes_user_id" ON "public"."shipping_quotes" ("user_id");
+CREATE INDEX IF NOT EXISTS "idx_fk_stock_holds_product_id" ON "public"."stock_holds" ("product_id");
+CREATE INDEX IF NOT EXISTS "idx_fk_stock_holds_user_id" ON "public"."stock_holds" ("user_id");
+CREATE INDEX IF NOT EXISTS "idx_fk_voucher_redemptions_user_id" ON "public"."voucher_redemptions" ("user_id");
+CREATE INDEX IF NOT EXISTS "idx_fk_webuy_store_reviews_reviewed_by" ON "public"."webuy_store_reviews" ("reviewed_by");
+CREATE INDEX IF NOT EXISTS "idx_fk_wishlist_items_product_id" ON "public"."wishlist_items" ("product_id");
+CREATE INDEX IF NOT EXISTS "idx_fk_joins_token" ON "wb_invites"."joins" ("token");
+CREATE INDEX IF NOT EXISTS "idx_fk_links_sender" ON "wb_invites"."links" ("sender");
+CREATE INDEX IF NOT EXISTS "idx_fk_members_sponsor" ON "wb_invites"."members" ("sponsor");
