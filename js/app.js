@@ -1081,6 +1081,10 @@ const normalizeSearchText = (text) =>
     } catch (error) {
       console.warn('WeBuy: không thể ghi nhận lần mở popup địa điểm trong phiên này.', error);
     }
-    if (shouldPrompt) window.setTimeout(openLocationModal, 0);
+    if (shouldPrompt) {
+      const intro = document.getElementById('wb-intro');
+      if (intro && intro.open) document.addEventListener('webuy:intro-done', () => window.setTimeout(openLocationModal, 250), { once: true });
+      else window.setTimeout(openLocationModal, 0);
+    }
   }
 })();
