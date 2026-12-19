@@ -361,7 +361,7 @@ body .site-footer :is(a,button):focus-visible {outline-color:#ddff68}
 .site-header .primary-nav .nav-item.is-active:after {background:#ff791e}
 .site-header .header-search button[type=submit] {background:var(--wb-citrus);color:var(--wb-citrus-ink)}
 body .app-modal .modal-close,body .muted,body .cart-pending-note {color:#4d6455}
-body .site-footer :is(h3,.brand-line,.footer-bottom a) {color:#214d21}
+body .site-footer :is(h3,.brand-line,.footer-bottom a) {color:#f3fff5}
 body .site-footer .footer-links a:hover {text-decoration:underline;text-underline-offset:4px}
 body :is(.product-card .fp-btn-main, #join-group-btn, #cart-checkout, .btn-primary.full-button, #qa-form .btn-primary, #cong-dong .btn-primary, .feature-page .feature-hero .btn-primary, .ab-hero .ab-btn-main, .auction .bid-panel .btn-primary):not(:disabled,.is-disabled,[aria-disabled="true"]) {
   background:var(--wb-citrus);color:var(--wb-citrus-ink);border-color:transparent;
