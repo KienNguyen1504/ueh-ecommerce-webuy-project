@@ -112,13 +112,20 @@
 
   function paintDots(total) {
     // một thanh tiến trình 3 giây + bộ đếm "03/24"; tạo lại thẻ để animation chạy lại từ đầu
-    dots.innerHTML = '<i class="is-on"></i><small>' + String(index + 1).padStart(2, '0') + '/' + String(total).padStart(2, '0') + '</small>';
+    dots.hidden = true;
   }
-  function show(step) {
+  let revision = 0;
+  async function show(step) {
     const list = items();
     if (!list.length) return;
     index = (index + step + list.length) % list.length;
     const product = list[index];
+    // Chỉ lượt chuyển mới nhất được cập nhật ảnh, tên và giá.
+    const turn = ++revision;
+    const ready = new Image();
+    ready.src = product.image;
+    try { await ready.decode(); } catch { return; }
+    if (turn !== revision) return;
     name.textContent = product.name;
     price.textContent = 'Giá nhóm từ ' + Number(product.group).toLocaleString('vi-VN') + ' đ';
     link.href = 'product-detail.html?id=' + encodeURIComponent(product.id);
@@ -131,11 +138,11 @@
     if (nextItem) new Image().src = nextItem.image;
     animation?.cancel();
     if (step && !reduce) {
-      animation = image.animate(
-        [{ opacity: .1, transform: 'translateX(' + step * 36 + 'px) scale(.82)' }, { opacity: 1, transform: 'none' }],
-        { duration: 520, easing: 'cubic-bezier(.18,.8,.24,1)' });
-      link.animate([{ opacity: .35, transform: 'translateX(-50%) translateY(8px)' }, { opacity: 1, transform: 'translateX(-50%)' }],
-        { duration: 420, easing: 'ease-out' });
+      // translate và scale độc lập với transform phóng to khi rê chuột.
+      animation = image.animate([
+        {opacity:0,translate:step*36+'px 0',scale:'.93'},
+        {opacity:1,translate:'0px 0',scale:'1'}
+      ],{duration:460,easing:'cubic-bezier(.22,.75,.2,1)'});
     }
   }
   function schedule() {
