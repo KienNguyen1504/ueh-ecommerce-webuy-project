@@ -503,7 +503,7 @@ body.home {--paper:#fffef9;--pine:#183724;--rust:#a9410b}
 .home .hero3d .hero3d-lead {font-weight:600}
 .home .hero3d .hero3d-eyebrow {background:#fff7df;color:#533010;border-color:#ffefc4}
 .home .hero3d .hero3d-pulse {background:#268034;box-shadow:none}
-.home .hero3d .hero-search-btn {background:#b63f00;color:white}
+.home .hero3d .hero-search-btn {background:var(--wb-citrus);color:white}
 
 /* The top image stays orange. Keep the title together and the actions on one line. */
 .home .hero3d { padding-block:clamp(32px,3vw,48px); border-radius:0 0 28px 28px }

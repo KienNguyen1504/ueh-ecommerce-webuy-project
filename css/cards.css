@@ -194,5 +194,5 @@ a.fp-media:focus-visible,a.near-photo:focus-visible{outline:3px solid var(--gree
   .hub-group-card .hub-card-action { font-size:13px }
 }
 
-body .product-card .fp-actions .fp-btn.fp-btn-main:not(:disabled,.is-disabled,[aria-disabled="true"]) {color:#fff!important;background:#c54600!important;box-shadow:0 4px 9px -5px #9e3c0066}
-body .product-card .fp-actions .fp-btn.fp-btn-main:not(:disabled,.is-disabled,[aria-disabled="true"]):hover {background:#a93700!important}
+body .product-card .fp-actions .fp-btn.fp-btn-main:not(:disabled,.is-disabled,[aria-disabled="true"]) {color:#fff!important;background:var(--wb-citrus)!important;box-shadow:0 4px 9px -5px #9e3c0066}
+body .product-card .fp-actions .fp-btn.fp-btn-main:not(:disabled,.is-disabled,[aria-disabled="true"]):hover {background:var(--wb-citrus-hover)!important}

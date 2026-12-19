@@ -202,5 +202,5 @@
 .wb-page .wb-auth-hero:before {background:#fff9cc9c}
 .wb-page .wb-auth-hero:after {background:#e0f5b8}
 .wb-page .wb-auth-hero li:before {background:#176d30;color:white}
-.wb-auth .wb-btn:is(.wb-btn-primary,.wb-btn-accent):enabled {background:var(--wb-citrus,#ff892e);color:#361803}
-.wb-auth .wb-btn:is(.wb-btn-primary,.wb-btn-accent):enabled:hover {background:#ff9b42}
+.wb-auth .wb-btn:is(.wb-btn-primary,.wb-btn-accent):enabled {background:var(--wb-citrus,#ff650a);color:white}
+.wb-auth .wb-btn:is(.wb-btn-primary,.wb-btn-accent):enabled:hover {background:var(--wb-citrus-hover)}

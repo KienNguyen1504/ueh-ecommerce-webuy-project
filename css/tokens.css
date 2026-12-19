@@ -11,10 +11,10 @@
 :root{
   /* ---------- 1. Bảng màu gốc ---------- */
   --wb-leaf:#74a741;
-  /* Cam dành cho nút hành động chính, đi cùng chữ nâu đậm. */
-  --wb-citrus:#ff913d;
-  --wb-citrus-hover:#ffab60;
-  --wb-citrus-ink:#331b08;
+  /* Cam dành cho nút hành động chính, đi cùng chữ trắng. */
+  --wb-citrus:#ff650a;
+  --wb-citrus-hover:#ff7417;
+  --wb-citrus-ink:#fff;
   --wb-citrus-shadow:0 5px 12px -6px #bb4c0066;
   --wb-meadow:linear-gradient(110deg,#f9fbe7,#e5f5b5 39%,#c3dd87 68%,#94b084);
   --wb-orchard:radial-gradient(ellipse at 76% 50%,#f4ffcbad,transparent 35%),var(--wb-meadow);
