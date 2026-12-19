@@ -1,7 +1,7 @@
 /* WeBuy | Trợ lý mua chung.
  *
  * Bản AI (mặc định khi chạy Supabase): gửi câu hỏi tới Edge Function "weby-chat", nơi Gemini đọc dữ liệu thật
- * (catalog, nhóm đang mở, voucher, phí ship, đơn/Xu của người hỏi) rồi trả lời. API key chỉ nằm trên server.
+ * (catalog, nhóm đang mở, đấu giá ngược, voucher, phí ship, đơn/Xu của người hỏi) rồi trả lời. API key chỉ nằm trên server.
  * Nếu function chưa deploy, chưa có key hoặc lỗi, trợ lý tự quay về bộ trả lời theo quy tắc bên dưới.
  * Tắt AI: đặt assistantAI: false trong js/api-config.js.
  *
@@ -188,7 +188,7 @@
     const a = api();
     if (a && a.groups && a.groups.listOpen) {
       try {
-        const res = await a.groups.listOpen({ pageSize: 60 });
+        const res = await a.groups.listOpen({ pageSize: 48 });
         const items = res.items || res.groups || [];
         return items.map(item => {
           const g = item.group || item, p0 = item.product || {};
@@ -197,7 +197,7 @@
           return { id: g.id, product: p, count, need, missing: Math.max(0, need - count), endsAt: Date.parse(g.endsAt),
             regionCode: g.regionCode || 'all', open: g.status === 'OPEN', mine: !!item.myReservation };
         });
-      } catch { /* rơi về dữ liệu trên trình duyệt */ }
+      } catch (e) { throw e; } // Không dùng dữ liệu demo trong chế độ thật.
     }
     return localGroups();
   }
@@ -205,7 +205,7 @@
   /* ------------------------------------------------------------------ Giao diện */
   const root = document.createElement('div');
   root.id = 'weby-assistant';
-  root.innerHTML = `<button class="assistant-launch" type="button" aria-label="Mở trợ lý mua chung" aria-expanded="false"><span aria-hidden="true">✦</span><b>Trợ lý WeBuy</b></button><section class="assistant-panel" hidden aria-label="Trợ lý mua chung"><header><div><strong>Trợ lý mua chung WeBuy</strong><small>Gợi ý theo catalog & nhóm đang mở</small></div><button type="button" class="assistant-close" aria-label="Đóng">×</button></header><div class="assistant-messages" aria-live="polite"></div><form class="assistant-form"><input name="question" placeholder="Hỏi về sản phẩm, nhóm, phí ship, Xu..." autocomplete="off" maxlength="200" required><button type="submit">Gửi</button></form><p class="assistant-disclaimer"></p></section>`;
+  root.innerHTML = `<button class="assistant-launch" type="button" aria-label="Mở trợ lý mua chung" aria-expanded="false"><span aria-hidden="true">✦</span><b>Trợ lý WeBuy</b></button><section class="assistant-panel" hidden aria-label="Trợ lý mua chung"><header><div><strong>Trợ lý mua chung WeBuy</strong><small>Tra cứu sản phẩm, nhóm mua & đấu giá ngược</small></div><button type="button" class="assistant-close" aria-label="Đóng">×</button></header><div class="assistant-messages" aria-live="polite"></div><form class="assistant-form"><input name="question" placeholder="Hỏi sản phẩm, nhóm, đấu giá, Xu..." autocomplete="off" maxlength="200" required><button type="submit">Gửi</button></form><p class="assistant-disclaimer"></p></section>`;
   const footer = document.querySelector('.site-footer');
   if (footer) footer.before(root);
   else document.body.append(root);
@@ -224,7 +224,7 @@
     messages.scrollTop = messages.scrollHeight;
   }
   const chips = list => `<div class="assistant-chips">${list.map(t => `<button type="button" class="assistant-chip" data-ask="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
-  const DEFAULT_CHIPS = ['Nhóm nào sắp đủ người?', 'Có 300k mua balo', 'Sản phẩm tiết kiệm nhất', 'Phí ship về Hà Nội', 'Có mã giảm giá không?', 'Mua chung là gì?'];
+  const DEFAULT_CHIPS = ['Có những cuộc đấu giá nào?', 'Nhóm nào sắp đủ người?', 'Có 300k mua balo', 'Sản phẩm tiết kiệm nhất', 'Phí ship về Hà Nội', 'Có mã giảm giá không?', 'Mua chung là gì?'];
 
   const productCard = (p, line2, line3, tag) => `<a class="assistant-product" href="product-detail.html?id=${encodeURIComponent(p.id)}"><img src="${esc(api()?.imageUrl(p.image, p.id) || p.image)}" alt=""><span><b>${esc(p.name)}</b><small>${esc(line2)}</small>${line3 ? `<small>${esc(line3)}</small>` : ''}${tag ? `<span class="ap-tag">${esc(tag)}</span>` : ''}</span><i>→</i></a>`;
   const groupLine = g => `${g.count}/${g.need} thành viên · ${g.missing ? `thiếu ${g.missing} người` : 'đã đủ'} · ${regionName(g.regionCode)} · ${timeLeft(g.endsAt - Date.now())}`;
@@ -260,7 +260,7 @@
         return `Phí ship theo khu vực nhận hàng:<ul><li>TP.HCM, Hà Nội: 18.000đ, miễn phí từ 299.000đ (~2 ngày)</li><li>Đà Nẵng, Hải Phòng, Cần Thơ, Huế: 25.000đ, miễn phí từ 399.000đ (~3 ngày)</li><li>Đồng Nai: 22.000đ, miễn phí từ 399.000đ (~3 ngày)</li><li>Tỉnh khác: 32.000đ, miễn phí từ 499.000đ (~5 ngày)</li></ul>Bạn hỏi kèm tỉnh (VD: “phí ship về Đà Nẵng”) để mình tính đúng khu vực.`;
       } },
     { id: 'pay', test: q => hasAny(q, ['thanh toan', 'tra tien', 'cod', 'chuyen khoan', 'the tin dung', 'momo', 'vnpay', 'zalopay']),
-      answer: () => `Đồ án dùng <b>cổng thanh toán sandbox</b> (mô phỏng, không trừ tiền thật). Sau khi đặt đơn bạn chọn kết quả thanh toán; máy chủ xác thực chữ ký và đúng số tiền rồi mới chuyển đơn sang <b>Đã thanh toán</b>. Ví điện tử thật như MoMo/VNPay chưa tích hợp.` },
+      answer: () => `Đồ án dùng <b>cổng thanh toán sandbox</b> (mô phỏng, không trừ tiền thật). Sau khi đặt đơn bạn chọn kết quả thanh toán; máy chủ xác thực chữ ký và đúng số tiền rồi mới chuyển đơn sang <b>Đã thanh toán</b>. VNPay Sandbox được dùng để mô phỏng, không thu tiền ngân hàng thật.` },
     { id: 'review', test: q => hasAny(q, ['danh gia', 'review', 'binh luan', 'nhan xet', 'cham sao']),
       answer: () => `Chỉ người đã mua và thanh toán sản phẩm mới viết được đánh giá (1–5 sao), mỗi sản phẩm một đánh giá, có thể sửa hoặc xóa. Mở trang chi tiết sản phẩm và kéo xuống mục <b>Đánh giá</b>.` },
     { id: 'seller', test: q => hasAny(q, ['ban hang', 'mo shop', 'dang ban', 'nguoi ban', 'kenh nguoi ban', 'seller']),
@@ -376,7 +376,7 @@
     const q = words(text);
     if (!q) return;
     if (/^(xin chao|chao|hi|hello|helo|alo|hey)( (ban|shop|em|ad|admin|webuy))?$/.test(q) || q === 'chao ban') {
-      return append('Chào bạn! Mình có thể tìm sản phẩm theo ngân sách, chỉ nhóm mua chung sắp đủ người, tính phí ship và giải thích Xu, voucher. Bạn muốn hỏi gì?' + chips(DEFAULT_CHIPS));
+      return append('Chào bạn! Mình có thể tìm sản phẩm, nhóm mua, đấu giá ngược, phí ship, Xu và voucher. Bạn muốn hỏi gì?' + chips(DEFAULT_CHIPS));
     }
     if (hasAny(q, ['cam on', 'thank', 'thanks', 'tks', 'ok cam on'])) return append('Không có gì nhé! Cần gì cứ hỏi mình tiếp.');
     if (hasAny(q, ['ban lam duoc gi', 'giup duoc gi', 'huong dan', 'tro giup', 'help', 'ban la ai'])) {
@@ -399,14 +399,14 @@
   function open() {
     panel.hidden = false; launch.setAttribute('aria-expanded', 'true'); showMode();
     loadGroups().catch(() => {}); // tải sẵn nhóm trong lúc người dùng gõ câu hỏi
-    if (!greeted) { greeted = true; append('Chào bạn! Bạn cần tìm món gì, ngân sách bao nhiêu, hay muốn xem nhóm nào sắp đủ người? Ví dụ: <b>có 300k mua balo</b>.' + chips(DEFAULT_CHIPS)); }
+    if (!greeted) { greeted = true; append('Chào bạn! Mình có thể tra cứu sản phẩm, nhóm đang mở, đấu giá ngược, voucher, phí ship và Xu từ WeBuy.' + chips(DEFAULT_CHIPS)); }
     panel.querySelector('input').focus();
   }
   launch.addEventListener('click', () => { if (panel.hidden) open(); else { panel.hidden = true; launch.setAttribute('aria-expanded', 'false'); } });
   root.querySelector('.assistant-close').addEventListener('click', () => { panel.hidden = true; launch.setAttribute('aria-expanded', 'false'); });
   /* ------------------------------------------------------------------ Trả lời bằng AI (Edge Function weby-chat) */
-  const DISCLAIMER_AI = 'Trợ lý dùng AI (Gemini) trên dữ liệu sản phẩm, nhóm và chính sách WeBuy. AI có thể nhầm, hãy kiểm tra lại giá ở trang sản phẩm.';
-  const DISCLAIMER_RULES = 'Trợ lý trả lời theo quy tắc dựa trên dữ liệu sản phẩm và nhóm của WeBuy; không tự xác nhận tồn kho.';
+  const DISCLAIMER_AI = 'Trợ lý tra cứu dữ liệu WeBuy: sản phẩm, nhóm, đấu giá ngược và chính sách. Kiểm tra giá và điều kiện cuối tại trang tương ứng.';
+  const DISCLAIMER_RULES = 'Trợ lý dự phòng: chỉ báo dữ liệu đã tra cứu được, không tự xác nhận tồn kho hay giá chốt.';
   let aiOff = window.WEBUY_API_CONFIG?.assistantAI === false;
   const aiEnabled = () => !aiOff && !!(api() && api().assistant);
   const disclaimer = root.querySelector('.assistant-disclaimer');
@@ -433,28 +433,23 @@
   /* Câu hỏi về dữ liệu riêng của người dùng (đơn, ví Xu, nhóm của tôi) hoặc câu nối tiếp hội thoại: để AI trả lời */
   const PERSONAL = ['cua toi', 'cua minh', 'cua em', 'toi co bao nhieu', 'minh co bao nhieu', 'em co bao nhieu', 'don hang', 'don cua', 'don toi', 'don minh', 'so du', 'con bao nhieu xu', 'nhom toi', 'nhom minh', 'toi da tham gia', 'minh da tham gia', 'toi dat', 'minh dat'];
   const needsAI = q => hasAny(q, PERSONAL);
-  /* Nhớ câu trả lời AI cho câu hỏi chung (không phụ thuộc người hỏi) 10 phút: hỏi lại là có ngay, không gọi API */
-  const CACHE_KEY = 'webuy_ai_answer_cache_v1', CACHE_MS = 10 * 60 * 1000;
-  const readCache = () => { try { return JSON.parse(sessionStorage.getItem(CACHE_KEY)) || {}; } catch { return {}; } };
-  const cacheGet = k => { const c = readCache(); const v = c[k]; return v && Date.now() - v.t < CACHE_MS ? v.r : null; };
-  const cachePut = (k, r) => { try { const c = readCache(); c[k] = { t: Date.now(), r }; const keys = Object.keys(c).sort((a, b) => c[b].t - c[a].t).slice(0, 30); sessionStorage.setItem(CACHE_KEY, JSON.stringify(Object.fromEntries(keys.map(x => [x, c[x]])))); } catch { /* bộ nhớ đầy */ } };
+  // Không lưu câu trả lời động: dữ liệu nhóm, đấu giá và voucher có thể thay đổi bất kỳ lúc nào.
+  try { sessionStorage.removeItem('webuy_ai_answer_cache_v1'); } catch {}
   const AI_TIMEOUT_MS = 20000;
   async function respondAI(text) {
-    const q = words(text), firstTurn = history.length === 0, cacheKey = firstTurn && !needsAI(q) ? q : null;
     history.push({ role: 'user', content: text });
-    const cached = cacheKey && cacheGet(cacheKey);
     const typing = document.createElement('div');
     typing.className = 'assistant-message assistant-bot';
     typing.textContent = 'Đang tra cứu…';
-    if (!cached) { messages.append(typing); messages.scrollTop = messages.scrollHeight; }
+    messages.append(typing); messages.scrollTop = messages.scrollHeight;
     try {
       let timer;
-      const res = cached || await Promise.race([api().assistant.chat(history.slice(-8)),
+      const res = await Promise.race([api().assistant.chat(history.slice(-8)),
         new Promise((_, no) => { timer = setTimeout(() => no(Object.assign(new Error('AI timeout'), { timeout: true })), AI_TIMEOUT_MS); })]).finally(() => clearTimeout(timer));
-      if (cacheKey && !cached) cachePut(cacheKey, res);
+      if (!res || typeof res.answer !== 'string' || !res.answer.trim()) throw new Error('Empty AI response');
       typing.remove();
       const cards = (res.products || []).slice(0, 3).map(p0 => {
-        const p = products().find(x => String(x.id) === String(p0.id)) || p0;
+        const p = p0; // dữ liệu thẻ từ Edge Function, không ghi đè giá bằng catalog cũ
         return productCard(p, `Giá nhóm ${money(p.group)} · lẻ ${money(p.retail)} · tiết kiệm ${savingPct(p)}%`, `Nhóm từ ${p.minMembers} người`);
       }).join('');
       append(renderAnswer(res.answer) + cards);
@@ -463,26 +458,49 @@
     } catch (e) {
       typing.remove();
       history.pop();
-      if (e && e.status === 429) { append(esc(e.message || 'Bạn hỏi hơi nhanh, đợi vài phút rồi hỏi tiếp nhé.')); return true; }
-      if (e && e.timeout) return false; // chậm quá thì bộ quy tắc trả lời, lần sau vẫn thử AI
-      /* Function chưa deploy / chưa có key / lỗi AI: dùng bộ quy tắc cho phần còn lại của phiên */
-      aiOff = true; showMode();
+      // Lỗi tạm thời không tắt AI vĩnh viễn và không thay bằng dữ liệu mẫu.
+      if (e && e.status === 429) { return false; }
       return false;
     }
   }
 
-  /* Trả lời ngay bằng bộ quy tắc trên trình duyệt (tức thì, không tốn phí API).
-   * Chỉ gọi AI khi bộ quy tắc không hiểu câu hỏi, hoặc câu hỏi về đơn/Xu/nhóm của chính người dùng. */
+  const isAuction = q => hasAny(q, ['dau gia', 'bao gia nguoc', 'yeu cau bao gia', 'reverse bidding', 'bao gia cua', 'bao gia shop']);
+  async function fallbackAuction(q) {
+    if (hasAny(q, PERSONAL) || hasAny(q, ['shop toi','shop minh','toi da tao','minh da tao','toi gui','minh gui'])) {
+      return append('Mục đấu giá/báo giá riêng cần được kiểm tra bằng tài khoản của bạn. Mình chưa tra cứu được; hãy vào <a href="reverse-bidding.html">Đấu giá ngược</a> để xem.');
+    }
+    if (hasAny(q, ['la gi','cach','huong dan','quy trinh','the nao','ra sao'])) {
+      return append('WeBuy có <b>đấu giá ngược</b>: người mua đăng yêu cầu kèm giá mục tiêu, shop báo giá, người mua so sánh và chốt một báo giá, rồi thanh toán suất nhóm. <a href="reverse-bidding.html">Xem Đấu giá ngược</a>.');
+    }
+    try {
+      const result = await api().bidHighlights(12);
+      if (!Array.isArray(result)) throw new Error('Invalid auction response');
+      const rows = result.filter(x => x && Date.parse(x.deadline) > Date.now());
+      if (!rows.length) return append('WeBuy có đấu giá ngược nhưng hiện Bảng tin chưa có yêu cầu mở. <a href="reverse-bidding.html#buyer">Tạo yêu cầu mới</a>.');
+      // Bảng tin công khai không phải danh sách riêng; không dùng giá/số báo giá tổng hợp có thể chứa báo giá đã ẩn.
+      append('Các yêu cầu đấu giá đang mở trên Bảng tin (tối đa 12):<ul>'+rows.map(x =>
+        '<li><b>'+esc(x.productType)+'</b> · '+esc(x.people)+' người dự kiến · giá mục tiêu '+money(x.targetPrice)+'/sản phẩm · hạn '+esc(new Date(x.deadline).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}))+'</li>'
+      ).join('')+'</ul>Giá mục tiêu không phải giá chốt. <a href="reverse-bidding.html">Đấu giá ngược</a> · <a href="index.html#ban-tin">Bảng tin</a>');
+    } catch { append('WeBuy có đấu giá ngược, nhưng mình chưa tra cứu được danh sách hiện tại. <a href="reverse-bidding.html">Mở trang Đấu giá ngược</a>.'); }
+  }
+  // Khi chạy Supabase, câu hỏi nghiệp vụ ưu tiên server live, kể cả khi bộ quy tắc biết một câu trả lời cũ.
   async function answer(text) {
     const q = words(text);
-    if (aiEnabled() && needsAI(q)) { if (await respondAI(text)) return; return respond(text); }
-    if (await respond(text, !aiEnabled()) !== false) return;
-    if (await respondAI(text)) return;
+    if (api()) {
+      if (/^(xin chao|chao|hi|hello|helo|alo|hey)( (ban|shop|em|ad|admin|webuy))?$/.test(q) || hasAny(q,['cam on','thank','thanks','tks'])) return respond(text);
+      if (aiEnabled() && await respondAI(text)) return true;
+      if (isAuction(q)) return fallbackAuction(q);
+      // Khi server chưa phản hồi, không dùng voucher mẫu, dữ liệu nhóm local hoặc thông tin tài khoản giả.
+      return append('Mình chưa tra cứu được dữ liệu trực tiếp lúc này. Bạn thử lại hoặc xem <a href="products.html">Sản phẩm</a>, <a href="groups.html">Nhóm mua</a>, <a href="policy.html">Chính sách</a> và <a href="profile.html">Hồ sơ</a>.');
+    }
+    if (isAuction(q)) return append('WeBuy có đấu giá ngược. Bản này chưa kết nối dữ liệu Supabase; <a href="reverse-bidding.html">mở trang Đấu giá ngược</a> để xem dữ liệu tại đó.');
     return respond(text);
   }
+  let queue = Promise.resolve();
   const ask = text => {
     append(esc(text), 'assistant-user');
-    answer(text).catch(() => append('Có lỗi khi tra cứu, bạn thử lại nhé.'));
+    queue = queue.then(() => answer(text)).catch(() => append('Có lỗi khi tra cứu, bạn thử lại nhé.'));
+    return queue;
   };
   root.querySelector('form').addEventListener('submit', e => {
     e.preventDefault();
