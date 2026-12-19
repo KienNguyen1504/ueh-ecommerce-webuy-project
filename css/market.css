@@ -12,9 +12,9 @@
 
 /* WeBuy immersive, interactive story intro: original brand world. */
 #wb-intro:not([open]){display:none!important}
-#wb-intro{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#062e23;color:#f6ffe9;font-family:'Reddit Sans',Arial,sans-serif}
+#wb-intro{position:fixed;z-index:2147483000;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#062e23;color:#f6ffe9;font-family:'Reddit Sans',Arial,sans-serif}
 #wb-intro[open]{display:block}
-#wb-intro::backdrop{background:#041d17}
+body.wi-story-open{overflow:hidden!important}
 #wb-intro *{box-sizing:border-box}
 #wb-intro button{font-family:inherit;cursor:pointer}
 #wb-intro button:focus-visible{outline:3px solid #dfff78;outline-offset:5px}
