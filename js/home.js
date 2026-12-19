@@ -121,6 +121,52 @@
         </a></li>`).join(''));
     }
     grid.dispatchEvent(new Event('webuy:categories'));
+    if (grid.dataset.carousel) return;
+    grid.dataset.carousel = 'on';
+    const row = document.createElement('li');
+    row.className = 'dept-window';
+    const track = document.createElement('ul');
+    track.className = 'dept-track';
+    track.append(...grid.querySelectorAll(':scope > li:not(.cat-intro)'));
+    row.append(track);
+    grid.append(row);
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'dept-pause';
+    grid.querySelector('.cat-intro').append(toggle);
+    let paused = reduceMotion.matches, hovering = false, playing;
+    const label = () => toggle.textContent = paused ? 'Tiếp tục xoay' : 'Tạm dừng';
+    label();
+    function sync() {
+      if (!playing) return;
+      if (paused || hovering || document.hidden || row.matches(':focus-within')) playing.pause();
+      else playing.play();
+    }
+    toggle.onclick = () => { paused = !paused; label(); sync(); };
+    row.onmouseenter = () => { hovering = true; sync(); };
+    row.onmouseleave = () => { hovering = false; sync(); };
+    row.onfocusin = sync;
+    row.onfocusout = () => requestAnimationFrame(sync);
+    document.addEventListener('visibilitychange', sync);
+    // Chỉ dịch chuyển bản sao trang trí, giữ các liên kết thật cho bàn phím.
+    function rotate() {
+      if (playing || paused || hovering || document.hidden || row.matches(':focus-within') ||
+          row.scrollWidth > row.clientWidth + 2 || track.children.length < 2) return;
+      const first = track.firstElementChild;
+      const distance = track.children[1].offsetLeft - first.offsetLeft;
+      const copy = first.cloneNode(true);
+      copy.inert = true;
+      copy.style.position = 'absolute';
+      copy.style.left = (track.lastElementChild.offsetLeft + distance) + 'px';
+      copy.style.width = first.offsetWidth + 'px';
+      track.append(copy);
+      playing = track.animate([{transform:'translateX(0)'},{transform:'translateX(-'+distance+'px)'}],
+        {duration:1050,easing:'cubic-bezier(.35,0,.2,1)'});
+      playing.onfinish = () => { copy.remove(); track.append(first); playing = null; };
+      playing.oncancel = () => { copy.remove(); playing = null; };
+    }
+    window.addEventListener('resize', () => playing?.cancel());
+    setInterval(rotate, 3000);
   }
 
   /* ---------- 3. Nhóm sắp đủ người ----------
