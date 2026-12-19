@@ -33,7 +33,7 @@
   }
   // Supabase hiện chỉ cấp quyền đọc chat qua RPC cho thành viên.
   // Giữ nội dung trong bộ nhớ, chỉ lưu mốc đã đọc theo tài khoản trên máy.
-  let chats = new Map(), chatRequest = null, filter = 'all';
+  let chats = new Map(), chatRequest = null, filter = 'all', topic = 'all';
   const seenKey = uid => 'chatSeen:' + uid;
   function seen(group, id) {
     if (!session) return;
@@ -121,7 +121,9 @@
   const panel = document.createElement('dialog'); panel.className = 'notice-panel'; panel.setAttribute('aria-labelledby','notice-title');
   panel.innerHTML = `<header><h2 id="notice-title">Thông báo <small></small></h2><button type="button" aria-label="Đóng">×</button></header>
     <div class="notice-tabs" role="group" aria-label="Lọc thông báo"><button data-view="all">Tất cả</button><button data-view="unread">Chưa đọc</button><button data-view="chat">Chat nhóm</button></div>
-    <div class="notice-list"></div><p role="alert" data-notice-error hidden></p><footer><button type="button" data-notice-read>Đọc tất cả</button><button type="button" data-notice-clear>Xóa tất cả</button></footer>`;
+    <label class="notice-topic">Chủ đề
+      <select><option value="all">Tất cả chủ đề</option><option value="order">Đơn hàng và thanh toán</option><option value="group">Mua chung</option><option value="bid">Đấu giá ngược</option><option value="rewards">Xu và ưu đãi</option><option value="community">Hỏi đáp và cộng đồng</option><option value="chat">Chat nhóm</option><option value="info">Thông tin khác</option></select>
+    </label><div class="notice-list"></div><p role="alert" data-notice-error hidden></p><footer><button type="button" data-notice-read>Đọc tất cả</button><button type="button" data-notice-clear>Xóa tất cả</button></footer>`;
   document.body.append(panel);
   const errorMessage = panel.querySelector('[data-notice-error]');
   // Only active requests returned to this account by the existing list RPC.
@@ -211,6 +213,11 @@
     for (const item of items) {
       if ((filter === 'unread' && item.read) || (filter === 'chat' && !item.group)) continue;
       const kind = category(item);
+      const context = [item.type,item.title,item.url].join(' ');
+      const subject = item.bid || /đấu giá|báo giá|reverse-bidding/i.test(context) ? 'bid'
+        : /hoi-dap|cong-dong|câu hỏi|góp ý|liên hệ/i.test(context) ? 'community'
+        : /voucher|ưu đãi/i.test(context) ? 'rewards' : kind;
+      if (filter !== 'chat' && topic !== 'all' && subject !== topic) continue;
       const link = document.createElement('a');
       link.href = item.url; link.dataset.id = item.id; link.dataset.kind = kind;
       link.classList.toggle('unread', !item.read);
@@ -233,7 +240,8 @@
       list.append(link);
       if (focusId === item.id) link.focus({preventScroll:true});
     }
-    if (!list.childElementCount) list.textContent = filter === 'chat' ? 'Chưa có tin nhắn từ thành viên khác.' :
+    panel.querySelector('.notice-topic').hidden = filter === 'chat';
+    if (!list.childElementCount) list.textContent = topic !== 'all' && filter !== 'chat' ? 'Không có thông báo phù hợp.' : filter === 'chat' ? 'Chưa có tin nhắn từ thành viên khác.' :
       filter === 'unread' ? 'Bạn đã đọc hết thông báo.' : 'Bạn chưa có thông báo.';
     list.scrollTop = scroll;
     panel.querySelector('[data-notice-read]').disabled = !!pendingMark || !unread;
@@ -283,6 +291,11 @@
     panel.close();
     if (item.group && window.WeBuyGroupCloud) return window.WeBuyGroupCloud.openChat(item.group, item.product);
     location.href = link.href;
+  };
+  panel.querySelector('.notice-topic select').onchange = e => {
+    topic = e.target.value;
+    refresh();
+    panel.querySelector('.notice-list').scrollTop = 0;
   };
   panel.querySelector('.notice-tabs').onclick = e => {
     const btn = e.target.closest('[data-view]');
