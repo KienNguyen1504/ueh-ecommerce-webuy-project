@@ -182,3 +182,11 @@ a { color:inherit; }
 
 .sc-brand.sc-brand-light img {box-sizing:border-box;width:46px;height:46px;padding:5px;background:white;border-radius:14px;object-fit:contain;mix-blend-mode:normal;filter:none;flex:none}
 .sc-brand.sc-brand-light strong {color:white}
+
+#sc-view-overview:not([hidden]) {display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(16px,2vw,24px)}
+#sc-view-overview > :is(.sc-heading,.sc-stats,.sc-panel,.sc-dash-grid,#sc-public-store) {margin:0;min-width:0}
+#sc-public-store {justify-self:start}
+#sc-view-overview .sc-dash-grid {grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+#sc-view-overview .sc-panel-heading {flex-wrap:wrap;gap:12px}
+#sc-view-overview .sc-stat {min-width:0;overflow-wrap:anywhere}
+@media(max-width:1250px){#sc-view-overview .sc-dash-grid{grid-template-columns:minmax(0,1fr)}}
