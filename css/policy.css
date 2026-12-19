@@ -196,3 +196,12 @@
 .policy .policy-layout article h3:target {background:#ffefd6;border-radius:10px;padding:10px 14px}
 .policy .policy-nav a:is(:hover,.is-active,[aria-current=true]) {background:#fff2db;color:#933600}
 .policy .policy-layout article :is(p,li) {color:#344c3d}
+
+.policy .policy-layout article table {width:100%;border-collapse:separate;border-spacing:0;background:white;border:1px solid #dce7d9;border-radius:16px;overflow:hidden;box-shadow:0 7px 19px #244d2208}
+.policy .policy-layout article table :is(td,th) {padding:15px 18px;text-align:left;vertical-align:top;line-height:1.5}
+.policy .policy-layout article table thead th {background:#e0f3cd;color:#173e26;font-weight:800;border-bottom:2px solid #afcf92}
+.policy .policy-layout article table tbody td {color:#304636;border-bottom:1px solid #e7ede3}
+.policy .policy-layout article table tbody tr:nth-child(even) td {background:#f8fbf4}
+.policy .policy-layout article table tbody tr:hover td {background:#fff8e9}
+.policy .policy-layout article table tbody td:last-child {font-weight:700;color:#873708}
+@media(max-width:640px){.policy .policy-layout article table :is(td,th){padding:10px;font-size:14px;overflow-wrap:anywhere}}
