@@ -38,30 +38,9 @@
   }
   function cartCount() { if (live) return serverCount; const c = get('cart', []); return Array.isArray(c) ? c.reduce((s, i) => s + (Number(i.quantity) || 1), 0) : 0; }
   function paintCart() { document.querySelectorAll('[data-hv2-cart]').forEach(el => { const n = cartCount(); el.textContent = n > 99 ? '99+' : n; el.hidden = !n; }); }
-  async function addCart(p, qty = 1) {
-    if (live) {
-      if (adding) return;
-      adding = true;
-      try {
-        if (!api) throw new Error('Không tải được kết nối tới giỏ hàng.');
-        if (!await api.auth.getSession()) return login();
-        const cart = await api.cart.add(p.id, 'retail', qty);
-        ++cartVersion;
-        serverCount = cart.count;
-        paintCart();
-        toast('Đã thêm ' + p.name + ' vào giỏ hàng');
-      } catch (error) {
-        if (error.status === 401) login();
-        else toast(error.message || 'Không thể cập nhật giỏ hàng.');
-      } finally { adding = false; }
-      return;
-    }
-    const cart = get('cart', []);
-    const list = Array.isArray(cart) ? cart : [];
-    const m = list.find(x => x.productId === p.id && x.kind === 'retail' && !x.groupId);
-    if (m) m.quantity = Math.min(99, m.quantity + qty);
-    else list.push({ productId: p.id, kind: 'retail', groupId: null, quantity: Math.min(99, qty), addedAt: Date.now() });
-    put('cart', list); paintCart(); toast(`Đã thêm ${p.name} vào giỏ hàng`);
+  function addCart(p) {
+    if (!p || !p.id) return;
+    location.href = detail(p);
   }
 
   /* ---------------------------------------------------------- Nhóm: dùng dữ liệu của site, nếu chưa có thì tạo nhóm mẫu giống app.js */
@@ -201,7 +180,7 @@
         <h3 class="hv2-pname"><a href="${detail(p)}">${esc(p.name)}</a></h3>
         <div class="hv2-pprice"><b>${money(p.group)}</b><s>${money(p.retail)}</s></div>
         <span class="hv2-pmeta">${og ? `Nhóm ${og.count}/${og.need} · thiếu ${og.missing} người` : `Nhóm từ ${p.minMembers} người`}</span>
-        <div class="hv2-pact"><a class="hv2-btn hv2-btn-dark" href="${detail(p)}">Mua chung</a><button type="button" class="hv2-btn hv2-add" data-add="${esc(p.id)}" aria-label="Thêm ${esc(p.name)} vào giỏ">+</button></div>
+        <div class="hv2-pact"><a class="hv2-btn hv2-btn-dark" href="${detail(p)}">Mua chung</a><button type="button" class="hv2-btn hv2-add" data-add="${esc(p.id)}" aria-label="Chọn nhóm mua ${esc(p.name)}">+</button></div>
       </div></article>`;
   }
   function renderChips() {
