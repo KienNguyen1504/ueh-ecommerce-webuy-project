@@ -1,5 +1,5 @@
 /* WeBuy | Trang chủ mới (home-v2.html).
- * - Dữ liệu thật: WEBUY_PRODUCTS (js/catalog-data.js), nhóm + giỏ hàng trong localStorage (cùng khóa với js/app.js).
+ * - Dữ liệu thật: WEBUY_PRODUCTS (js/catalog-data.js), nhóm và giỏ hàng qua WeBuyAPI ở chế độ Supabase.
  * - Hiệu ứng: hero trượt sản phẩm đổi màu nền, đếm số, hiện dần khi cuộn, thanh tiến độ nhóm, đường nối các bước vẽ theo cuộn,
  *   chữ nền chạy ngang, hero thu nhỏ khi cuộn, thanh mua nhanh nổi, menu mục sáng theo vị trí.
  * - Dùng GSAP + ScrollTrigger nếu tải được; không có mạng hoặc người dùng giảm chuyển động thì vẫn chạy bằng IntersectionObserver/CSS.
@@ -22,9 +22,40 @@
   /* ---------------------------------------------------------- Toast + giỏ hàng (cùng định dạng với app.js) */
   let toastTimer;
   function toast(msg) { const t = $('#hv2-toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
-  function cartCount() { const c = get('cart', []); return Array.isArray(c) ? c.reduce((s, i) => s + (Number(i.quantity) || 1), 0) : 0; }
+  const api = window.WeBuyAPI;
+  const live = api?.mode !== 'mock';
+  let serverCount = 0;
+  let cartVersion = 0;
+  let adding = false;
+  let liveGroups = [];
+  const login = () => location.assign('login.html?' + new URLSearchParams({ next: 'home-v2.html' }));
+  async function refreshCart() {
+    const version = ++cartVersion;
+    try {
+      const cart = await api.auth.getSession() ? await api.cart.get() : { count: 0 };
+      if (version === cartVersion) { serverCount = cart.count; paintCart(); }
+    } catch { if (version === cartVersion) { serverCount = 0; paintCart(); } }
+  }
+  function cartCount() { if (live) return serverCount; const c = get('cart', []); return Array.isArray(c) ? c.reduce((s, i) => s + (Number(i.quantity) || 1), 0) : 0; }
   function paintCart() { document.querySelectorAll('[data-hv2-cart]').forEach(el => { const n = cartCount(); el.textContent = n > 99 ? '99+' : n; el.hidden = !n; }); }
-  function addCart(p, qty = 1) {
+  async function addCart(p, qty = 1) {
+    if (live) {
+      if (adding) return;
+      adding = true;
+      try {
+        if (!api) throw new Error('Không tải được kết nối tới giỏ hàng.');
+        if (!await api.auth.getSession()) return login();
+        const cart = await api.cart.add(p.id, 'retail', qty);
+        ++cartVersion;
+        serverCount = cart.count;
+        paintCart();
+        toast('Đã thêm ' + p.name + ' vào giỏ hàng');
+      } catch (error) {
+        if (error.status === 401) login();
+        else toast(error.message || 'Không thể cập nhật giỏ hàng.');
+      } finally { adding = false; }
+      return;
+    }
     const cart = get('cart', []);
     const list = Array.isArray(cart) ? cart : [];
     const m = list.find(x => x.productId === p.id && x.kind === 'retail' && !x.groupId);
@@ -38,6 +69,7 @@
   const REGION_NAME = { hcm: 'TP.HCM', hn: 'Hà Nội', dn: 'Đà Nẵng', dna: 'Đồng Nai', hue: 'Huế', hp: 'Hải Phòng', ct: 'Cần Thơ', all: 'Toàn quốc' };
   const DEMO_HOURS = [18, 12, 20, 9, 16, 14, 17, 11];
   function groups() {
+    if (live) return liveGroups;
     let raw = get('groups', null);
     if (!Array.isArray(raw)) {
       raw = products.filter(p => !p.shopId).map((p, i) => ({ id: 'demo-' + p.id, productId: p.id, need: p.minMembers, members: [], demoCount: p.initialMembers || 0,
@@ -271,6 +303,35 @@
   }
 
   /* ---------------------------------------------------------- Khởi chạy */
+  async function syncGroups() {
+    const first = await api.groups.listOpen({ pageSize: 48 });
+    const items = [...first.items];
+    for (let page = 2; page <= first.totalPages; page++) {
+      const result = await api.groups.listOpen({ pageSize: 48, page });
+      items.push(...result.items);
+    }
+    liveGroups = items.map(item => {
+      const g = item.group;
+      const p = { ...item.product, image: api.imageUrl(item.product.image, item.product.id) };
+      return { id: g.id, p, count: g.occupied, need: g.capacity, missing: g.capacity - g.occupied,
+        endsAt: Date.parse(g.endsAt), regionCode: g.regionCode, open: g.status === 'OPEN' };
+    });
+    fillStats(); renderGroups(); renderGrid();
+    const current = slides[cur];
+    if (current) {
+      const group = openGroups().find(g => g.p.id === current.id);
+      $('#hv2-group').textContent = group ? 'Nhóm ' + group.count + '/' + group.need + ' · thiếu ' + group.missing + ' người' : 'Nhóm từ ' + current.minMembers + ' người';
+    }
+    for (const id of ['st-groups', 'st-one']) {
+      const el = document.getElementById(id);
+      countTo(el, Number(el.dataset.target));
+    }
+    reveal(document.querySelectorAll('.hv2-gcard'), true);
+  }
+  if (live) {
+    window.addEventListener('pageshow', refreshCart);
+    syncGroups().catch(() => { $('#hv2-groups').textContent = 'Không tải được danh sách nhóm mua.'; });
+  }
   fillStats(); renderChips(); renderGrid(); renderGroups(); paintCart(); sectionNav();
   reveal(document.querySelectorAll('[data-reveal]:not(.hv2-pcard)'), false);
   reveal(document.querySelectorAll('.hv2-gcard, .hv2-voucher, .hv2-checkin li, .hv2-step'), true);
