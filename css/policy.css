@@ -223,3 +223,10 @@
 .policy #hoi-dap .qa-list .qa-meta .qa-vote {margin:0;min-height:36px;border:0;background:none;text-decoration:underline;text-underline-offset:4px;padding:0}
 .policy #hoi-dap .qa-list .qa-a {background:#f5f9f6;border-left:3px solid #258556;padding:14px 20px;border-radius:0 12px 12px 0;line-height:1.65;margin-top:10px}
 @media(max-width:600px){.policy #hoi-dap .qa-q span{width:100%}}
+
+.policy #chinh-sach.policy-banner {display:grid;grid-template-columns:minmax(0,1fr) 34%;align-items:center;background:radial-gradient(circle at 80% 50%,#fff6c5,transparent 32%),linear-gradient(115deg,#eff9d8,#d1f1b2);border:0;border-radius:26px;overflow:hidden;scroll-margin-top:165px}
+.policy #chinh-sach.policy-banner h2 {font-size:clamp(28px,3.4vw,52px);letter-spacing:-.04em;color:#163e2c;margin:0 0 12px}
+.policy #chinh-sach.policy-banner p {color:#244d3c;line-height:1.6}
+.policy #chinh-sach.policy-banner img {display:block;width:100%;height:clamp(160px,21vw,295px);object-fit:contain;filter:drop-shadow(0 14px 10px #69461e26)}
+.policy #chinh-sach.policy-banner a {display:inline-flex;margin-top:18px;background:white;color:#145235}
+@media(max-width:580px){.policy #chinh-sach.policy-banner {grid-template-columns:1fr;text-align:center}.policy #chinh-sach.policy-banner img{grid-row:1;margin-top:16px}.policy #chinh-sach.policy-banner>div{padding:10px 20px 26px}}
