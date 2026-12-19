@@ -218,3 +218,8 @@ body .product-card .fp-actions .fp-btn.fp-btn-main:not(:disabled,.is-disabled,[a
  .detail-pricing:has(#detail-group-price){grid-template-columns:minmax(0,1fr)}
  .detail-pricing .detail-retail:has(strong){flex-direction:row;justify-content:space-between;align-items:center;border:0;border-bottom:1px dashed #edc297;flex-wrap:wrap}
 }
+
+.detail-secondary-actions #custom-duration:not([hidden]){grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;order:2}
+#custom-duration :is(input,select){width:108px;min-height:44px;font:inherit;border:1px solid #d4dfcf;background:white;padding:8px 12px;border-radius:12px;color:#153a25}
+#custom-duration small{color:#44604b}
+@media(max-width:560px){.detail-actions .detail-secondary-actions{grid-template-columns:minmax(0,1fr)}.detail-secondary-actions #custom-duration:not([hidden]){order:0}}

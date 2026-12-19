@@ -134,7 +134,12 @@
         <button class="btn btn-primary btn-purchase" id="join-group-btn" type="button"></button>
         <div class="detail-secondary-actions">
          <!-- Nút Tạo nhóm (Mặc định hiện) -->
-         <label class="group-deadline">Hạn nhóm <select id="group-hours"><option value="12">12 giờ</option><option value="24" selected>1 ngày</option><option value="48">2 ngày</option><option value="72">3 ngày</option><option value="168">7 ngày</option></select></label>
+         <label class="group-deadline">Hạn nhóm <select id="group-hours"><option value="12">12 giờ</option><option value="24" selected>1 ngày</option><option value="48">2 ngày</option><option value="72">3 ngày</option><option value="168">7 ngày</option><option value="custom">Tùy chọn</option></select></label>
+         <div id="custom-duration" hidden>
+          <input type="number" min="1" step="1" inputmode="numeric" value="10" required aria-label="Thời lượng nhóm"/>
+          <select aria-label="Đơn vị thời gian"><option value="24">ngày</option><option value="1">giờ</option></select>
+          <small>Ít nhất 12 giờ</small>
+         </div>
          <button class="btn btn-outline" id="create-group-btn" type="button">Tạo nhóm</button>
         </div>
        </div>
@@ -227,7 +232,7 @@
   <script defer src="js/api-config.js"></script>
   <script defer src="js/api-client.js?v=we-1912a"></script>
   <script defer src="js/auth-ui.js?v=digimar1"></script>
-  <script defer src="js/supabase-commerce.js?v=we-1912a"></script>
+  <script defer src="js/group-duration.js"></script><script defer src="js/supabase-commerce.js?v=we-1912a"></script>
   <script defer src="js/commerce-extras.js?v=20261213-p105"></script>
   <script defer src="js/app.js?v=we-1912b"></script><script defer src="js/analytics.js?v=20261213-p210"></script>
   <!-- Tính năng 11: Xu WeBuy (điểm danh, trò chơi) -->

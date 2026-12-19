@@ -530,7 +530,9 @@
     let createdGroup;
     try {
       if (action === 'create') {
-        const { data } = await groupRequest('create', [product.id, region(), Number(byId('group-hours').value)]);
+        const hours = window.readGroupHours();
+        if (hours === null) return;
+        const { data } = await groupRequest('create', [product.id, region(), hours]);
         createdGroup = data.group.id;
         invitedGroup = createdGroup;
         history.replaceState(null, '', detailUrl(product.id, invitedGroup));
@@ -562,7 +564,8 @@
       }
     } catch (error) {
       if (error.status === 401) { location.href = loginUrl(); return; }
-      if (error.status === 409 && error.code === 'FULL') full = true;
+      if (error.code === 'INVALID_DURATION') toast('Máy chủ chưa nhận thời hạn này. Hãy chọn một mốc có sẵn.', true);
+      else if (error.status === 409 && error.code === 'FULL') full = true;
       else toast(errorText(error), true);
     } finally {
       busy = false;
