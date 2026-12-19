@@ -55,7 +55,7 @@
   font-size: 16px;
   font-weight: 600;
 }
-.policy-nav span { color: var(--accent); font-weight: 800; font-size: 14px; }
+.policy .policy-nav a>span { color: var(--wb-citrus); font-weight: 800; font-size: 14px; }
 .policy-nav a:is(:hover, :focus-visible, [aria-current]) { background: #eef8dd; color: var(--forest); }
 .policy article { max-width: 78ch; min-width: 0; }
 .policy :is(section, h3, #dau-trang) { scroll-margin-top: var(--offset); }
@@ -194,7 +194,7 @@
 .policy .policy-layout article h3 {font-weight:800;color:var(--wb-citrus);font-size:clamp(18px,1.6vw,22px);margin-top:26px;scroll-margin-top:190px}
 .policy .policy-layout article a[href^="#"] {color:var(--wb-citrus);font-weight:750;text-decoration:underline;text-underline-offset:3px}
 .policy .policy-layout article h3:target {background:#ffefd6;border-radius:10px;padding:10px 14px}
-.policy .policy-nav a:is(:hover,.is-active,[aria-current=true]) {background:#fff2db;color:var(--wb-citrus)}
+.policy .policy-nav a:is(:hover,.is-active,[aria-current=true]) {background:#fff2db;color:var(--forest)}
 .policy .policy-layout article :is(p,li) {color:#344c3d}
 
 .policy .policy-layout article table {width:100%;border-collapse:separate;border-spacing:0;background:white;border:1px solid #dce7d9;border-radius:16px;overflow:hidden;box-shadow:0 7px 19px #244d2208}
