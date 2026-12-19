@@ -402,3 +402,33 @@ dialog.notice-panel :is(button,select,a):focus-visible {outline:3px solid #205c4
 #weby-assistant .assistant-launch b {display:inline;position:static;visibility:visible;white-space:nowrap;font-size:14px;color:white}
 #weby-assistant .assistant-launch span {color:#deff50}
 @media(max-width:600px){#weby-assistant .assistant-launch {gap:5px;padding:0 11px}#weby-assistant .assistant-launch b {font-size:12px}}
+
+/* Keep shopping shortcuts within reach while the page scrolls. */
+@media (max-width: 1399px) {
+  body { --shortcut-offset: max(12px, env(safe-area-inset-bottom)); }
+  body.hv2 { --shortcut-offset: calc(92px + env(safe-area-inset-bottom)); }
+  body.has-compare-tray { --shortcut-offset: calc(112px + env(safe-area-inset-bottom)); }
+  body:not(.policy-page):has(#weby-assistant) {
+    padding-bottom: calc(var(--shortcut-offset) + 60px);
+  }
+  body:not(.policy-page) #weby-assistant {
+    position: fixed;
+    inset: auto 12px var(--shortcut-offset);
+    width: max-content;
+    max-width: calc(100% - 24px);
+    margin: 0 auto;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  body:not(.policy-page) #weby-assistant .assistant-panel {
+    position: absolute;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: calc(100% + 8px);
+    max-height: calc(100dvh - var(--shortcut-offset) - 66px);
+  }
+}
+@media (max-width: 767px) {
+  body.has-compare-tray { --shortcut-offset: calc(146px + env(safe-area-inset-bottom)); }
+}
