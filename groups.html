@@ -26,20 +26,20 @@
   <main class="feature-page"><div class="container">
     <section class="feature-hero group-cover"><div><span class="eyebrow">Nhóm mua WeBuy</span><h1>Còn chỗ cho bạn.</h1><p>Chọn một nhóm đang mở hoặc rủ bạn bè cùng mua để nhận giá nhóm.</p><a class="btn btn-primary" href="#smart-match-form">Tìm nhóm phù hợp ↓</a></div><img src="images/webuy-group.webp" alt="Bạn bè cùng nhau đi chơi"></section>
     <section class="smart-match" aria-labelledby="smart-match-title">
-      <div class="smart-match-head"><span class="eyebrow">GỢI Ý NHÓM THÔNG MINH</span><h2 id="smart-match-title">Tìm nhóm phù hợp</h2>
+      <div class="smart-match-head"><span class="eyebrow">GỢI Ý NHÓM THÔNG MINH</span><h2 id="smart-match-title">Bạn muốn mua gì?</h2>
         <p>Chọn ngân sách, khu vực và danh mục để xem tối đa 3 nhóm phù hợp.</p>
-        <ul class="smart-match-rules">
+        <details><summary>WeBuy chọn nhóm như thế nào?</summary><ul class="smart-match-rules">
           <li><span aria-hidden="true">01</span><b>Sắp đủ người</b><small>Nhóm càng ít người còn thiếu càng được ưu tiên, vì sẽ chốt sớm.</small></li>
           <li><span aria-hidden="true">02</span><b>Còn nhiều thời gian</b><small>Bạn có đủ thời gian rủ thêm bạn bè trước khi nhóm hết hạn.</small></li>
           <li><span aria-hidden="true">03</span><b>Tiết kiệm nhiều</b><small>Giá nhóm càng rẻ hơn giá mua lẻ càng tốt.</small></li>
           <li><span aria-hidden="true">04</span><b>Gần bạn</b><small>Ưu tiên nhóm ở đúng khu vực bạn chọn.</small></li>
         </ul>
-        <p class="smart-match-note">Chỉ gợi ý nhóm còn hạn, còn chỗ và có giá vừa ngân sách. WeBuy chỉ gợi ý, bạn tự quyết định có vào nhóm hay không.</p></div>
+        <p class="smart-match-note">Chỉ gợi ý nhóm còn hạn, còn chỗ và có giá vừa ngân sách. WeBuy chỉ gợi ý, bạn tự quyết định có vào nhóm hay không.</p></details></div>
       <form id="smart-match-form" class="smart-match-form">
         <label class="hub-field">Ngân sách tối đa (đ)<input name="budget" inputmode="numeric" placeholder="VD: 300000" autocomplete="off"></label>
         <label class="hub-field">Khu vực<select name="region"><option value="all">Toàn quốc</option></select></label>
         <label class="hub-field">Danh mục<select name="category"><option value="all">Tất cả danh mục</option></select></label>
-        <button class="btn btn-primary" type="submit">Gợi ý cho tôi</button>
+        <button class="btn btn-primary" type="submit">Tìm nhóm →</button>
       </form>
       <div id="smart-match-result" aria-live="polite"></div>
     </section>

@@ -240,3 +240,18 @@ div.catalog-toolbar .catalog-advanced label.hub-check:has(input:checked){border-
 .admin-funnel li strong { font-size: 1.4rem; color: var(--color-primary, #157832); }
 .admin-funnel li small { font-size: 12px; color: var(--color-text-muted, #5b665f); }
 @media (max-width: 640px) { .admin-funnel { grid-template-columns: 1fr; } }
+
+.feature-page .smart-match {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:center;gap:22px 34px;padding:clamp(20px,3vw,42px);background:#fff;border:1px solid #d7e9cd;border-radius:24px;box-shadow:0 12px 29px #1945200a}
+.smart-match .smart-match-head {display:block}
+.smart-match .smart-match-head h2 {font-size:clamp(26px,2.4vw,38px);margin:7px 0}
+.smart-match .smart-match-head p {color:#48614c}
+.smart-match summary {cursor:pointer;color:#974006;font-weight:750;margin-top:14px}
+.smart-match details .smart-match-rules {grid-template-columns:1fr}
+#smart-match-form {display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:end;margin:0;scroll-margin-top:196px;background:#f4faed;padding:20px;border-radius:19px}
+#smart-match-form :is(input,select,button,label) {min-width:0;width:100%;max-width:none}
+#smart-match-form :is(input,select,button) {height:46px;border-radius:12px}
+#smart-match-form .btn-primary {background:#166032;color:white;box-shadow:none}
+#smart-match-result {grid-column:1/-1}
+#smart-match-result:empty {display:none}
+@media(max-width:880px){.feature-page .smart-match {grid-template-columns:1fr}}
+@media(max-width:540px){#smart-match-form {grid-template-columns:1fr;padding:12px}}
