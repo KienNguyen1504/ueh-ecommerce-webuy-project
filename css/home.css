@@ -499,7 +499,7 @@ body.home {--paper:#fffef9;--pine:#183724;--rust:#a9410b}
 .home .num-band .num-card {border-color:#25782833}
 
 /* Giữ nguyên ảnh và màu cam, tăng độ rõ của chữ trên vùng sáng. */
-.home .hero3d #hero-title,.home .hero3d .hero3d-lead {color:#321b0b;text-shadow:none}
+.home .hero3d #hero-title,.home .hero3d .hero3d-lead {color:white;text-shadow:0 2px 5px #85310070}
 .home .hero3d .hero3d-lead {font-weight:600}
 .home .hero3d .hero3d-eyebrow {background:#fff7df;color:#533010;border-color:#ffefc4}
 .home .hero3d .hero3d-pulse {background:#268034;box-shadow:none}
@@ -574,4 +574,5 @@ body.home {--paper:#fffef9;--pine:#183724;--rust:#a9410b}
 .home .hero3d .wb-entry {display:inline-flex;align-items:center;gap:10px;padding:7px 17px 7px 9px;background:#fffef2;color:#124c2a;text-decoration:none;border-radius:16px;border:1px solid white;box-shadow:0 7px 16px #87330025;margin-top:14px}
 .home .hero3d .wb-entry:hover {background:#f1ffce;transform:translateY(-3px)}
 .home .hero3d #hero-title {font-size:clamp(32px,3.75vw,58px);letter-spacing:-.05em}
-.home .hero3d #hero-title .hl {color:#104c26}
+.home .hero3d #hero-title .hl {color:white;background:none;text-shadow:inherit;text-decoration:underline;text-decoration-color:#fff6ac;text-decoration-thickness:.065em;text-underline-offset:.08em}
+.home .hero3d .hero3d-eyebrow{color:white;border-color:#fffc;background:#b73d003b;text-shadow:0 1px 3px #81320980}

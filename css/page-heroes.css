@@ -230,8 +230,9 @@ body .cart-layout .cart-summary>:is(h2,.eyebrow,#cart-ready-count) {background:#
 
 body .about-v2 .ab-hero,.about-v2.ab-hero,body.about-v2 .ab-hero{background:linear-gradient(100deg,rgba(236,82,0,.9),rgba(255,110,10,.72) 30%,rgba(255,130,30,.3) 46%,transparent 60%),url('../images/hero/hero-bg-orbs.webp') center/cover no-repeat #ffb265!important;padding-bottom:92px}
 .ab-people{width:100%;max-height:520px;object-fit:contain;align-self:end}
-body .ab-hero .ab-hero-grid :is(h1,h1 span,.ab-hero-text,.ab-eyebrow){color:#321c0f!important}
-body .ab-hero .ab-hero-grid .ab-line.is-hl span{color:#124629!important}
+body.about-v2 .ab-hero :is(h1,h1 span,.ab-hero-text,.ab-eyebrow,.ab-crumb,.ab-crumb a,.ab-crumb span),body .showcase .showcase-copy :is(h1,h2,p,#show-price){color:white!important;text-shadow:0 2px 5px #80300075}
+body.about-v2 .ab-hero h1 .ab-line.is-hl>span{background:none;color:white!important}
+body.about-v2 .ab-hero .ab-btn-line{background:#fff;color:#17522f;border-color:white}
 @media(max-width:740px){.ab-people{max-height:260px}}
 
 .showcase{--overlap:clamp(24px,3vw,46px);padding-bottom:var(--overlap)}
