@@ -20,13 +20,19 @@ Dự án hướng đến xây dựng một hệ sinh thái thương mại điệ
 
 Nhóm lựa chọn phát triển WeBuy xuất phát từ những nhu cầu thực tiễn của thị trường thương mại điện tử và mong muốn xây dựng một giải pháp có giá trị ứng dụng, thay vì chỉ tái hiện mô hình mua bán trực tuyến truyền thống.
 
-**_- Nhu cầu tiết kiệm chi phí:_** Người tiêu dùng ngày càng quan tâm đến giá cả và hiệu quả chi tiêu, đặc biệt là sinh viên, người trẻ và các hộ gia đình
-**_- Khai thác sức mạnh mua chung:_** Việc tập hợp những người có cùng nhu cầu giúp gia tăng khả năng thương lượng về giá và tạo lợi ích cho cả người mua lẫn người bán
-**_- Tăng tính chủ động cho khách hàng:_** Cơ chế đấu giá ngược cho phép người mua đề xuất nhu cầu và mức giá mục tiêu, đồng thời tạo môi trường cạnh tranh giữa các cửa hàng
-**_- Ứng dụng công nghệ vào trải nghiệm mua sắm:_** Smart Group Match, Trợ lý WeBuy và tìm kiếm bằng hình ảnh giúp người dùng tiếp cận sản phẩm và nhóm mua phù hợp thuận tiện hơn
-_**- Tăng tính kết nối và tương tác:**_ Chat nhóm, chia sẻ nhóm mua, chương trình tích Xu, mini game và cộng đồng góp ý giúp nâng cao mức độ gắn kết với nền tảng
-_**- Tính thực tiễn trong phát triển hệ thống:**_ Dự án mô phỏng tương đối đầy đủ quy trình vận hành thương mại điện tử, từ quản lý sản phẩm, tài khoản, nhóm mua đến thanh toán, vận chuyển và quản trị hệ thống
-_**- Vận dụng kiến thức liên ngành:**_ Kết hợp phân tích nghiệp vụ, thiết kế UI/UX, lập trình Front-end, Back-end, cơ sở dữ liệu, tích hợp API và triển khai website
+**_- Nhu cầu tiết kiệm chi phí:_** Người tiêu dùng ngày càng quan tâm đến giá cả và hiệu quả chi tiêu, đặc biệt là sinh viên, người trẻ và các hộ gia đình.
+
+**_- Khai thác sức mạnh mua chung:_** Việc tập hợp những người có cùng nhu cầu giúp gia tăng khả năng thương lượng về giá và tạo lợi ích cho cả người mua lẫn người bán.
+
+**_- Tăng tính chủ động cho khách hàng:_** Cơ chế đấu giá ngược cho phép người mua đề xuất nhu cầu và mức giá mục tiêu, đồng thời tạo môi trường cạnh tranh giữa các cửa hàng.
+
+**_- Ứng dụng công nghệ vào trải nghiệm mua sắm:_** Smart Group Match, Trợ lý WeBuy và tìm kiếm bằng hình ảnh giúp người dùng tiếp cận sản phẩm và nhóm mua phù hợp thuận tiện hơn.
+
+_**- Tăng tính kết nối và tương tác:**_ Chat nhóm, chia sẻ nhóm mua, chương trình tích Xu, mini game và cộng đồng góp ý giúp nâng cao mức độ gắn kết với nền tảng.
+
+_**- Tính thực tiễn trong phát triển hệ thống:**_ Dự án mô phỏng tương đối đầy đủ quy trình vận hành thương mại điện tử, từ quản lý sản phẩm, tài khoản, nhóm mua đến thanh toán, vận chuyển và quản trị hệ thống.
+
+_**- Vận dụng kiến thức liên ngành:**_ Kết hợp phân tích nghiệp vụ, thiết kế UI/UX, lập trình Front-end, Back-end, cơ sở dữ liệu, tích hợp API và triển khai website.
 
 Thông qua WeBuy, nhóm mong muốn chứng minh rằng thương mại điện tử không chỉ là hoạt động mua bán trực tuyến, mà còn có thể trở thành một nền tảng kết nối nhu cầu, tối ưu chi phí và tạo ra giá trị chung cho cộng đồng người tiêu dùng
 
