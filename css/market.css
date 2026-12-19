@@ -413,3 +413,11 @@
 .auction .bid-panel .bid-quote button:focus-visible { outline-color:#2e5638 }
 .auction .auction-ticket { background:linear-gradient(135deg,#234e34,#153a2a) }
 .auction .auction-ticket b { color:#f0fcba }
+
+.auction .auction-hero {background:radial-gradient(circle at 78% 51%,#fff9da 0 13%,transparent 13.2%),linear-gradient(113deg,#fff7de 32%,#ffd993 72%,#ff9c47);padding:clamp(26px,3vw,50px);border-radius:28px}
+.auction .auction-hero h1 {color:#193d25;font-size:clamp(38px,4.25vw,64px)}
+.auction .auction-hero h1 em {background:none;color:#9d3902}
+.auction .auction-hero .desk-link {display:inline-flex;padding:12px 21px;background:#174d29;border-radius:28px;color:white;font-weight:750;margin-top:14px}
+.auction .auction-hero .desk-link:hover {background:#226639}
+.auction .auction-hero #hammer stop:last-child {stop-color:#ff831e}
+.auction .auction-hero #hammer stop:nth-child(2) {stop-color:#ffca54}
