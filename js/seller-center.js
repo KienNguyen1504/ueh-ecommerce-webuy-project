@@ -579,7 +579,12 @@
     if (Number.isFinite(value.retail) && Number.isFinite(value.group) && value.group > value.retail) errors.group = 'Giá mua chung không được cao hơn giá mua lẻ.';
     if (!loose || Number.isFinite(value.minMembers)) if (!Number.isInteger(value.minMembers) || value.minMembers < 2 || value.minMembers > MAX_MEMBERS) errors.minMembers = `Số thành viên tối thiểu phải là số nguyên từ 2 đến ${MAX_MEMBERS.toLocaleString('vi-VN')}.`;
     if (USE_API) {
-      for (const [key,n] of Object.entries(value.parcel)) {
+      // Form gửi parcel dạng đối tượng; sản phẩm tải từ API lưu từng kích thước riêng.
+      const parcel = value.parcel ?? {
+        weight: value.weight, length: value.length, width: value.width, height: value.height
+      };
+      for (const key of ['weight', 'length', 'width', 'height']) {
+        const n = parcel[key];
         const max = key === 'weight' ? 50000 : 200;
         if (!Number.isInteger(n) || n < 1 || n > max) errors[key] = 'Nhập số nguyên từ 1 đến ' + max + '.';
       }
