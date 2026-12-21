@@ -17,7 +17,7 @@
     if (!stars || !text) return;
     if (data.count > 0) {
       stars.style.setProperty('--rate', String(Math.max(0, Math.min(5, data.average))));
-      text.textContent = fmt(data.average) + ' · ' + data.count + ' đánh giá';
+      text.textContent = fmt(data.average) + ' - ' + data.count + ' đánh giá';
       box.setAttribute('aria-label', 'Đánh giá ' + fmt(data.average) + ' trên 5 sao, ' + data.count + ' lượt');
       box.classList.add('has-rating');
     } else {
