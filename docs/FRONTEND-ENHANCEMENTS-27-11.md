@@ -56,4 +56,4 @@ Bộ test đã sửa bộ chọn lớp ảnh người mua trong hero và phép s
 
 Ngoài bộ test, hai tab cùng hồ sơ trình duyệt đã gửi và nhận tin hai chiều. Một nhóm khác có lịch sử riêng. Ở 390 px, bộ lọc khu vực vẫn dùng được khi ảnh tải chậm rồi lỗi. Đường dẫn và tài nguyên nội bộ trên các trang HTML ở thư mục gốc được kiểm tra qua trình duyệt. QR từ dịch vụ ngoài và việc gửi tin thực tế trong ứng dụng của điện thoại chưa được kiểm chứng.
 
-[Checklist bàn giao](Checklist-frontend.csv) · [Kịch bản demo 5 phút](../README.md#kịch-bản-demo-5-phút) · [Ảnh chat 390 px](../screenshots/responsive/2026-11-27/chat-390.png)
+[Checklist bàn giao](Checklist-frontend.csv) · [Kịch bản demo 5 phút](../README.md#kịch-bản-demo-5-phút)
