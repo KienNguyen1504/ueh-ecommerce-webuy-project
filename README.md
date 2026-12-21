@@ -143,8 +143,6 @@ Luồng hoạt động chung: trình duyệt tải giao diện từ Vercel, sau 
 
 ## Tài liệu thiết kế
 
-Báo cáo cuối kỳ trình bày lý do chọn đề tài ở Chương 1, phân tích Pinduoduo, Hotdeal.vn và Groupon ở mục 2.1, mô hình dữ liệu ở phụ lục MR02 và các phần phát triển ở Chương 3 cùng phụ lục MR05.
-
 | Màn hình | Nội dung thiết kế | Giao diện triển khai |
 |---|---|---|
 | Trang chủ | Banner, danh mục tương tác, bảng tin và sản phẩm nổi bật | [Trang chủ](index.html) |
