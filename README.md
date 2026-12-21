@@ -10,11 +10,11 @@ Giảng viên hướng dẫn: **TS. Nguyễn Mạnh Tuấn**
 
 ## Ý tưởng dự án
 
-WeBuy là nền tảng thương mại điện tử được phát triển theo mô hình mua chung, kết nối những người tiêu dùng có cùng nhu cầu để hình thành nhóm mua hàng, từ đó tận dụng lợi thế về số lượng nhằm tiếp cận mức giá ưu đãi hơn
+WeBuy là nền tảng thương mại điện tử được phát triển theo mô hình mua chung, kết nối những người tiêu dùng có cùng nhu cầu để hình thành nhóm mua hàng, từ đó tận dụng lợi thế về số lượng nhằm tiếp cận mức giá ưu đãi hơn.
 
-Thay vì chỉ mua hàng theo mức giá do người bán đưa ra, WeBuy cho phép người mua chủ động tạo nhóm, tìm kiếm những người có cùng nhu cầu, đề xuất mức giá mong muốn và tiếp nhận báo giá cạnh tranh từ nhiều cửa hàng thông qua cơ chế đấu giá ngược
+Thay vì chỉ mua hàng theo mức giá do người bán đưa ra, WeBuy cho phép người mua chủ động tạo nhóm, tìm kiếm những người có cùng nhu cầu, đề xuất mức giá mong muốn và tiếp nhận báo giá cạnh tranh từ nhiều cửa hàng thông qua cơ chế đấu giá ngược.
 
-Dự án hướng đến xây dựng một hệ sinh thái thương mại điện tử có tính cộng đồng, kết hợp mua sắm, kết nối người dùng, trí tuệ nhân tạo và trò chơi hóa trải nghiệm, đồng thời tạo thêm cơ hội tiếp cận khách hàng và tiêu thụ sản phẩm cho người bán
+Dự án hướng đến xây dựng một hệ sinh thái thương mại điện tử có tính cộng đồng, kết hợp mua sắm, kết nối người dùng, trí tuệ nhân tạo và trò chơi hóa trải nghiệm, đồng thời tạo thêm cơ hội tiếp cận khách hàng và tiêu thụ sản phẩm cho người bán.
 
 ## Lý do chọn đề tài
 
@@ -34,7 +34,7 @@ _**- Tính thực tiễn trong phát triển hệ thống:**_ Dự án mô phỏ
 
 _**- Vận dụng kiến thức liên ngành:**_ Kết hợp phân tích nghiệp vụ, thiết kế UI/UX, lập trình Front-end, Back-end, cơ sở dữ liệu, tích hợp API và triển khai website.
 
-Thông qua WeBuy, nhóm mong muốn chứng minh rằng thương mại điện tử không chỉ là hoạt động mua bán trực tuyến, mà còn có thể trở thành một nền tảng kết nối nhu cầu, tối ưu chi phí và tạo ra giá trị chung cho cộng đồng người tiêu dùng
+Thông qua WeBuy, nhóm mong muốn chứng minh rằng thương mại điện tử không chỉ là hoạt động mua bán trực tuyến, mà còn có thể trở thành một nền tảng kết nối nhu cầu, tối ưu chi phí và tạo ra giá trị chung cho cộng đồng người tiêu dùng.
 
 ## Mô tả và mục tiêu dự án
 
@@ -65,7 +65,7 @@ WeBuy hỗ trợ hai cách mua theo nhóm.
 
 [Xem lịch sử đóng góp trên GitHub](https://github.com/KienNguyen1504/ueh-ecommerce-webuy-project/graphs/contributors)
 
-_**Lưu ý:** Bảng phân công chỉ thể hiện nhiệm vụ và phạm vi phụ trách chính của từng thành viên, trong quá trình thực hiện mỗi nhiệm vụ đều có sự phối hợp, hỗ trợ và đóng góp từ các thành viên khác nhằm đảm bảo chất lượng chung của dự án_
+_**Lưu ý:** Bảng phân công chỉ thể hiện nhiệm vụ và phạm vi phụ trách chính của từng thành viên, trong quá trình thực hiện mỗi nhiệm vụ đều có sự phối hợp, hỗ trợ và đóng góp từ các thành viên khác nhằm đảm bảo chất lượng chung của dự án._
 
 ## Kiến thức áp dụng
 
