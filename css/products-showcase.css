@@ -127,8 +127,9 @@
 @media(max-width:640px){.show-wheel{width:100%}.show-props{width:30%}.show-props .p1,.show-props .p5{top:2%;width:min(74%,94px)}.coin-b{display:none}.coin-a,.show-props-right .coin-a{top:1%;left:75%;font-size:13px}.show-props-right .coin-a{left:0}}
 @media(prefers-reduced-motion:reduce){.prop-coin{animation:none}}
 
-/* Nền ảnh trắng; viền xám phân cách với thông tin sản phẩm. */
+/* Khung ảnh nền xám nhạt (thay cho nền trắng trơn) để ảnh tách nền không bị dơ;
+   viền xám phân cách với thông tin sản phẩm. */
 .products-page-section .fp-card:nth-of-type(n) .fp-media {
-  background: #fff;
-  border: 1px solid #d9ddd6;
+  background: linear-gradient(180deg, #f1f2ed, #e8eae3);
+  border: 1px solid #dde1d6;
 }
