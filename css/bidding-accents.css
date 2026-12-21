@@ -1,0 +1,47 @@
+/* =========================================================
+   WeBuy | Đấu giá ngược: nhấn màu cho thông tin quan trọng, bớt "xanh quá"
+   Nạp sau market.css. Chỉ đổi màu chữ / nút, không đổi bố cục.
+   - Giá mong muốn: cam đậm  - Báo giá của shop: xanh lá  - Hạn chót: cam đỏ
+   - Nút "Dùng giá khách đề xuất": cam tươi, chữ trắng
+   ========================================================= */
+.auction{--ba-orange:#e8590c;--ba-orange-hot:#ff7a1a;--ba-green:#1f7a2e;--ba-ink:#1f2a10;--ba-line:#d9ddcf}
+
+/* Số liệu chính của yêu cầu */
+.auction .bid-seller-request-card .bid-seller-request-facts>span:first-child strong,
+.auction .bid-request-card .bid-target strong,
+.auction .bid-target strong{color:var(--ba-orange)!important}
+.auction .bid-seller-request-card .bid-seller-request-facts>span:nth-child(2) strong:not(.is-muted){color:var(--ba-green)!important}
+.auction .bid-seller-request-facts strong.is-count{color:var(--ba-ink)}
+.auction .bid-seller-request-facts strong.is-muted{color:#7d8670}
+.auction .bid-seller-request-facts small.is-up{color:#c2261a;font-weight:700}
+.auction .bid-seller-request-facts small.is-down{color:var(--ba-green);font-weight:700}
+
+/* Hạn chót: dễ thấy nhất trên dòng thông tin */
+.auction .bid-chip-time:not(.is-off) b{color:#d9480f;font-size:1.05em}
+.auction .bid-chip-time.is-off b{color:#7d8670}
+.auction .bid-chip strong,.auction .bid-chip b:not([data-time-left]){color:var(--ba-ink)}
+
+/* Báo giá nhận được (người mua) */
+.auction .bid-quote>b{color:var(--ba-green)}
+.auction .bid-quote>b small{color:#5d6a4d}
+.auction .bid-quote .demo-pill{background:var(--ba-green);color:#fff;border-radius:6px}
+.auction .quote-selected{color:var(--ba-green);font-weight:800}
+
+/* Thông báo "Shop chưa có sản phẩm đang bán": cảnh báo màu hổ phách thay vì khối xanh */
+.auction .bid-no-product{margin:0 0 16px;padding:14px 18px;border:1px solid #f2cf8e;border-left:5px solid #f59e0b;border-radius:12px;background:#fff7e6;color:#5a3a00;line-height:1.6}
+.auction .bid-no-product b{color:#7a3d00}
+.auction .bid-no-product a{color:#c2410c;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+
+/* Form báo giá: viền trung tính, tiêu điểm cam thay vì xanh */
+.auction .bid-seller-quote-form,.auction .bid-seller-quote-form.bid-panel{border-color:var(--ba-line)}
+.auction .bid-seller-quote-form h4{color:var(--ba-ink)}
+.auction .bid-field{color:var(--ba-ink)}
+.auction .bid-field :is(input,select,textarea){border-color:#cfd3c4;background:#fff;color:var(--ba-ink)}
+.auction .bid-field :is(input,select,textarea):focus{outline:3px solid rgba(255,138,31,.3);border-color:var(--ba-orange-hot);background:#fff}
+.auction .bid-seller-quote-form .bid-hint{color:#5d6a4d}
+
+/* Nút "Dùng giá khách đề xuất": cam tươi, chữ trắng */
+.auction .bid-seller-quote-form .bid-agree,.auction .bid-agree{align-self:start;justify-self:start;padding:11px 20px;border:0;border-radius:999px;background:linear-gradient(135deg,#ff8f2a,#ff6a00);color:#fff;font-size:15px;font-weight:800;line-height:1.3;text-decoration:none;box-shadow:0 10px 20px -10px rgba(255,106,0,.8);cursor:pointer;transition:transform .2s,box-shadow .2s,filter .2s}
+.auction .bid-seller-quote-form .bid-agree:hover,.auction .bid-agree:hover{background:linear-gradient(135deg,#ff9a3d,#ff7410);color:#fff;transform:translateY(-1px);box-shadow:0 14px 24px -10px rgba(255,106,0,.9)}
+.auction .bid-seller-quote-form .bid-agree:focus-visible{outline:3px solid #ffd1a1;outline-offset:2px}
+.auction .bid-seller-quote-form .is-agreed .bid-agree{background:linear-gradient(135deg,#e85f00,#cc4f00);color:#fff;filter:none}
