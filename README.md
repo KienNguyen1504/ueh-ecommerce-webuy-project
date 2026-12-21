@@ -87,6 +87,14 @@ _**Lưu ý:** Bảng phân công chỉ thể hiện nhiệm vụ và phạm vi p
 
 GitHub Pages phục vụ các tệp giao diện. Trình duyệt kết nối với Supabase để xác thực và truy xuất dữ liệu. Các tác vụ tích hợp như tính phí vận chuyển và tạo yêu cầu thanh toán sử dụng Edge Functions. **VNPAY Sandbox và GHN thử nghiệm phục vụ minh họa trong đồ án.**
 
+## Điểm nhấn giao diện
+
+- **Banner trang Sản phẩm.** Sản phẩm đang chiếu nằm giữa khung oval, có khung mờ hiện tên và giá, tự chuyển mỗi 3 giây. Banner dừng khi rê chuột hoặc đang focus bằng bàn phím và không tự chạy khi người dùng bật giảm chuyển động.
+- **Ảnh sản phẩm tách nền.** Ảnh được làm nét, tách nền và căn giữa trong khung vuông 1000 × 1000. Thẻ sản phẩm đặt ảnh trong khung xám nhạt để ảnh nền trong suốt không bị lẫn vào nền trắng.
+- **Đánh giá sao trên thẻ sản phẩm.** Số sao nằm dưới tên và trên giá, đọc từ đánh giá thật của người mua (ví dụ `4,5 - 2 đánh giá`). Sản phẩm chưa có đánh giá hiển thị `Chưa có đánh giá`, không dùng số liệu mẫu.
+- **Khung thông báo.** Thông báo luôn xếp theo thời gian gần nhất ở trên cùng, không phụ thuộc đã đọc hay chưa.
+- **Đấu giá ngược.** Thông tin quan trọng được nhấn màu: giá khách mong muốn màu cam, báo giá của shop màu xanh lá, hạn chót màu cam đỏ. Nút "Dùng giá khách đề xuất" màu cam để dễ thấy.
+
 ## Nền tảng xây dựng
 
 | Thành phần | Công nghệ và mã nguồn |
@@ -167,6 +175,14 @@ Vào **Trang quản trị** để xem thống kê, phân quyền người dùng,
 
 - [Bảng tin WeBuy](https://kiennguyen1504.github.io/ueh-ecommerce-webuy-project/index.html#ban-tin) giới thiệu các cơ hội mua chung và yêu cầu báo giá.
 - [Hỏi đáp – Chính sách](https://kiennguyen1504.github.io/ueh-ecommerce-webuy-project/policy.html#hoi-dap) tiếp nhận câu hỏi và hiển thị câu trả lời của WeBuy.
+
+## Liên hệ
+
+- Hotline: [0961 554 122](tel:+84961554122) (Nguyễn Văn Kiên)
+- Email: [vankien15042006@gmail.com](mailto:vankien15042006@gmail.com)
+- Trang liên hệ trên website: [Liên hệ WeBuy](https://kiennguyen1504.github.io/ueh-ecommerce-webuy-project/about.html#lien-he)
+
+Khi liên hệ về đơn hàng, vui lòng gửi kèm mã đơn. Không gửi mật khẩu, mã OTP hoặc thông tin thẻ qua email hay tin nhắn.
 
 ## Đóng góp ý kiến
 
