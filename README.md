@@ -99,13 +99,13 @@ _**Lưu ý:** Bảng phân công chỉ thể hiện nhiệm vụ và phạm vi p
 
 ## Triển khai
 
-Website đã được triển khai trực tuyến tại **[https://ueh-ecommerce-webuy-project.vercel.app](https://ueh-ecommerce-webuy-project.vercel.app)**. Phần giao diện tĩnh (HTML, CSS, JavaScript) được phục vụ bằng Vercel, mã nguồn được quản lý trên GitHub. Dữ liệu và xác thực chạy trên Supabase Cloud.
+Website đã được triển khai trực tuyến tại **[https://ueh-ecommerce-webuy-project.vercel.app](https://ueh-ecommerce-webuy-project.vercel.app)**. Phần giao diện tĩnh (HTML, CSS, JavaScript) được phục vụ bằng Vercel. Vercel được kết nối trực tiếp với kho mã nguồn GitHub: mỗi khi có commit mới trên nhánh `main`, Vercel tự động triển khai lại, nên website luôn khớp với mã nguồn mới nhất. Dữ liệu và xác thực chạy trên Supabase Cloud.
 
 ### Kiến trúc triển khai
 
 | Lớp | Vai trò | Công nghệ |
 |---|---|---|
-| Giao diện | Hiển thị trang, kiểm tra biểu mẫu, gọi API từ trình duyệt | HTML, CSS, JavaScript, phục vụ bằng Vercel |
+| Giao diện | Hiển thị trang, kiểm tra biểu mẫu, gọi API từ trình duyệt | HTML, CSS, JavaScript, triển khai tự động từ GitHub lên Vercel |
 | Xác thực và dữ liệu | Đăng ký, đăng nhập, lưu trữ dữ liệu, phân quyền theo hàng | Supabase Auth, PostgreSQL, Storage, RLS |
 | Nghiệp vụ phía máy chủ | Xử lý nhóm, suất, tồn kho, đơn hàng; tính phí vận chuyển; tạo yêu cầu thanh toán; trợ lý WeBy; tìm kiếm bằng hình ảnh | Hàm PostgreSQL (RPC) và Supabase Edge Functions |
 | Dịch vụ bên ngoài | Thanh toán và vận chuyển ở môi trường thử nghiệm | VNPAY Sandbox, GHN thử nghiệm |
