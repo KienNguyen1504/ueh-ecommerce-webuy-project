@@ -72,7 +72,7 @@ Về kiến trúc, giao diện được xây dựng bằng HTML, CSS và JavaScr
 - Bảo đảm tính nhất quán của dữ liệu nhóm, suất, tồn kho và đơn hàng bằng ràng buộc cơ sở dữ liệu, hàm PostgreSQL và chính sách bảo mật theo hàng (RLS).
 - Xây dựng giao diện responsive, có hỗ trợ điều hướng bằng bàn phím và tùy chọn giảm chuyển động.
 
-**Phạm vi:** dự án phục vụ mục đích học tập. Thanh toán và vận chuyển chạy ở môi trường thử nghiệm, một số tính năng như tích Xu hay trợ lý chỉ mang tính minh họa cho mô hình đề xuất.
+**Phạm vi:** dự án phục vụ mục đích học tập. Thanh toán và vận chuyển chạy ở môi trường thử nghiệm nên không phát sinh giao dịch hoặc đơn giao hàng thật.
 
 ### Tác giả và phân công
 
