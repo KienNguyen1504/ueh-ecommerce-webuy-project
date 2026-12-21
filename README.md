@@ -6,7 +6,7 @@ Khoa Công nghệ thông tin kinh doanh
 Học phần: **26C1INF50902701** - **Nhóm 07**  
 Giảng viên hướng dẫn: **TS. Nguyễn Mạnh Tuấn**
 
-[Truy cập WeBuy](https://kiennguyen1504.github.io/ueh-ecommerce-webuy-project/index.html) - [Mã nguồn](https://github.com/KienNguyen1504/ueh-ecommerce-webuy-project) - [Hướng dẫn sử dụng](#tai-lieu-su-dung) - [Hướng dẫn chạy dự án](#phat-trien)
+[Truy cập WeBuy](https://ueh-ecommerce-webuy-project.vercel.app/index.html) - [Mã nguồn](https://github.com/KienNguyen1504/ueh-ecommerce-webuy-project) - [Hướng dẫn sử dụng](#tai-lieu-su-dung) - [Hướng dẫn chạy dự án](#phat-trien)
 
 ## Ý tưởng dự án
 
@@ -78,12 +78,12 @@ _**Lưu ý:** Bảng phân công chỉ thể hiện nhiệm vụ và phạm vi p
 
 | Điểm truy cập | Cách sử dụng |
 |---|---|
-| [Trang chủ](https://kiennguyen1504.github.io/ueh-ecommerce-webuy-project/index.html) | Xem bảng tin, danh mục, sản phẩm nổi bật và hướng dẫn mua chung |
-| [Sản phẩm](https://kiennguyen1504.github.io/ueh-ecommerce-webuy-project/products.html) | Tìm kiếm, lọc, so sánh và mở chi tiết sản phẩm |
-| [Nhóm mua](https://kiennguyen1504.github.io/ueh-ecommerce-webuy-project/groups.html) | Tìm nhóm theo nhu cầu, xem tiến độ, chia sẻ và tham gia nhóm |
-| [Đấu giá ngược](https://kiennguyen1504.github.io/ueh-ecommerce-webuy-project/reverse-bidding.html) | Tạo yêu cầu, gửi báo giá và chọn phương án |
-| [Kênh người bán](https://kiennguyen1504.github.io/ueh-ecommerce-webuy-project/seller-center.html) | Quản lý cửa hàng bằng tài khoản người bán |
-| [Trang quản trị](https://kiennguyen1504.github.io/ueh-ecommerce-webuy-project/admin.html) | Đăng nhập bằng tài khoản có quyền quản trị |
+| [Trang chủ](https://ueh-ecommerce-webuy-project.vercel.app/index.html) | Xem bảng tin, danh mục, sản phẩm nổi bật và hướng dẫn mua chung |
+| [Sản phẩm](https://ueh-ecommerce-webuy-project.vercel.app/products.html) | Tìm kiếm, lọc, so sánh và mở chi tiết sản phẩm |
+| [Nhóm mua](https://ueh-ecommerce-webuy-project.vercel.app/groups.html) | Tìm nhóm theo nhu cầu, xem tiến độ, chia sẻ và tham gia nhóm |
+| [Đấu giá ngược](https://ueh-ecommerce-webuy-project.vercel.app/reverse-bidding.html) | Tạo yêu cầu, gửi báo giá và chọn phương án |
+| [Kênh người bán](https://ueh-ecommerce-webuy-project.vercel.app/seller-center.html) | Quản lý cửa hàng bằng tài khoản người bán |
+| [Trang quản trị](https://ueh-ecommerce-webuy-project.vercel.app/admin.html) | Đăng nhập bằng tài khoản có quyền quản trị |
 
 GitHub Pages phục vụ các tệp giao diện. Trình duyệt kết nối với Supabase để xác thực và truy xuất dữ liệu. Các tác vụ tích hợp như tính phí vận chuyển và tạo yêu cầu thanh toán sử dụng Edge Functions. **VNPAY Sandbox và GHN thử nghiệm phục vụ minh họa trong đồ án.**
 
@@ -153,7 +153,7 @@ Mở [trang kiểm thử trình duyệt](tests/test-runner.html) qua máy chủ 
 1. Mở **Sản phẩm**, chọn danh mục hoặc tìm bằng tên hay hình ảnh. Mở một sản phẩm để xem mức tiết kiệm khi mua chung.
 2. Đăng nhập, chọn nhóm còn suất hoặc tạo nhóm mới. Có thể chia sẻ liên kết để mời người khác cùng mua.
 3. Kiểm tra địa chỉ nhận hàng, phí vận chuyển, voucher, Xu và tổng tiền trước khi xác nhận.
-4. Mở [Đơn hàng](https://kiennguyen1504.github.io/ueh-ecommerce-webuy-project/order-payment.html) để xem kết quả thanh toán và theo dõi giao hàng.
+4. Mở [Đơn hàng](https://ueh-ecommerce-webuy-project.vercel.app/order-payment.html) để xem kết quả thanh toán và theo dõi giao hàng.
 
 ### Người bán
 
@@ -165,17 +165,17 @@ Vào **Trang quản trị** để xem thống kê, phân quyền người dùng,
 
 ## Kênh truyền thông
 
-- [Bảng tin WeBuy](https://kiennguyen1504.github.io/ueh-ecommerce-webuy-project/index.html#ban-tin) giới thiệu các cơ hội mua chung và yêu cầu báo giá.
-- [Hỏi đáp – Chính sách](https://kiennguyen1504.github.io/ueh-ecommerce-webuy-project/policy.html#hoi-dap) tiếp nhận câu hỏi và hiển thị câu trả lời của WeBuy.
+- [Bảng tin WeBuy](https://ueh-ecommerce-webuy-project.vercel.app/index.html#ban-tin) giới thiệu các cơ hội mua chung và yêu cầu báo giá.
+- [Hỏi đáp – Chính sách](https://ueh-ecommerce-webuy-project.vercel.app/policy.html#hoi-dap) tiếp nhận câu hỏi và hiển thị câu trả lời của WeBuy.
 
 ## Liên hệ
 
 - Hotline: [0961 554 122](tel:+84961554122) (Nguyễn Văn Kiên)
 - Email: [vankien15042006@gmail.com](mailto:vankien15042006@gmail.com)
-- Trang liên hệ trên website: [Liên hệ WeBuy](https://kiennguyen1504.github.io/ueh-ecommerce-webuy-project/about.html#lien-he)
+- Trang liên hệ trên website: [Liên hệ WeBuy](https://ueh-ecommerce-webuy-project.vercel.app/about.html#lien-he)
 
 Khi liên hệ về đơn hàng, vui lòng gửi kèm mã đơn. Không gửi mật khẩu, mã OTP hoặc thông tin thẻ qua email hay tin nhắn.
 
 ## Đóng góp ý kiến
 
-Gửi đề xuất tính năng, bình chọn hoặc liên hệ nhóm tại [Cộng đồng WeBuy](https://kiennguyen1504.github.io/ueh-ecommerce-webuy-project/about.html#cong-dong). Khi báo lỗi kỹ thuật qua [GitHub Issues](https://github.com/KienNguyen1504/ueh-ecommerce-webuy-project/issues), vui lòng ghi trang gặp lỗi, thiết bị, các bước thực hiện, kết quả mong đợi và kết quả thực tế. Che thông tin cá nhân trong ảnh chụp màn hình.
+Gửi đề xuất tính năng, bình chọn hoặc liên hệ nhóm tại [Cộng đồng WeBuy](https://ueh-ecommerce-webuy-project.vercel.app/about.html#cong-dong). Khi báo lỗi kỹ thuật qua [GitHub Issues](https://github.com/KienNguyen1504/ueh-ecommerce-webuy-project/issues), vui lòng ghi trang gặp lỗi, thiết bị, các bước thực hiện, kết quả mong đợi và kết quả thực tế. Che thông tin cá nhân trong ảnh chụp màn hình.
