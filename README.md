@@ -206,7 +206,7 @@ Vào **Trang quản trị** để xem thống kê, phân quyền người dùng,
 
 ## Liên hệ
 
-- Hotline: [0961 554 122](tel:+84961554122) (Nguyễn Văn Kiên)
+- Hotline: [0961 554 122](tel:+84961554122) (Văn Kiên)
 - Email: [vankien15042006@gmail.com](mailto:vankien15042006@gmail.com)
 - Trang liên hệ trên website: [Liên hệ WeBuy](https://ueh-ecommerce-webuy-project.vercel.app/about.html#lien-he)
 
