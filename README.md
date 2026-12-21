@@ -108,9 +108,9 @@ Website đã được triển khai trực tuyến tại **[https://ueh-ecommerce
 | Giao diện | Hiển thị trang, kiểm tra biểu mẫu, gọi API từ trình duyệt | HTML, CSS, JavaScript, triển khai tự động từ GitHub lên Vercel |
 | Xác thực và dữ liệu | Đăng ký, đăng nhập, lưu trữ dữ liệu, phân quyền theo hàng | Supabase Auth, PostgreSQL, Storage, RLS |
 | Nghiệp vụ phía máy chủ | Xử lý nhóm, suất, tồn kho, đơn hàng; tính phí vận chuyển; tạo yêu cầu thanh toán; trợ lý WeBy; tìm kiếm bằng hình ảnh | Hàm PostgreSQL (RPC) và Supabase Edge Functions |
-| Dịch vụ bên ngoài | Thanh toán và vận chuyển ở môi trường thử nghiệm | VNPAY Sandbox, GHN thử nghiệm |
+| Dịch vụ bên ngoài | Thanh toán, vận chuyển ở môi trường thử nghiệm; mô hình AI cho Trợ lý WeBuy và tìm kiếm bằng hình ảnh | VNPAY Sandbox, GHN thử nghiệm, Google Gemini (dự phòng Groq) |
 
-Luồng hoạt động chung: trình duyệt tải giao diện từ Vercel, sau đó gọi Supabase để xác thực và truy xuất dữ liệu bằng khóa công khai. Các thao tác cần kiểm soát chặt (tham gia nhóm, đặt hàng, thanh toán, vận chuyển) được kiểm tra lại quyền ở phía máy chủ. Mật khẩu, khóa bí mật và thông tin thanh toán thật không được lưu trong mã nguồn.
+Luồng hoạt động chung: trình duyệt tải giao diện từ Vercel, sau đó gọi Supabase để xác thực và truy xuất dữ liệu bằng khóa công khai. Các thao tác cần kiểm soát chặt (tham gia nhóm, đặt hàng, thanh toán, vận chuyển) được kiểm tra lại quyền ở phía máy chủ. Khóa API của các dịch vụ AI chỉ lưu trong Supabase secrets, trình duyệt không truy cập được. Mật khẩu, khóa bí mật và thông tin thanh toán thật không được lưu trong mã nguồn.
 
 ### Điểm truy cập
 
@@ -165,7 +165,7 @@ python -m http.server 8000 --bind 127.0.0.1
 
 Mở [trang chủ trên máy cá nhân](http://127.0.0.1:8000/index.html). Có thể dùng Live Server trong VS Code tại thư mục chứa `index.html`.
 
-**Lưu ý về dữ liệu** — Bản cấu hình trong kho mã nguồn dùng chế độ `supabase` và trỏ tới Supabase Cloud. Chạy giao diện tại localhost vẫn có thể ghi dữ liệu vào dự án chung. Muốn thử nghiệm độc lập, hãy dùng URL và khóa publishable của môi trường thử nghiệm trong bản cấu hình cá nhân. Không chạy lại migration hoặc seed trên dự án chung khi chỉ cần mở giao diện.
+**Lưu ý về dữ liệu:** Bản cấu hình trong kho mã nguồn dùng chế độ `supabase` và trỏ tới Supabase Cloud. Chạy giao diện tại localhost vẫn có thể ghi dữ liệu vào dự án chung. Muốn thử nghiệm độc lập, hãy dùng URL và khóa publishable của môi trường thử nghiệm trong bản cấu hình cá nhân. Không chạy lại migration hoặc seed trên dự án chung khi chỉ cần mở giao diện.
 
 ### Tra cứu phần mở rộng và cách kiểm tra
 
