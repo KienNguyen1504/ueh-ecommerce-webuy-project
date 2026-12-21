@@ -218,9 +218,14 @@ Gửi đề xuất tính năng, bình chọn hoặc liên hệ nhóm tại [Cộ
 
 Nhóm xin chân thành cảm ơn **TS. Nguyễn Mạnh Tuấn** đã tận tình hướng dẫn, góp ý và định hướng cho nhóm trong suốt quá trình thực hiện đề tài WeBuy.
 
-## Hạn chế và lỗi đã biết
+## Hạn chế
 
-- Thanh toán (VNPAY Sandbox) và vận chuyển (GHN thử nghiệm) chỉ chạy ở môi trường thử nghiệm, chưa kết nối cổng thật.
-- Khi trình duyệt không kết nối được Supabase, các trang sản phẩm và nhóm mua không tải được dữ liệu. Cần kiểm tra kết nối mạng và nhấn "Thử lại".
-- Chạy giao diện tại localhost vẫn ghi dữ liệu vào dự án Supabase chung, vì bản cấu hình trong kho mã nguồn trỏ tới Supabase Cloud.
-- Các luồng cần nhiều tài khoản cùng lúc hoặc dịch vụ bên ngoài (nhóm mua, thanh toán, vận chuyển) được kiểm tra thủ công, chưa có bộ kiểm thử tự động bao phủ đầy đủ.
+- **Thanh toán và hoàn tiền chưa là giao dịch thật.** Hệ thống dùng VNPAY Sandbox nên không thu tiền thật. Khi nhóm hết hạn mà chưa đủ người, đơn đã thanh toán được hoàn mô phỏng: hệ thống ghi nhận trạng thái hoàn, thời điểm hoàn và số tiền hoàn, nhưng không chuyển tiền về cổng thanh toán.
+- **Vận chuyển chạy trên GHN thử nghiệm.** Mã vận đơn được tạo trong môi trường thử nghiệm, không có đơn giao hàng thật.
+- **Mỗi suất chỉ mua một sản phẩm.** Một tài khoản có tối đa một suất hoạt động trong mỗi nhóm, mỗi suất tương ứng một đơn vị sản phẩm. Suất đang giữ chỗ chỉ có hiệu lực tối đa 10 phút nếu chưa chốt.
+- **Trợ lý WeBuy và tìm kiếm bằng hình ảnh phụ thuộc dịch vụ AI bên ngoài.** Hai chức năng này dùng gói miễn phí của Google Gemini (dự phòng Groq) nên có thể chậm hoặc bị từ chối khi vượt hạn mức. Trợ lý còn giới hạn 20 câu hỏi cho khách và 40 câu hỏi cho người dùng đã đăng nhập trong mỗi 10 phút.
+- **Ảnh tải lên bị giới hạn.** Ảnh sản phẩm và ảnh cửa hàng chỉ nhận JPG, PNG, WebP, tối đa 2 MB.
+- **Thông báo chỉ hiển thị trong website.** Hệ thống chưa gửi email hoặc tin nhắn SMS khi có thông báo.
+- **Dữ liệu chưa cập nhật tức thời.** Hệ thống chưa dùng Supabase Realtime. Một số màn hình, ví dụ trạng thái vận đơn, tự làm mới theo chu kỳ 15 giây.
+- **Chưa kiểm thử tải đồng thời nhiều kết nối.** Bộ kiểm thử cơ sở dữ liệu chạy trên PGlite chỉ có một kết nối. Việc chống tranh chấp suất mua dựa vào khóa hàng, advisory lock và ràng buộc duy nhất, chưa được thử với nhiều người dùng cùng lúc ở quy mô lớn.
+- **Dữ liệu minh họa.** Sản phẩm, cửa hàng và đơn hàng do nhóm nhập để trình bày đồ án, chưa có người bán hoặc giao dịch thật.
