@@ -217,3 +217,14 @@ Khi liên hệ về đơn hàng, vui lòng gửi kèm mã đơn. Không gửi m�
 ## Đóng góp ý kiến
 
 Gửi đề xuất tính năng, bình chọn hoặc liên hệ nhóm tại [Cộng đồng WeBuy](https://ueh-ecommerce-webuy-project.vercel.app/about.html#cong-dong). Khi báo lỗi kỹ thuật qua [GitHub Issues](https://github.com/KienNguyen1504/ueh-ecommerce-webuy-project/issues), vui lòng ghi trang gặp lỗi, thiết bị, các bước thực hiện, kết quả mong đợi và kết quả thực tế. Che thông tin cá nhân trong ảnh chụp màn hình.
+
+## Lời cảm ơn
+
+Nhóm xin chân thành cảm ơn **TS. Nguyễn Mạnh Tuấn** đã tận tình hướng dẫn, góp ý và định hướng cho nhóm trong suốt quá trình thực hiện đề tài WeBuy.
+
+## Hạn chế và lỗi đã biết
+
+- Thanh toán (VNPAY Sandbox) và vận chuyển (GHN thử nghiệm) chỉ chạy ở môi trường thử nghiệm, chưa kết nối cổng thật.
+- Khi trình duyệt không kết nối được Supabase, các trang sản phẩm và nhóm mua không tải được dữ liệu. Cần kiểm tra kết nối mạng và nhấn "Thử lại".
+- Chạy giao diện tại localhost vẫn ghi dữ liệu vào dự án Supabase chung, vì bản cấu hình trong kho mã nguồn trỏ tới Supabase Cloud.
+- Các luồng cần nhiều tài khoản cùng lúc hoặc dịch vụ bên ngoài (nhóm mua, thanh toán, vận chuyển) được kiểm tra thủ công, chưa có bộ kiểm thử tự động bao phủ đầy đủ.
