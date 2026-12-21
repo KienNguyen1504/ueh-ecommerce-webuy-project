@@ -29,7 +29,6 @@
    * =================================================================== */
   const STORAGE_PREFIX = 'webuy_demo_v2_';            // cùng tiền tố với js/app.js
   const STORAGE_KEY = STORAGE_PREFIX + 'rewards';
-  const FAB_HIDDEN_KEY = 'webuy_rewards_fab_hidden';  // lưu ở sessionStorage: ẩn nút nổi đến hết phiên
 
   const api = window.WeBuyAPI;
   const wallet = api?.mode === 'supabase' ? api.wallet : null;
@@ -418,8 +417,6 @@
 
   /* Nút nổi "Điểm danh săn quà" ở góc dưới phải */
   function mountFab() {
-    if (page === 'checkout.html') return;                      // không làm phiền lúc thanh toán
-    if (sessionStorage.getItem(FAB_HIDDEN_KEY) === '1') return; // người dùng đã bấm × trong phiên này
     if (document.querySelector('.wbr-fab')) return;
 
     const fab = document.createElement('div');
@@ -433,10 +430,9 @@
   }
 
   function hideFab() {
-    sessionStorage.setItem(FAB_HIDDEN_KEY, '1');
     document.querySelector('.wbr-fab')?.remove();
     document.body.classList.remove('wbr-has-fab');
-    toast('Đã ẩn nút điểm danh. Bấm vào số xu trên thanh đầu trang để mở lại.');
+    toast('Đã ẩn nút điểm danh trên trang này. Tải lại trang để hiện lại.');
   }
 
   // Cập nhật mọi nơi đang hiển thị xu sau khi dữ liệu thay đổi
