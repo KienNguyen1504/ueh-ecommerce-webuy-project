@@ -40,16 +40,39 @@ Thông qua WeBuy, nhóm mong muốn chứng minh rằng thương mại điện t
 
 ### Mô tả
 
-WeBuy hỗ trợ hai cách mua theo nhóm.
+WeBuy là website thương mại điện tử theo mô hình **mua chung** (group buying). Nhiều người mua cùng đặt một sản phẩm để hưởng mức giá nhóm thấp hơn giá lẻ khi nhóm đạt đủ số thành viên trong thời hạn quy định. Nếu hết hạn mà nhóm chưa đủ người, hệ thống hoàn lại số tiền đã thanh toán cho các thành viên.
 
-- **Mua chung theo sản phẩm.** Người mua so sánh giá lẻ với giá nhóm, xem số người còn thiếu và thời hạn, sau đó tạo nhóm hoặc tham gia nhóm đang mở.
-- **Đấu giá ngược.** Người mua đưa ra sản phẩm cần mua, quy mô nhóm, khu vực, giá mục tiêu và thời hạn. Người bán chọn sản phẩm của cửa hàng để báo giá. Khi người mua chọn phương án và hệ thống trả về nhóm mua, họ có thể xem nhóm hoặc thanh toán suất của mình.
+Hệ thống hỗ trợ hai hình thức mua theo nhóm:
+
+- **Mua chung theo sản phẩm.** Người mua so sánh giá lẻ với giá nhóm, xem số suất còn thiếu và thời hạn của nhóm, sau đó tạo nhóm mới hoặc tham gia nhóm đang mở.
+- **Đấu giá ngược.** Người mua đăng yêu cầu gồm sản phẩm cần mua, quy mô nhóm, khu vực nhận hàng, giá mục tiêu và thời hạn nhận báo giá. Các cửa hàng gửi báo giá bằng sản phẩm của mình. Người mua so sánh và chọn một phương án; hệ thống tạo nhóm mua theo giá đã chọn để các thành viên thanh toán.
+
+Hệ thống có ba nhóm người dùng, mỗi nhóm được phân quyền riêng:
+
+| Vai trò | Chức năng chính |
+|---|---|
+| Người mua | Tìm kiếm và lọc sản phẩm, tạo hoặc tham gia nhóm, đặt hàng, thanh toán, theo dõi đơn, dùng Xu WeBuy và voucher, gửi đánh giá, đặt câu hỏi chính sách, đăng yêu cầu đấu giá ngược |
+| Người bán | Quản lý hồ sơ cửa hàng, đăng và cập nhật sản phẩm, theo dõi nhóm mua và đơn hàng của cửa hàng, gửi báo giá cho yêu cầu đấu giá ngược |
+| Quản trị viên | Phân quyền tài khoản, quản lý danh mục, sản phẩm, nhóm, đơn hàng, thanh toán, vận chuyển, voucher và Xu, trả lời hỏi đáp, duyệt cảm nhận cộng đồng |
+
+Ngoài các chức năng cốt lõi, WeBuy tích hợp Smart Group Match (gợi ý nhóm theo ngân sách, khu vực và danh mục), Trợ lý WeBuy, tìm kiếm sản phẩm bằng hình ảnh, chat nhóm và chia sẻ nhóm mua.
+
+Về kiến trúc, giao diện được xây dựng bằng HTML, CSS và JavaScript thuần. Dữ liệu, xác thực và phân quyền do Supabase đảm nhiệm (PostgreSQL, Supabase Auth, Storage, chính sách bảo mật theo hàng). Các tác vụ cần bảo mật hoặc kết nối dịch vụ ngoài như tính phí vận chuyển và tạo yêu cầu thanh toán chạy bằng Supabase Edge Functions. Thanh toán dùng VNPAY Sandbox và vận chuyển dùng GHN thử nghiệm, nên không phát sinh giao dịch hay đơn giao hàng thật.
 
 ### Mục tiêu
 
-- Giúp người mua thấy rõ số tiền tiết kiệm và điều kiện hưởng giá nhóm trước khi đặt hàng.
-- Giúp cửa hàng tiếp nhận nhu cầu mua số lượng lớn, báo giá và theo dõi đơn thuộc cửa hàng.
-- Giúp quản trị viên theo dõi giao dịch, xử lý phản hồi và quản lý quyền của từng tài khoản.
+**Mục tiêu tổng quát:** xây dựng một website thương mại điện tử mua chung hoàn chỉnh về quy trình nghiệp vụ, từ tìm sản phẩm, hình thành nhóm, thanh toán, vận chuyển đến quản trị, qua đó vận dụng kiến thức của học phần Phát triển ứng dụng thương mại điện tử vào một sản phẩm cụ thể.
+
+**Mục tiêu cụ thể:**
+
+- Giúp người mua thấy rõ mức tiết kiệm, số suất còn thiếu và điều kiện hưởng giá nhóm trước khi đặt hàng.
+- Cho phép người mua chủ động nêu nhu cầu và giá mục tiêu, đồng thời tạo môi trường để nhiều cửa hàng cạnh tranh báo giá.
+- Giúp cửa hàng tiếp nhận nhu cầu mua số lượng lớn, báo giá, quản lý sản phẩm và theo dõi đơn thuộc cửa hàng.
+- Giúp quản trị viên theo dõi giao dịch, xử lý phản hồi và kiểm soát quyền của từng tài khoản.
+- Bảo đảm tính nhất quán của dữ liệu nhóm, suất, tồn kho và đơn hàng bằng ràng buộc cơ sở dữ liệu, hàm PostgreSQL và chính sách bảo mật theo hàng (RLS).
+- Xây dựng giao diện responsive, có hỗ trợ điều hướng bằng bàn phím và tùy chọn giảm chuyển động.
+
+**Phạm vi:** dự án phục vụ mục đích học tập. Thanh toán và vận chuyển chạy ở môi trường thử nghiệm, một số tính năng như tích Xu hay trợ lý chỉ mang tính minh họa cho mô hình đề xuất.
 
 ### Tác giả và phân công
 
