@@ -210,8 +210,6 @@ Vào **Trang quản trị** để xem thống kê, phân quyền người dùng,
 - Email: [vankien15042006@gmail.com](mailto:vankien15042006@gmail.com)
 - Trang liên hệ trên website: [Liên hệ WeBuy](https://ueh-ecommerce-webuy-project.vercel.app/about.html#lien-he)
 
-Khi liên hệ về đơn hàng, vui lòng gửi kèm mã đơn. Không gửi mật khẩu, mã OTP hoặc thông tin thẻ qua email hay tin nhắn.
-
 ## Đóng góp ý kiến
 
 Gửi đề xuất tính năng, bình chọn hoặc liên hệ nhóm tại [Cộng đồng WeBuy](https://ueh-ecommerce-webuy-project.vercel.app/about.html#cong-dong). Khi báo lỗi kỹ thuật qua [GitHub Issues](https://github.com/KienNguyen1504/ueh-ecommerce-webuy-project/issues), vui lòng ghi trang gặp lỗi, thiết bị, các bước thực hiện, kết quả mong đợi và kết quả thực tế. Che thông tin cá nhân trong ảnh chụp màn hình.
