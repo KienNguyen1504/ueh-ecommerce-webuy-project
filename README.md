@@ -99,16 +99,31 @@ _**Lưu ý:** Bảng phân công chỉ thể hiện nhiệm vụ và phạm vi p
 
 ## Triển khai
 
-| Điểm truy cập | Cách sử dụng |
-|---|---|
-| [Trang chủ](https://ueh-ecommerce-webuy-project.vercel.app/index.html) | Xem bảng tin, danh mục, sản phẩm nổi bật và hướng dẫn mua chung |
-| [Sản phẩm](https://ueh-ecommerce-webuy-project.vercel.app/products.html) | Tìm kiếm, lọc, so sánh và mở chi tiết sản phẩm |
-| [Nhóm mua](https://ueh-ecommerce-webuy-project.vercel.app/groups.html) | Tìm nhóm theo nhu cầu, xem tiến độ, chia sẻ và tham gia nhóm |
-| [Đấu giá ngược](https://ueh-ecommerce-webuy-project.vercel.app/reverse-bidding.html) | Tạo yêu cầu, gửi báo giá và chọn phương án |
-| [Kênh người bán](https://ueh-ecommerce-webuy-project.vercel.app/seller-center.html) | Quản lý cửa hàng bằng tài khoản người bán |
-| [Trang quản trị](https://ueh-ecommerce-webuy-project.vercel.app/admin.html) | Đăng nhập bằng tài khoản có quyền quản trị |
+Website đã được triển khai trực tuyến tại **[https://ueh-ecommerce-webuy-project.vercel.app](https://ueh-ecommerce-webuy-project.vercel.app)**. Phần giao diện tĩnh (HTML, CSS, JavaScript) được phục vụ bằng Vercel, mã nguồn được quản lý trên GitHub. Dữ liệu và xác thực chạy trên Supabase Cloud.
 
-GitHub Pages phục vụ các tệp giao diện. Trình duyệt kết nối với Supabase để xác thực và truy xuất dữ liệu. Các tác vụ tích hợp như tính phí vận chuyển và tạo yêu cầu thanh toán sử dụng Edge Functions. **VNPAY Sandbox và GHN thử nghiệm phục vụ minh họa trong đồ án.**
+### Kiến trúc triển khai
+
+| Lớp | Vai trò | Công nghệ |
+|---|---|---|
+| Giao diện | Hiển thị trang, kiểm tra biểu mẫu, gọi API từ trình duyệt | HTML, CSS, JavaScript, phục vụ bằng Vercel |
+| Xác thực và dữ liệu | Đăng ký, đăng nhập, lưu trữ dữ liệu, phân quyền theo hàng | Supabase Auth, PostgreSQL, Storage, RLS |
+| Nghiệp vụ phía máy chủ | Xử lý nhóm, suất, tồn kho, đơn hàng; tính phí vận chuyển; tạo yêu cầu thanh toán; trợ lý WeBy; tìm kiếm bằng hình ảnh | Hàm PostgreSQL (RPC) và Supabase Edge Functions |
+| Dịch vụ bên ngoài | Thanh toán và vận chuyển ở môi trường thử nghiệm | VNPAY Sandbox, GHN thử nghiệm |
+
+Luồng hoạt động chung: trình duyệt tải giao diện từ Vercel, sau đó gọi Supabase để xác thực và truy xuất dữ liệu bằng khóa công khai. Các thao tác cần kiểm soát chặt (tham gia nhóm, đặt hàng, thanh toán, vận chuyển) được kiểm tra lại quyền ở phía máy chủ. Mật khẩu, khóa bí mật và thông tin thanh toán thật không được lưu trong mã nguồn.
+
+### Điểm truy cập
+
+| Điểm truy cập | Đối tượng sử dụng | Cách sử dụng |
+|---|---|---|
+| [Trang chủ](https://ueh-ecommerce-webuy-project.vercel.app/index.html) | Mọi người dùng | Xem bảng tin, danh mục, sản phẩm nổi bật và hướng dẫn mua chung |
+| [Sản phẩm](https://ueh-ecommerce-webuy-project.vercel.app/products.html) | Mọi người dùng | Tìm kiếm, lọc, so sánh và mở chi tiết sản phẩm |
+| [Nhóm mua](https://ueh-ecommerce-webuy-project.vercel.app/groups.html) | Người mua (cần đăng nhập để tham gia) | Tìm nhóm theo nhu cầu, xem tiến độ, chia sẻ và tham gia nhóm |
+| [Đấu giá ngược](https://ueh-ecommerce-webuy-project.vercel.app/reverse-bidding.html) | Người mua và người bán | Người mua tạo yêu cầu và chọn báo giá; người bán gửi báo giá |
+| [Kênh người bán](https://ueh-ecommerce-webuy-project.vercel.app/seller-center.html) | Người bán | Quản lý cửa hàng, sản phẩm, nhóm mua và đơn hàng bằng tài khoản người bán |
+| [Trang quản trị](https://ueh-ecommerce-webuy-project.vercel.app/admin.html) | Quản trị viên | Đăng nhập bằng tài khoản có quyền quản trị |
+
+**Lưu ý:** VNPAY Sandbox và GHN thử nghiệm chỉ phục vụ minh họa trong đồ án, không phát sinh giao dịch hoặc đơn giao hàng thật.
 
 ## Nền tảng xây dựng
 
